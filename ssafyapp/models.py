@@ -12,6 +12,8 @@ class Student(models.Model):
     join_date = models.DateField()
     expected_graduation = models.DateField()
     status = models.CharField(max_length=20)
+    student_number = models.CharField(max_length=20, unique=True, null=True, blank=True)
+
 
     def __str__(self):
         return f"{self.name} ({self.region} {self.class_no})"
@@ -21,7 +23,7 @@ class Attendance(models.Model):
     date = models.DateField()
     status = models.CharField(max_length=10)
     reason = models.TextField(blank=True, null=True)
-    registered_at = models.DateTimeField()
+    # registered_at = models.DateTimeField()
 
     def __str__(self):
         return f"{self.student.name} - {self.date} ({self.status})"
@@ -30,13 +32,13 @@ class Evaluation(models.Model):
     student = models.ForeignKey(Student, on_delete=models.CASCADE)
     evaluation_type = models.CharField(max_length=20)
     subject = models.CharField(max_length=50)
-    score = models.FloatField()
-    grade = models.CharField(max_length=10)
-    passed = models.BooleanField()
+    score = models.FloatField(null=True, blank=True)
+    # grade = models.CharField(max_length=10)
+    passed = models.BooleanField(null=True, blank=True)
     date = models.DateField()
 
     def __str__(self):
-        return f"{self.student.name} - {self.subject} ({self.grade})"
+            return f"{self.student.name} - {self.subject} ({self.score if self.score else '미응시'})"
 class AlgorithmRecord(models.Model):
     algo_id = models.AutoField(primary_key=True)
     student = models.ForeignKey(Student, on_delete=models.CASCADE)
