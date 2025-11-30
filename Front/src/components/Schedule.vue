@@ -2,7 +2,7 @@
 import { ref, computed, onMounted } from "vue"
 import { useAuth } from '../stores/auth'
 import api from '../api'
-import { Plus, Calendar as CalendarIcon, Bell, X, Edit, Trash2 } from "lucide-vue-next"
+import { Plus, Calendar as CalendarIcon, Bell, X, Edit, Trash2, ChevronLeft, ChevronRight } from "lucide-vue-next"
 
 interface ScheduleItem {
   schedule_id?: number
@@ -144,15 +144,56 @@ const getCategoryColor = (category: string) => {
   }[category] || "bg-gray-100 text-gray-700"
 }
 
+const currentDate = ref(new Date())
+
+const currentYear = computed(() => currentDate.value.getFullYear())
+const currentMonth = computed(() => currentDate.value.getMonth())
+
+const prevMonth = () => {
+  currentDate.value = new Date(currentDate.value.getFullYear(), currentDate.value.getMonth() - 1, 1)
+}
+
+const nextMonth = () => {
+  currentDate.value = new Date(currentDate.value.getFullYear(), currentDate.value.getMonth() + 1, 1)
+}
+
 const calendarDays = computed(() => {
-  return Array.from({ length: 35 }, (_, i) => {
-    const day = i - 5 + 1
-    return {
-      number: day,
-      valid: day > 0 && day <= 31,
-      hasSchedule: schedules.value.some(s => new Date(s.start_date).getDate() === day)
-    }
-  })
+  const year = currentYear.value
+  const month = currentMonth.value
+  
+  const firstDay = new Date(year, month, 1).getDay()
+  const lastDate = new Date(year, month + 1, 0).getDate()
+  
+  const days = []
+  
+  // Previous month padding
+  for (let i = 0; i < firstDay; i++) {
+    days.push({ number: '', valid: false, hasSchedule: false })
+  }
+  
+  // Current month days
+  for (let i = 1; i <= lastDate; i++) {
+    const daySchedules = schedules.value.filter(s => {
+      const sDate = new Date(s.start_date)
+      return sDate.getFullYear() === year && 
+             sDate.getMonth() === month && 
+             sDate.getDate() === i
+    })
+    
+    days.push({
+      number: i,
+      valid: true,
+      schedules: daySchedules
+    })
+  }
+  
+  // Next month padding (to fill 42 cells for consistent height)
+  const remaining = 42 - days.length
+  for (let i = 0; i < remaining; i++) {
+    days.push({ number: '', valid: false, schedules: [] })
+  }
+  
+  return days
 })
 
 onMounted(() => {
@@ -174,7 +215,17 @@ onMounted(() => {
     <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
       <div class="flex items-center gap-3 mb-6">
         <CalendarIcon class="text-[#3396F4]" size="24" />
-        <h3 class="text-lg text-gray-800">2025년 12월</h3>
+        <div class="flex items-center gap-2">
+          <button @click="prevMonth" class="p-1 hover:bg-gray-100 rounded-full transition-colors">
+            <ChevronLeft size="20" class="text-gray-600" />
+          </button>
+          <h3 class="text-lg text-gray-800 font-bold min-w-[140px] text-center">
+            {{ currentYear }}년 {{ currentMonth + 1 }}월
+          </h3>
+          <button @click="nextMonth" class="p-1 hover:bg-gray-100 rounded-full transition-colors">
+            <ChevronRight size="20" class="text-gray-600" />
+          </button>
+        </div>
       </div>
 
       <div class="grid grid-cols-7 gap-3 text-center">
@@ -183,14 +234,27 @@ onMounted(() => {
         <div
           v-for="(d,i) in calendarDays"
           :key="i"
-          class="aspect-square rounded-lg border flex items-start justify-start p-2 text-xs"
+          class="aspect-square rounded-lg border flex flex-col items-start justify-start p-1 text-xs overflow-hidden"
           :class="[
             d.valid ? 'bg-white border-gray-200 hover:bg-gray-50' : 'bg-gray-50 border-gray-100',
-            d.hasSchedule && 'bg-blue-50 border-blue-200'
+            d.schedules && d.schedules.length > 0 && 'bg-blue-50 border-blue-200'
           ]"
         >
-          <span v-if="d.valid" class="text-gray-700">{{ d.number }}</span>
-          <span v-if="d.hasSchedule" class="w-2 h-2 rounded-full bg-[#3396F4] absolute left-1/2 -translate-x-1/2 bottom-2"></span>
+          <span v-if="d.valid" class="text-gray-700 font-medium ml-1 mt-1 mb-1">{{ d.number }}</span>
+          
+          <div v-if="d.valid && d.schedules" class="w-full space-y-0.5 px-0.5">
+            <div 
+              v-for="schedule in d.schedules.slice(0, 3)" 
+              :key="schedule.schedule_id"
+              class="w-full truncate px-1 py-0.5 rounded text-[10px] leading-tight"
+              :class="getCategoryColor(schedule.category)"
+            >
+              {{ schedule.title }}
+            </div>
+            <div v-if="d.schedules.length > 3" class="text-[10px] text-gray-400 pl-1">
+              +{{ d.schedules.length - 3 }}
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -256,7 +320,7 @@ onMounted(() => {
           </button>
         </div>
 
-        <div class="space-y-3">
+        <div class="space-y-5">
           <input v-model="newSchedule.title" placeholder="일정 제목"
             class="w-full p-2 border rounded-lg focus:ring-[#3396F4] focus:ring-2" />
 

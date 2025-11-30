@@ -205,12 +205,12 @@ const statusColor = (s: string) =>
     </div>
 
     <!-- 규정 -->
-    <div class="bg-blue-50 border border-blue-200 rounded-xl p-5 mb-6">
-      <div class="flex items-center gap-2 mb-3 text-blue-600 font-semibold">
+    <div class="bg-blue-50 border border-blue-200 rounded-xl p-5 mb-6 text-center">
+      <div class="flex items-center justify-center gap-2 mb-3 text-blue-600 font-semibold">
         <Info size="18" />
         SSAFY 출결 규정
       </div>
-      <ul class="text-sm text-blue-700 space-y-1">
+      <ul class="text-sm text-blue-700 space-y-1 inline-block text-left">
         <li>• 지각 3회 = 결석 1회</li>
         <li>• 총 결석 5회 이상 시 수료 불가</li>
         <li>• 09:00까지 입실 완료 필수</li>

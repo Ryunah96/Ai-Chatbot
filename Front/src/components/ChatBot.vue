@@ -168,7 +168,7 @@ onMounted(() => {
         <div v-if="sessions.length === 0" class="p-6 text-center text-gray-400 text-sm">
           대화 기록이 없습니다
         </div>
-        <div v-else class="space-y-1.5">
+        <div v-else class="space-y-3">
           <div 
             v-for="session in sessions" 
             :key="session.session_id"

@@ -2,7 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useAuth } from '../stores/auth'
 import api from '../api'
-import { Search, Code2, Trophy, Calendar, Plus, X, Edit, Trash2, Upload, FileText } from 'lucide-vue-next'
+import { Search, Code2, Trophy, Calendar, Plus, X, Edit, Trash2, Upload, FileText, Flame } from 'lucide-vue-next'
 
 const props = defineProps<{
   userData: any
@@ -162,6 +162,41 @@ const filteredAlgorithms = computed(() =>
   )
 )
 
+const currentStreak = computed(() => {
+  if (algorithms.value.length === 0) return 0
+  
+  // Get unique dates when problems were solved
+  const solvedDates = [...new Set(algorithms.value.map((a: any) => 
+    a.uploaded_at.split('T')[0]
+  ))].sort((a, b) => new Date(b).getTime() - new Date(a).getTime()) // Sort descending
+  
+  if (solvedDates.length === 0) return 0
+  
+  const today = new Date().toISOString().split('T')[0]
+  const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0]
+  
+  // If no problem solved today or yesterday, streak is 0
+  if (solvedDates[0] !== today && solvedDates[0] !== yesterday) return 0
+  
+  let streak = 1
+  let currentDate = new Date(solvedDates[0])
+  
+  for (let i = 1; i < solvedDates.length; i++) {
+    const prevDate = new Date(solvedDates[i])
+    const diffTime = Math.abs(currentDate.getTime() - prevDate.getTime())
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+    
+    if (diffDays === 1) {
+      streak++
+      currentDate = prevDate
+    } else {
+      break
+    }
+  }
+  
+  return streak
+})
+
 onMounted(() => {
   loadAlgorithms()
 })
@@ -180,7 +215,32 @@ onMounted(() => {
     </div>
 
     <!-- 통계 -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+      <!-- Streak Card -->
+      <div class="bg-white rounded-xl shadow-lg p-6 relative overflow-hidden group border border-orange-100 transition-all hover:shadow-xl">
+        <!-- Background Decoration -->
+        <div class="absolute right-0 top-0 w-32 h-32 bg-orange-50 rounded-full blur-3xl -mr-16 -mt-16 transition-all group-hover:bg-orange-100"></div>
+        
+        <div class="relative z-10 flex items-center justify-between h-full">
+          <div>
+            <p class="text-sm text-gray-500 font-medium mb-1">현재 연속 풀이</p>
+            <div class="flex items-baseline gap-1">
+              <span class="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-red-600">
+                {{ currentStreak }}
+              </span>
+              <span class="text-gray-600 font-medium">일째</span>
+            </div>
+            <p class="text-xs text-orange-500 font-medium mt-2 flex items-center gap-1">
+              <Flame :size="12" class="fill-orange-500" />
+              <span>열정이 불타오르고 있어요!</span>
+            </p>
+          </div>
+          <div class="bg-orange-50 p-3 rounded-full group-hover:scale-110 transition-transform duration-300 shadow-sm">
+            <Flame :size="28" class="text-orange-500 fill-orange-500" />
+          </div>
+        </div>
+      </div>
+
       <div class="bg-gradient-to-br from-[#3396F4] to-[#1976D2] rounded-xl shadow-md p-6 text-white">
         <div class="flex items-center justify-between mb-2">
           <p class="text-sm text-blue-100">총 문제 풀이</p>
