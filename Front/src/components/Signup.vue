@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuth } from '../stores/auth'
 
 import {
   User,
@@ -12,8 +14,8 @@ import {
 } from 'lucide-vue-next'
 import logo from '@/assets/logo.png'
 
-
-
+const router = useRouter()
+const { signup } = useAuth()
 
 // 회원가입 이벤트를 부모에서 받을 수 있도록
 const emit = defineEmits(['signup', 'navigateLogin'])
@@ -30,12 +32,46 @@ const formData = ref({
   confirmPassword: '',
 })
 
-const handleSubmit = () => {
+const errorMessage = ref('')
+const loading = ref(false)
+
+const handleSubmit = async () => {
   if (formData.value.password !== formData.value.confirmPassword) {
     alert('비밀번호가 일치하지 않습니다.')
     return
   }
-  emit('signup', { ...formData.value })
+
+  loading.value = true
+  errorMessage.value = ''
+
+  // Map form data to API format
+  const signupData = {
+    name: formData.value.name,
+    generation: 13, // Default generation
+    region: formData.value.region,
+    class_no: formData.value.class,
+    email: formData.value.email,
+    phone: formData.value.phone,
+    join_date: formData.value.birth || '2025-01-01',
+    expected_graduation: '2025-12-31',
+    status: '재학',
+    student_number: formData.value.studentId,
+    password: formData.value.password,
+    confirm_password: formData.value.confirmPassword
+  }
+
+  const result = await signup(signupData)
+  loading.value = false
+
+  if (result.success) {
+    alert('회원가입 성공!')
+    router.push('/') // Redirect to home (login/chatbot)
+  } else {
+    errorMessage.value = typeof result.error === 'string' 
+      ? result.error 
+      : JSON.stringify(result.error)
+    alert('회원가입 실패: ' + errorMessage.value)
+  }
 }
 </script>
 

@@ -1,104 +1,154 @@
 <script setup lang="ts">
-import { ref, computed } from 'vue'
-import { Search, Download, Code2, Trophy, Calendar } from 'lucide-vue-next'
+import { ref, computed, onMounted } from 'vue'
+import { useAuth } from '../stores/auth'
+import api from '../api'
+import { Search, Code2, Trophy, Calendar, Plus, X, Edit, Trash2, Upload, FileText } from 'lucide-vue-next'
 
 const props = defineProps<{
   userData: any
 }>()
 
+const { currentUser } = useAuth()
+
 const searchQuery = ref('')
+const algorithms = ref([])
+const loading = ref(false)
+const showModal = ref(false)
+const isEditMode = ref(false)
+const editingId = ref(null)
+const newAlgorithm = ref({
+  problem_title: '',
+  platform: '백준',
+  language: 'Python',
+  difficulty: '실버',
+  code: ''
+})
+const fileName = ref('')
 
-const algorithms = [
-  {
-    id: 1,
-    title: '백준 1753 - 최단경로',
-    site: '백준',
-    language: 'Java',
-    difficulty: '골드 4',
-    date: '2025-11-28',
-    tags: ['다익스트라', '그래프'],
-  },
-  {
-    id: 2,
-    title: '프로그래머스 - 네트워크',
-    site: '프로그래머스',
-    language: 'Python',
-    difficulty: 'Level 3',
-    date: '2025-11-27',
-    tags: ['DFS', 'BFS'],
-  },
-  {
-    id: 3,
-    title: '백준 2579 - 계단 오르기',
-    site: '백준',
-    language: 'C++',
-    difficulty: '실버 3',
-    date: '2025-11-26',
-    tags: ['DP'],
-  },
-  {
-    id: 4,
-    title: '백준 11053 - 가장 긴 증가하는 부분 수열',
-    site: '백준',
-    language: 'Java',
-    difficulty: '실버 2',
-    date: '2025-11-25',
-    tags: ['DP'],
-  },
-  {
-    id: 5,
-    title: '프로그래머스 - 타겟 넘버',
-    site: '프로그래머스',
-    language: 'JavaScript',
-    difficulty: 'Level 2',
-    date: '2025-11-24',
-    tags: ['DFS'],
-  },
-  {
-    id: 6,
-    title: '백준 1260 - DFS와 BFS',
-    site: '백준',
-    language: 'Python',
-    difficulty: '실버 2',
-    date: '2025-11-23',
-    tags: ['DFS', 'BFS', '그래프'],
-  },
-  {
-    id: 7,
-    title: '백준 2606 - 바이러스',
-    site: '백준',
-    language: 'Java',
-    difficulty: '실버 3',
-    date: '2025-11-22',
-    tags: ['DFS', 'BFS'],
-  },
-  {
-    id: 8,
-    title: '프로그래머스 - 가장 큰 수',
-    site: '프로그래머스',
-    language: 'Python',
-    difficulty: 'Level 2',
-    date: '2025-11-21',
-    tags: ['정렬'],
-  },
-]
+const loadAlgorithms = async () => {
+  if (!currentUser.value?.student_id) return
+  
+  loading.value = true
+  try {
+    const response = await api.get(`/students/${currentUser.value.student_id}/algorithms/`)
+    algorithms.value = response.data
+  } catch (error) {
+    console.error('Failed to load algorithms:', error)
+  } finally {
+    loading.value = false
+  }
+}
 
-const stats = {
-  total: 47,
-  thisWeek: 12,
-  thisMonth: 47,
-  bronze: 8,
-  silver: 15,
-  gold: 10,
-  level1: 5,
-  level2: 7,
-  level3: 2,
+const openEditModal = (algo: any) => {
+  isEditMode.value = true
+  editingId.value = algo.algo_id
+  newAlgorithm.value = {
+    problem_title: algo.problem_title,
+    platform: algo.platform,
+    language: algo.language,
+    difficulty: algo.difficulty,
+    code: algo.code
+  }
+  fileName.value = '기존 코드 유지됨 (새 파일 업로드 시 덮어쓰기)'
+  showModal.value = true
+}
+
+const openCreateModal = () => {
+  isEditMode.value = false
+  editingId.value = null
+  newAlgorithm.value = {
+    problem_title: '',
+    platform: '백준',
+    language: 'Python',
+    difficulty: '실버',
+    code: ''
+  }
+  fileName.value = ''
+  showModal.value = true
+}
+
+const handleFileUpload = (event: Event) => {
+  const target = event.target as HTMLInputElement
+  if (target.files && target.files.length > 0) {
+    const file = target.files[0]
+    fileName.value = file.name
+    
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      if (e.target?.result) {
+        newAlgorithm.value.code = e.target.result as string
+      }
+    }
+    reader.readAsText(file)
+  }
+}
+
+const addAlgorithm = async () => {
+  if (!currentUser.value?.student_id) return
+  
+  if (!newAlgorithm.value.code) {
+    alert('코드 파일을 업로드해주세요.')
+    return
+  }
+
+  try {
+    if (isEditMode.value && editingId.value) {
+      // Update existing algorithm
+      await api.put(`/algorithms/${editingId.value}/`, {
+        problem_title: newAlgorithm.value.problem_title,
+        platform: newAlgorithm.value.platform,
+        language: newAlgorithm.value.language,
+        difficulty: newAlgorithm.value.difficulty,
+        code: newAlgorithm.value.code,
+        student: currentUser.value.student_id
+      })
+      alert('알고리즘 문제가 수정되었습니다!')
+    } else {
+      // Create new algorithm
+      await api.post(`/students/${currentUser.value.student_id}/algorithms/`, {
+        problem_title: newAlgorithm.value.problem_title,
+        platform: newAlgorithm.value.platform,
+        language: newAlgorithm.value.language,
+        difficulty: newAlgorithm.value.difficulty,
+        code: newAlgorithm.value.code,
+        uploaded_at: new Date().toISOString()
+      })
+      alert('알고리즘 문제가 추가되었습니다!')
+    }
+    
+    showModal.value = false
+    newAlgorithm.value = {
+      problem_title: '',
+      platform: '백준',
+      language: 'Python',
+      difficulty: '실버',
+      code: ''
+    }
+    fileName.value = ''
+    await loadAlgorithms()
+  } catch (error) {
+    console.error('Failed to save algorithm:', error)
+    alert('알고리즘 저장 실패')
+  }
+}
+
+const deleteAlgorithm = async (id: number) => {
+  if (!confirm('정말 삭제하시겠습니까?')) return
+  
+  try {
+    await api.delete(`/algorithms/${id}/`)
+    alert('알고리즘 문제가 삭제되었습니다!')
+    await loadAlgorithms()
+  } catch (error) {
+    console.error('Failed to delete algorithm:', error)
+    alert('삭제 실패')
+  }
 }
 
 const getDifficultyColor = (difficulty: string) => {
-  if (difficulty.includes('골드')) return 'bg-yellow-100 text-yellow-700'
-  if (difficulty.includes('실버')) return 'bg-gray-200 text-gray-700'
-  if (difficulty.includes('브론즈')) return 'bg-orange-100 text-orange-700'
+  if (difficulty.includes('골드') || difficulty.includes('Gold')) return 'bg-yellow-100 text-yellow-700'
+  if (difficulty.includes('실버') || difficulty.includes('Silver')) return 'bg-gray-200 text-gray-700'
+  if (difficulty.includes('브론즈') || difficulty.includes('Bronze')) return 'bg-orange-100 text-orange-700'
   if (difficulty.includes('Level 3')) return 'bg-red-100 text-red-700'
   if (difficulty.includes('Level 2')) return 'bg-blue-100 text-blue-700'
   if (difficulty.includes('Level 1')) return 'bg-green-100 text-green-700'
@@ -106,17 +156,28 @@ const getDifficultyColor = (difficulty: string) => {
 }
 
 const filteredAlgorithms = computed(() =>
-  algorithms.filter(
-    (algo) =>
-      algo.title.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-      algo.tags.some((tag) => tag.toLowerCase().includes(searchQuery.value.toLowerCase()))
+  algorithms.value.filter((algo: any) =>
+    algo.problem_title.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
+    algo.platform.toLowerCase().includes(searchQuery.value.toLowerCase())
   )
 )
+
+onMounted(() => {
+  loadAlgorithms()
+})
 </script>
 
 <template>
-  <div class="max-w-6xl mx-auto">
-    <h2 class="text-2xl text-gray-800 mb-6">알고리즘 관리</h2>
+  <div class="max-w-6xl mx-auto pb-10">
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="text-2xl text-gray-800">알고리즘 관리</h2>
+      <button 
+        @click="openCreateModal"
+        class="flex items-center gap-2 px-4 py-2 bg-[#3396F4] text-white rounded-lg hover:bg-[#1976D2] transition">
+        <Plus size="18" />
+        문제 추가
+      </button>
+    </div>
 
     <!-- 통계 -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
@@ -125,57 +186,26 @@ const filteredAlgorithms = computed(() =>
           <p class="text-sm text-blue-100">총 문제 풀이</p>
           <Trophy size="24" />
         </div>
-        <p class="text-3xl mb-2">{{ stats.total }}문제</p>
+        <p class="text-3xl mb-2">{{ algorithms.length }}문제</p>
         <p class="text-sm text-blue-100">누적 문제 수</p>
       </div>
 
       <div class="bg-gradient-to-br from-green-500 to-green-600 rounded-xl shadow-md p-6 text-white">
         <div class="flex items-center justify-between mb-2">
-          <p class="text-sm text-green-100">이번 주</p>
+          <p class="text-sm text-green-100">백준</p>
           <Calendar size="24" />
         </div>
-        <p class="text-3xl mb-2">{{ stats.thisWeek }}문제</p>
-        <p class="text-sm text-green-100">꾸준히 풀고 있어요! 🔥</p>
+        <p class="text-3xl mb-2">{{ algorithms.filter((a: any) => a.platform === '백준').length }}문제</p>
+        <p class="text-sm text-green-100">BOJ 풀이 수</p>
       </div>
 
       <div class="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-md p-6 text-white">
         <div class="flex items-center justify-between mb-2">
-          <p class="text-sm text-purple-100">이번 달</p>
+          <p class="text-sm text-purple-100">프로그래머스</p>
           <Code2 size="24" />
         </div>
-        <p class="text-3xl mb-2">{{ stats.thisMonth }}문제</p>
-        <p class="text-sm text-purple-100">월간 목표 달성! 🎉</p>
-      </div>
-    </div>
-
-    <!-- 난이도별 -->
-    <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
-      <h3 class="text-lg text-gray-800 mb-4">난이도별 풀이 현황</h3>
-      <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
-        <div class="text-center p-3 bg-orange-50 rounded-lg border border-orange-200">
-          <p class="text-sm text-orange-600 mb-1">브론즈</p>
-          <p class="text-2xl text-orange-700">{{ stats.bronze }}</p>
-        </div>
-        <div class="text-center p-3 bg-gray-100 rounded-lg border border-gray-300">
-          <p class="text-sm text-gray-600 mb-1">실버</p>
-          <p class="text-2xl text-gray-700">{{ stats.silver }}</p>
-        </div>
-        <div class="text-center p-3 bg-yellow-50 rounded-lg border border-yellow-300">
-          <p class="text-sm text-yellow-600 mb-1">골드</p>
-          <p class="text-2xl text-yellow-700">{{ stats.gold }}</p>
-        </div>
-        <div class="text-center p-3 bg-green-50 rounded-lg border border-green-200">
-          <p class="text-sm text-green-600 mb-1">Level 1</p>
-          <p class="text-2xl text-green-700">{{ stats.level1 }}</p>
-        </div>
-        <div class="text-center p-3 bg-blue-50 rounded-lg border border-blue-200">
-          <p class="text-sm text-blue-600 mb-1">Level 2</p>
-          <p class="text-2xl text-blue-700">{{ stats.level2 }}</p>
-        </div>
-        <div class="text-center p-3 bg-red-50 rounded-lg border border-red-200">
-          <p class="text-sm text-red-600 mb-1">Level 3</p>
-          <p class="text-2xl text-red-700">{{ stats.level3 }}</p>
-        </div>
+        <p class="text-3xl mb-2">{{ algorithms.filter((a: any) => a.platform === '프로그래머스').length }}문제</p>
+        <p class="text-sm text-purple-100">Programmers 풀이 수</p>
       </div>
     </div>
 
@@ -186,7 +216,7 @@ const filteredAlgorithms = computed(() =>
         <input
           v-model="searchQuery"
           type="text"
-          placeholder="문제 제목이나 태그로 검색..."
+          placeholder="문제 제목이나 플랫폼으로 검색..."
           class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3396F4] focus:border-transparent outline-none bg-white"
         />
       </div>
@@ -194,7 +224,13 @@ const filteredAlgorithms = computed(() =>
 
     <!-- 리스트 -->
     <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-      <div class="overflow-x-auto">
+      <div v-if="loading" class="p-8 text-center text-gray-500">
+        Loading...
+      </div>
+      <div v-else-if="algorithms.length === 0" class="p-8 text-center text-gray-500">
+        알고리즘 풀이 기록이 없습니다
+      </div>
+      <div v-else class="overflow-x-auto">
         <table class="w-full">
           <thead class="bg-gray-50 border-b border-gray-200">
             <tr>
@@ -202,23 +238,22 @@ const filteredAlgorithms = computed(() =>
               <th class="px-6 py-4 text-left text-sm text-gray-600">사이트</th>
               <th class="px-6 py-4 text-left text-sm text-gray-600">언어</th>
               <th class="px-6 py-4 text-left text-sm text-gray-600">난이도</th>
-              <th class="px-6 py-4 text-left text-sm text-gray-600">태그</th>
-              <th class="px-6 py-4 text-left text-sm text-gray-600">날짜</th>
-              <th class="px-6 py-4 text-left text-sm text-gray-600">풀이</th>
+              <th class="px-6 py-4 text-left text-gray-600">날짜</th>
+              <th class="px-6 py-4 text-center text-gray-600">관리</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-200">
             <tr
               v-for="algo in filteredAlgorithms"
-              :key="algo.id"
+              :key="algo.algo_id"
               class="hover:bg-gray-50 transition-colors"
             >
               <td class="px-6 py-4">
-                <p class="text-gray-800">{{ algo.title }}</p>
+                <p class="text-gray-800">{{ algo.problem_title }}</p>
               </td>
               <td class="px-6 py-4">
                 <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm">
-                  {{ algo.site }}
+                  {{ algo.platform }}
                 </span>
               </td>
               <td class="px-6 py-4 text-gray-600">{{ algo.language }}</td>
@@ -229,24 +264,122 @@ const filteredAlgorithms = computed(() =>
                   {{ algo.difficulty }}
                 </span>
               </td>
-              <td class="px-6 py-4">
-                <div class="flex flex-wrap gap-1">
-                  <span
-                    v-for="tag in algo.tags"
-                    class="px-2 py-1 bg-gray-100 text-gray-600 rounded text-xs"
-                    >#{{ tag }}</span
-                  >
+              <td class="px-6 py-4 text-gray-600 text-sm">{{ algo.uploaded_at?.split('T')[0] }}</td>
+              <td class="px-6 py-4 text-center">
+                <div class="flex items-center justify-center gap-2">
+                  <button 
+                    @click="openEditModal(algo)"
+                    class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                    title="수정">
+                    <Edit size="16" />
+                  </button>
+                  <button 
+                    @click="deleteAlgorithm(algo.algo_id)"
+                    class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition"
+                    title="삭제">
+                    <Trash2 size="16" />
+                  </button>
                 </div>
-              </td>
-              <td class="px-6 py-4 text-gray-600 text-sm">{{ algo.date }}</td>
-              <td class="px-6 py-4">
-                <button class="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-                  <Download size="18" class="text-gray-600" />
-                </button>
               </td>
             </tr>
           </tbody>
         </table>
+      </div>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div v-if="showModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-xl font-semibold text-gray-800">{{ isEditMode ? '알고리즘 문제 수정' : '알고리즘 문제 추가' }}</h3>
+          <button @click="showModal = false" class="text-gray-500 hover:text-gray-700">
+            <X size="24" />
+          </button>
+        </div>
+
+        <form @submit.prevent="addAlgorithm" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">문제 제목</label>
+            <input 
+              v-model="newAlgorithm.problem_title" 
+              type="text" 
+              required
+              placeholder="예: 백준 1753 - 최단경로"
+              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">플랫폼</label>
+              <select 
+                v-model="newAlgorithm.platform"
+                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]">
+                <option>백준</option>
+                <option>프로그래머스</option>
+                <option>LeetCode</option>
+                <option>Codeforces</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">언어</label>
+              <select 
+                v-model="newAlgorithm.language"
+                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]">
+                <option>Python</option>
+                <option>Java</option>
+                <option>C++</option>
+                <option>JavaScript</option>
+                <option>C</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">난이도</label>
+            <input 
+              v-model="newAlgorithm.difficulty" 
+              type="text" 
+              required
+              placeholder="예: 골드 4, Level 2"
+              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">코드 파일 (.py)</label>
+            <div class="flex items-center gap-3">
+              <label class="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg cursor-pointer hover:bg-gray-200 transition border border-gray-300">
+                <Upload size="18" />
+                파일 선택
+                <input 
+                  type="file" 
+                  accept=".py" 
+                  @change="handleFileUpload" 
+                  class="hidden" />
+              </label>
+              <span v-if="fileName" class="text-sm text-gray-600 flex items-center gap-1">
+                <FileText size="14" />
+                {{ fileName }}
+              </span>
+              <span v-else class="text-sm text-gray-400">선택된 파일 없음</span>
+            </div>
+            <p class="text-xs text-gray-500 mt-1 ml-1">* Python 파일(.py)만 업로드 가능합니다.</p>
+          </div>
+
+          <div class="flex gap-3 mt-6">
+            <button 
+              type="submit"
+              class="flex-1 px-4 py-2 bg-[#3396F4] text-white rounded-lg hover:bg-[#1976D2] transition">
+              {{ isEditMode ? '수정' : '추가' }}
+            </button>
+            <button 
+              type="button"
+              @click="showModal = false"
+              class="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
+              취소
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   </div>

@@ -1,228 +1,314 @@
 <script setup lang="ts">
-import { ref, reactive, onMounted, nextTick } from "vue"
+import { ref, onMounted, nextTick } from 'vue'
+import { useAuth } from '../stores/auth'
+import api from '../api'
+import { Send, Trash2, Plus } from 'lucide-vue-next'
 
-// props
 const props = defineProps<{
   userData: {
+    studentId: number | string
     name: string
-    region: string
-    class: string
-    title: string
-    titleRank: number
-    attendanceRate: number
   }
 }>()
 
-interface Message {
-  id: number
-  text: string
-  sender: "user" | "bot"
-  timestamp: Date
+const { currentUser } = useAuth()
+
+const messages = ref<any[]>([])
+const inputMessage = ref('')
+const isLoading = ref(false)
+const chatContainer = ref<HTMLElement | null>(null)
+const sessions = ref<any[]>([])
+const currentSessionId = ref<string>('')
+
+const generateSessionId = () => {
+  return 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9)
 }
 
-const messages = reactive<Message[]>([
-  {
-    id: 1,
-    text: `안녕하세요, ${props.userData.name}님! 👋  
-오늘도 열공하는 14기 · ${props.userData.region} ${props.userData.class} 교육생이시네요!  
-무엇을 도와드릴까요?`,
-    sender: "bot",
-    timestamp: new Date(),
-  },
-])
-
-const inputValue = ref("")
-const messagesEndRef = ref<HTMLElement | null>(null)
-
-// scroll to bottom
-const scrollToBottom = () => {
-  nextTick(() => {
-    messagesEndRef.value?.scrollIntoView({ behavior: "smooth" })
-  })
-}
-onMounted(scrollToBottom)
-
-// send message
-const handleSend = () => {
-  if (!inputValue.value.trim()) return
-
-  const newUserMsg: Message = {
-    id: messages.length + 1,
-    text: inputValue.value,
-    sender: "user",
-    timestamp: new Date(),
+const scrollToBottom = async () => {
+  await nextTick()
+  if (chatContainer.value) {
+    chatContainer.value.scrollTop = chatContainer.value.scrollHeight
   }
+}
 
-  messages.push(newUserMsg)
-  const sendText = inputValue.value
-  inputValue.value = ""
-  scrollToBottom()
+const loadSessions = async () => {
+  if (!props.userData.studentId) return
+  try {
+    const response = await api.get(`/chat/history/${props.userData.studentId}/`)
+    sessions.value = response.data
+  } catch (error) {
+    console.error('Failed to load sessions:', error)
+  }
+}
 
-  // bot reply
-  setTimeout(() => {
-    const reply = generateBotResponse(sendText)
-    const botMsg: Message = {
-      id: messages.length + 1,
-      text: reply,
-      sender: "bot",
-      timestamp: new Date(),
+const deleteSession = async (sessionId: string) => {
+  if (!confirm('이 대화를 삭제하시겠습니까?')) return
+  
+  try {
+    await api.delete(`/chat/session/delete/${sessionId}/`)
+    sessions.value = sessions.value.filter(s => s.session_id !== sessionId)
+    if (currentSessionId.value === sessionId) {
+      startNewChat()
     }
-    messages.push(botMsg)
+  } catch (error) {
+    console.error('Failed to delete session:', error)
+  }
+}
+
+const selectSession = async (session: any) => {
+  try {
+    const response = await api.get(`/chat/session/${session.session_id}/`)
+    const history = response.data
+    
+    currentSessionId.value = session.session_id
+    messages.value = []
+    
+    for (const item of history) {
+      messages.value.push({
+        id: Date.now() + Math.random(),
+        text: item.query,
+        isUser: true
+      })
+      messages.value.push({
+        id: Date.now() + Math.random(),
+        text: item.response,
+        isUser: false
+      })
+    }
+    
     scrollToBottom()
-  }, 600)
+  } catch (error) {
+    console.error('Failed to load session:', error)
+  }
 }
 
-// bot response logic
-const generateBotResponse = (text: string) => {
-  const t = text.toLowerCase()
-  if (t.includes("출석") || t.includes("출결")) {
-    return `📊 ${props.userData.name}님의 출결 현황입니다:
-
-출석: 42회
-지각: 7회
-결석: 1회
-출석률: ${props.userData.attendanceRate}%`
-  }
-  if (t.includes("평가") || t.includes("점수")) {
-    return `📝 최근 평가:
-Java: 95점
-알고리즘: 88점
-DB: 92점
-
-평균 91점! 최고에요 🎉`
-  }
-  if (t.includes("알고리즘")) {
-    return `💻 알고리즘 활동:
-이번 주 12문제 / 이번 달 47문제 👏`
-  }
-  if (t.includes("일정")) {
-    return `📅 이번 주 일정:
-월: 알고리즘 라이브 09:00
-화: 프로젝트 발표
-금: 주간 평가`
-  }
-  return `무엇을 도와드릴까요? 🤗  
-- 출석 기록  
-- 평가 점수  
-- 알고리즘    
-- 일정 관리`
+const startNewChat = () => {
+  currentSessionId.value = generateSessionId()
+  messages.value = []
 }
 
-const quickActions = [
-  "나 출석 기록 알려줘",
-  "이번 주 일정 뭐야?",
-  "최근 평가 점수 보여줘",
-  "알고리즘 몇 문제 풀었어?",
-]
+const handleSend = async () => {
+  const text = inputMessage.value.trim()
+  if (!text || isLoading.value) return
+
+  console.log('Sending message:', text)
+  
+  // Clear input first
+  inputMessage.value = ''
+
+  // Add user message
+  const userMsg = {
+    id: 'user_' + Date.now(),
+    text: text,
+    isUser: true
+  }
+  messages.value = [...messages.value, userMsg]
+  console.log('User message added:', userMsg)
+  console.log('Current messages:', messages.value)
+  
+  scrollToBottom()
+  isLoading.value = true
+
+  try {
+    const response = await api.post('/chatbot/', {
+      query: text,
+      student_id: props.userData.studentId,
+      session_id: currentSessionId.value
+    })
+
+    console.log('Bot response received:', response.data.response)
+
+    // Add bot response
+    const botMsg = {
+      id: 'bot_' + Date.now(),
+      text: response.data.response,
+      isUser: false
+    }
+    messages.value = [...messages.value, botMsg]
+    console.log('Bot message added:', botMsg)
+    
+    await loadSessions()
+    
+  } catch (error) {
+    console.error('Chat error:', error)
+    messages.value = [...messages.value, {
+      id: 'error_' + Date.now(),
+      text: "죄송합니다. 오류가 발생했습니다.",
+      isUser: false
+    }]
+  } finally {
+    isLoading.value = false
+    scrollToBottom()
+  }
+}
+
+onMounted(() => {
+  currentSessionId.value = generateSessionId()
+  loadSessions()
+  console.log('ChatBot mounted, sessionId:', currentSessionId.value)
+})
 </script>
 
 <template>
-  <div class="max-w-5xl mx-auto">
-    <!-- Profile Banner -->
-    <div class="bg-gradient-to-r from-[#3396F4] to-[#1976D2] rounded-2xl shadow-xl p-8 mb-6 text-white">
-      <div class="flex flex-col md:flex-row items-center gap-6">
-        <!-- Character -->
-        <div class="relative">
-          <div class="w-32 h-32 bg-white/20 rounded-full backdrop-blur-md flex items-center justify-center text-6xl border-4 border-white/30">
-            {{ props.userData.title.includes("지각") ? "⏰" : "🎓" }}
-          </div>
-          <div class="absolute -bottom-2 -right-2 bg-yellow-400 text-yellow-900 px-3 py-1 rounded-full text-xs shadow-lg">
-            Lv. 14
-          </div>
+  <div class="flex gap-4 h-[700px] max-w-7xl mx-auto">
+    
+    <!-- Sidebar -->
+    <div class="w-64 bg-gradient-to-b from-gray-50 to-white rounded-xl shadow-lg border border-gray-200 flex flex-col">
+      <div class="p-4 border-b border-gray-200">
+        <button 
+          @click="startNewChat"
+          class="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#3396F4] text-white rounded-lg hover:bg-[#1976D2] transition-all shadow-md">
+          <Plus size="18" />
+          <span class="font-medium">새 대화</span>
+        </button>
+      </div>
+      
+      <div class="flex-1 overflow-y-auto p-3">
+        <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 px-2">대화 기록</h3>
+        <div v-if="sessions.length === 0" class="p-6 text-center text-gray-400 text-sm">
+          대화 기록이 없습니다
         </div>
-
-        <!-- Text Info -->
-        <div class="flex-1 text-center md:text-left">
-          <h2 class="text-2xl flex items-center justify-center md:justify-start gap-2">
-            🏆 칭호: {{ props.userData.title }}
-          </h2>
-          <p class="text-blue-100 mt-1">
-            상위 {{ props.userData.titleRank }}% 지각 기록이에요! 😅
-          </p>
-
-          <div class="flex flex-wrap gap-3 justify-center md:justify-start mt-4">
-            <span class="bg-white/20 px-4 py-2 rounded-lg backdrop-blur-md text-sm flex items-center gap-2">
-              📈 출석률 {{ props.userData.attendanceRate }}%
-            </span>
-            <span class="bg-white/20 px-4 py-2 rounded-lg backdrop-blur-md text-sm flex items-center gap-2">
-              📍 {{ props.userData.region }} {{ props.userData.class }}
-            </span>
+        <div v-else class="space-y-1.5">
+          <div 
+            v-for="session in sessions" 
+            :key="session.session_id"
+            @click="selectSession(session)"
+            class="p-3 hover:bg-blue-50 rounded-lg cursor-pointer group relative border border-transparent hover:border-[#3396F4] transition-all"
+          >
+            <p class="text-sm font-medium text-gray-800 truncate pr-6">{{ session.first_query }}</p>
+            <p class="text-xs text-gray-500 mt-1">{{ session.message_count }}개 메시지</p>
+            <button 
+              @click.stop="deleteSession(session.session_id)"
+              class="absolute right-2 top-2 p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded opacity-0 group-hover:opacity-100 transition-all">
+              <Trash2 size="14" />
+            </button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Greeting -->
-    <div class="bg-white rounded-xl shadow-md p-6 mb-6">
-      <h3 class="text-xl text-gray-800 mb-2">
-        안녕하세요, {{ props.userData.name }}님! 👋
-      </h3>
-      <p class="text-gray-600">
-        오늘도 열공하는 14기 · {{ props.userData.region }} {{ props.userData.class }} 교육생이시네요!
-        무엇을 도와드릴까요?
-      </p>
-    </div>
-
-    <!-- Chat Box -->
-    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-
-      <!-- Quick Questions -->
-      <div class="bg-gray-50 border-b border-gray-200 p-4">
-        <p class="text-sm text-gray-600 mb-3">💡 빠른 질문:</p>
-        <div class="flex flex-wrap gap-2">
-          <button
-            v-for="q in quickActions"
-            :key="q"
-            @click="inputValue = q"
-            class="px-3 py-1.5 bg-white border border-gray-300 rounded-lg text-sm text-gray-700 hover:bg-[#3396F4] hover:text-white hover:border-[#3396F4]"
-          >
-            {{ q }}
-          </button>
-        </div>
+    <!-- Chat Area -->
+    <div class="flex-1 bg-white rounded-xl shadow-lg border border-gray-200 flex flex-col overflow-hidden">
+      <!-- Header -->
+      <div class="px-6 py-4 bg-[#3396F4] text-white">
+        <h2 class="text-lg font-bold">💬 SSAFY AI 챗봇</h2>
+        <p class="text-xs text-blue-100 mt-0.5">SSAFY 생활에 관한 궁금한 점을 물어보세요</p>
       </div>
 
       <!-- Messages -->
-      <div class="h-[450px] overflow-y-auto p-6 space-y-4">
-        <div
-          v-for="m in messages"
-          :key="m.id"
-          :class="m.sender === 'user' ? 'flex justify-end' : 'flex justify-start'"
+      <div 
+        ref="chatContainer"
+        class="flex-1 overflow-y-auto p-6 space-y-4 bg-gradient-to-b from-gray-50 to-white"
+      >
+        <!-- Welcome message -->
+        <div v-if="messages.length === 0" class="text-center mt-20">
+          <div class="w-10 h-10 mx-auto mb-4 flex items-center justify-center">
+            <img src="/logo.png" alt="AI Avatar" class="max-w-full max-h-full object-contain" />
+          </div>
+          <p class="text-gray-600 font-medium">안녕하세요!</p>
+          <p class="text-gray-400 text-sm mt-2">궁금한 점을 자유롭게 물어보세요</p>
+        </div>
+        
+        <!-- Messages -->
+        <div 
+          v-for="msg in messages" 
+          :key="msg.id" 
+          class="flex"
+          :class="msg.isUser ? 'justify-end' : 'justify-start'"
         >
-          <div
-            :class="[
-              'max-w-[70%] rounded-2xl px-4 py-3 whitespace-pre-wrap',
-              m.sender === 'user'
-                ? 'bg-[#3396F4] text-white'
-                : 'bg-gray-100 text-gray-800'
-            ]"
-          >
-            <p>{{ m.text }}</p>
-            <p class="text-xs mt-1" :class="m.sender === 'user' ? 'text-blue-100' : 'text-gray-500'">
-              {{ m.timestamp.toLocaleTimeString('ko-KR',{hour:'2-digit', minute:'2-digit'}) }}
-            </p>
+          <div class="flex items-start gap-2 max-w-[75%]">
+            <!-- Avatar for bot messages -->
+            <div v-if="!msg.isUser" class="rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center bg-white mt-1 border border-gray-100" style="width: 32px; height: 32px; min-width: 32px;">
+              <img src="/logo.png" alt="AI" class="w-full h-full object-contain p-0.5" />
+            </div>
+            
+            <!-- Message bubble -->
+            <div 
+              class="px-4 py-3 rounded-2xl shadow-sm"
+              :class="msg.isUser 
+                ? 'bg-[#3396F4] text-white rounded-br-none' 
+                : 'bg-white text-gray-800 border border-gray-200 rounded-bl-none'"
+            >
+              <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ msg.text }}</p>
+            </div>
+            
+            <!-- Avatar for user messages -->
+            <div v-if="msg.isUser" class="rounded-full bg-gradient-to-br from-gray-400 to-gray-500 flex items-center justify-center text-white font-bold text-xs flex-shrink-0 mt-1" style="width: 32px; height: 32px; min-width: 32px;">
+              {{ props.userData.name ? props.userData.name[0] : 'U' }}
+            </div>
           </div>
         </div>
-        <div ref="messagesEndRef" />
-      </div>
 
-      <!-- Input -->
-      <div class="border-t border-gray-200 p-4 bg-gray-50">
-        <div class="flex gap-2">
-          <input
-            v-model="inputValue"
-            @keyup.enter="handleSend"
-            placeholder="메시지를 입력하세요..."
-            class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3396F4] outline-none"
-          />
-          <button
-            @click="handleSend"
-            class="bg-[#3396F4] text-white p-3 rounded-lg hover:bg-[#1976D2] transition"
-          >
-            ➤
-          </button>
+        <!-- Typing Indicator -->
+        <div v-if="isLoading" class="flex justify-start">
+          <div class="flex items-start gap-2">
+            <div class="rounded-full overflow-hidden flex items-center justify-center bg-white mt-1 border border-gray-100" style="width: 32px; height: 32px; min-width: 32px;">
+              <img src="/logo.png" alt="AI" class="w-full h-full object-contain p-0.5" />
+            </div>
+            <div class="bg-white px-4 py-3 rounded-2xl rounded-bl-none border border-gray-200 shadow-sm flex items-center gap-2">
+              <div class="flex gap-1">
+                <span class="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></span>
+                <span class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></span>
+                <span class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.4s"></span>
+              </div>
+              <span class="text-xs text-gray-500">답변 생성중...</span>
+            </div>
+          </div>
         </div>
       </div>
 
+      <!-- Input Area -->
+      <div class="p-4 bg-gray-50 border-t border-gray-200">
+        <form @submit.prevent="handleSend" class="flex gap-3">
+          <input 
+            v-model="inputMessage"
+            type="text" 
+            placeholder="메시지를 입력하세요..." 
+            class="flex-1 px-4 py-3 text-sm border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3396F4] focus:border-[#3396F4] bg-white"
+            :disabled="isLoading"
+          />
+          <button 
+            type="submit" 
+            :disabled="!inputMessage.trim() || isLoading"
+            class="px-6 py-3 bg-[#3396F4] text-white rounded-xl hover:bg-[#1976D2] disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center gap-2 font-medium shadow-md transition-all"
+          >
+            <Send size="18" />
+            <span>전송</span>
+          </button>
+        </form>
+      </div>
     </div>
   </div>
 </template>
+
+<style scoped>
+@keyframes bounce {
+  0%, 80%, 100% { 
+    transform: translateY(0);
+  }
+  40% { 
+    transform: translateY(-5px);
+  }
+}
+
+.animate-bounce {
+  animation: bounce 1s infinite;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e0;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a0aec0;
+}
+</style>

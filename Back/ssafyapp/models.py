@@ -13,6 +13,8 @@ class Student(models.Model):
     expected_graduation = models.DateField()
     status = models.CharField(max_length=20)
     student_number = models.CharField(max_length=20, unique=True, null=True, blank=True)
+    password = models.CharField(max_length=255, null=True, blank=True)
+    last_login = models.DateTimeField(null=True, blank=True)
 
 
     def __str__(self):
@@ -64,3 +66,14 @@ class Schedule(models.Model):
 
     def __str__(self):
         return f"{self.title} ({self.category})"
+
+class ChatHistory(models.Model):
+    history_id = models.AutoField(primary_key=True)
+    student = models.ForeignKey(Student, on_delete=models.CASCADE)
+    session_id = models.CharField(max_length=100, default='default')
+    query = models.TextField()
+    response = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.student.name} - {self.query[:20]}..."

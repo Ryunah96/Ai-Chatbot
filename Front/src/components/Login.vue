@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuth } from '../stores/auth'
 import logo from '@/assets/logo.png'
 
+const router = useRouter()
+const { login } = useAuth()
 
 const emit = defineEmits<{
   (e: 'login', email: string, password: string): void
@@ -10,11 +14,25 @@ const emit = defineEmits<{
 
 const email = ref('')
 const password = ref('')
+const loading = ref(false)
+const errorMessage = ref('')
 
-const handleSubmit = (e: Event) => {
+const handleSubmit = async (e: Event) => {
   e.preventDefault()
   if (!email.value || !password.value) return
-  emit('login', email.value, password.value)
+
+  loading.value = true
+  errorMessage.value = ''
+
+  const result = await login(email.value, password.value)
+  loading.value = false
+
+  if (result.success) {
+    router.push('/') // Redirect to home which will show chatbot when logged in
+  } else {
+    errorMessage.value = result.error || 'Login failed'
+    alert('로그인 실패: ' + errorMessage.value)
+  }
 }
 </script>
 

@@ -1,34 +1,76 @@
 <script setup lang="ts">
-import { ref } from "vue"
+import { ref, computed, onMounted } from "vue"
+import { useAuth } from '../stores/auth'
+import api from '../api'
 import { Edit2, Save, X, Award } from "lucide-vue-next"
 
 const props = defineProps<{
   userData: {
-    studentId: string
+    studentId: string | number
     name: string
     region: string
     class: string
-    birth: string
-    phone: string
-    email: string
     title: string
     titleRank: number
   }
-  setUserData: (data: any) => void
 }>()
 
-const isEditing = ref(false)
-const formData = ref({ ...props.userData })
+const { currentUser } = useAuth()
 
-const handleSave = () => {
-  props.setUserData(formData.value)
-  isEditing.value = false
+const isEditing = ref(false)
+const formData = ref({
+  name: currentUser.value?.name || '',
+  region: currentUser.value?.region || '',
+  class_no: currentUser.value?.class_no || '',
+  phone: currentUser.value?.phone || '',
+  email: currentUser.value?.email || ''
+})
+
+const dashboardData = ref<any>(null)
+const loading = ref(false)
+
+const loadDashboard = async () => {
+  if (!currentUser.value?.student_id) return
+  
+  loading.value = true
+  try {
+    const response = await api.get(`/students/${currentUser.value.student_id}/dashboard/`)
+    dashboardData.value = response.data
+  } catch (error) {
+    console.error('Failed to load dashboard:', error)
+  } finally {
+    loading.value = false
+  }
+}
+
+const handleSave = async () => {
+  if (!currentUser.value?.student_id) return
+  
+  try {
+    await api.patch(`/students/${currentUser.value.student_id}/`, formData.value)
+    alert('정보가 업데이트되었습니다!')
+    await loadDashboard()
+    isEditing.value = false
+  } catch (error) {
+    console.error('Failed to update profile:', error)
+    alert('업데이트 실패')
+  }
 }
 
 const handleCancel = () => {
-  formData.value = { ...props.userData }
+  formData.value = {
+    name: currentUser.value?.name || '',
+    region: currentUser.value?.region || '',
+    class_no: currentUser.value?.class_no || '',
+    phone: currentUser.value?.phone || '',
+    email: currentUser.value?.email || ''
+  }
   isEditing.value = false
 }
+
+onMounted(() => {
+  loadDashboard()
+})
 </script>
 
 <template>
@@ -55,8 +97,39 @@ const handleCancel = () => {
       </div>
       <p class="text-3xl font-bold">{{ props.userData.title }}</p>
       <p class="text-purple-100 mt-1">
-        상위 {{ props.userData.titleRank }}% 지각 기록으로 획득! 🎉
+        상위 {{ props.userData.titleRank }}% 성실한 교육생! 🎉
       </p>
+    </div>
+
+    <!-- 대시보드 Summary -->
+    <div v-if="dashboardData" class="bg-white rounded-xl shadow-lg p-6 mb-8">
+      <h3 class="text-lg text-gray-800 font-semibold mb-4">종합 통계</h3>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="text-center">
+          <p class="text-gray-500 text-sm">총 평가</p>
+          <p class="text-2xl font-semibold text-[#3396F4]">
+            {{ dashboardData.summary?.evaluation_summary?.total_evaluations || 0 }}
+          </p>
+        </div>
+        <div class="text-center">
+          <p class="text-gray-500 text-sm">합격률</p>
+          <p class="text-2xl font-semibold text-green-600">
+            {{ dashboardData.summary?.evaluation_summary?.pass_rate || 0 }}%
+          </p>
+        </div>
+        <div class="text-center">
+          <p class="text-gray-500 text-sm">이번달 출석</p>
+          <p class="text-2xl font-semibold text-green-600">
+            {{ dashboardData.summary?.attendance_summary?.출석 || 0 }}
+          </p>
+        </div>
+        <div class="text-center">
+          <p class="text-gray-500 text-sm">이번달 결석</p>
+          <p class="text-2xl font-semibold text-red-600">
+            {{ dashboardData.summary?.attendance_summary?.결석 || 0 }}
+          </p>
+        </div>
+      </div>
     </div>
 
     <!-- 개인 정보 카드 -->
@@ -68,13 +141,7 @@ const handleCancel = () => {
         <!-- 학번 -->
         <div>
           <label class="text-sm font-medium text-gray-600">학번</label>
-          <input
-            v-if="isEditing"
-            v-model="formData.studentId"
-            type="text"
-            class="w-full mt-2 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
-          />
-          <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ props.userData.studentId }}</p>
+          <p class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ currentUser?.student_number || props.userData.studentId }}</p>
         </div>
 
         <!-- 이름 -->
@@ -86,7 +153,7 @@ const handleCancel = () => {
             type="text"
             class="w-full mt-2 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
           />
-          <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ props.userData.name }}</p>
+          <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ currentUser?.name || props.userData.name }}</p>
         </div>
 
         <!-- 지역 -->
@@ -103,7 +170,7 @@ const handleCancel = () => {
             <option>구미</option>
             <option>부울경</option>
           </select>
-          <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ props.userData.region }}</p>
+          <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ currentUser?.region || props.userData.region }}</p>
         </div>
 
         <!-- 반 -->
@@ -111,23 +178,11 @@ const handleCancel = () => {
           <label class="text-sm font-medium text-gray-600">반</label>
           <input
             v-if="isEditing"
-            v-model="formData.class"
+            v-model="formData.class_no"
             type="text"
             class="w-full mt-2 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
           />
-          <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ props.userData.class }}</p>
-        </div>
-
-        <!-- 생년월일 -->
-        <div>
-          <label class="text-sm font-medium text-gray-600">생년월일</label>
-          <input
-            v-if="isEditing"
-            v-model="formData.birth"
-            type="date"
-            class="w-full mt-2 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
-          />
-          <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ props.userData.birth }}</p>
+          <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ currentUser?.class_no || props.userData.class }}</p>
         </div>
 
         <!-- 핸드폰 번호 -->
@@ -139,11 +194,11 @@ const handleCancel = () => {
             type="tel"
             class="w-full mt-2 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
           />
-          <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ props.userData.phone }}</p>
+          <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ currentUser?.phone }}</p>
         </div>
 
         <!-- 이메일 -->
-        <div class="md:col-span-2">
+        <div>
           <label class="text-sm font-medium text-gray-600">이메일</label>
           <input
             v-if="isEditing"
@@ -151,7 +206,7 @@ const handleCancel = () => {
             type="email"
             class="w-full mt-2 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
           />
-          <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ props.userData.email }}</p>
+          <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ currentUser?.email }}</p>
         </div>
       </div>
 
