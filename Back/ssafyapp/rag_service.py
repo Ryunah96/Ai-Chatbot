@@ -124,7 +124,7 @@ class RAGService:
             print(f"임베딩 생성 실패: {e}")
             return None
     
-    def search(self, query, k=5):
+    def search(self, query, k=7):
         """쿼리와 유사한 문서 검색"""
         if self.index is None:
             return []
@@ -159,9 +159,9 @@ class RAGService:
     def generate_response(self, query, context_docs, user_context=None):
         """RAG 기반 응답 생성"""
         # 컨텍스트 구성
-        # 정확도를 위해 상위 4개 문서 사용 및 길이 제한 완화
-        optimized_docs = context_docs[:4]  # 상위 4개 사용
-        context = "\n\n".join([doc['text'][:1500] for doc in optimized_docs])  # 각 문서 최대 1500자
+        # 정확도를 위해 상위 7개 문서 사용 및 길이 제한 완화
+        optimized_docs = context_docs[:7]  # 상위 7개 사용
+        context = "\n\n".join([doc['text'][:2000] for doc in optimized_docs])  # 각 문서 최대 2000자
         
         # 사용자 컨텍스트 프롬프트 구성
         user_info_section = ""
@@ -232,7 +232,7 @@ class RAGService:
     def chat(self, query, user_context=None):
         """전체 RAG 파이프라인"""
         # 1. 유사 문서 검색
-        docs = self.search(query, k=5)
+        docs = self.search(query, k=7)
         
         # 2. GPT로 응답 생성 (문서가 없어도 사용자 컨텍스트가 있으면 응답 가능하도록 수정)
         if not docs and not user_context:

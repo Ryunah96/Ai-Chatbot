@@ -2,7 +2,7 @@
 import { ref, onMounted, nextTick } from 'vue'
 import { useAuth } from '../stores/auth'
 import api from '../api'
-import { Send, Trash2, Plus } from 'lucide-vue-next'
+import { Send, Trash2, Plus, User } from 'lucide-vue-next'
 
 const props = defineProps<{
   userData: {
@@ -19,6 +19,16 @@ const isLoading = ref(false)
 const chatContainer = ref<HTMLElement | null>(null)
 const sessions = ref<any[]>([])
 const currentSessionId = ref<string>('')
+const loadingMessage = ref('답변을 생성하고 있습니다...')
+let loadingInterval: any = null
+
+const loadingMessages = [
+  "답변을 생성하고 있습니다...",
+  "정확한 정보를 찾고 있습니다...",
+  "잠시만 기다려주세요...",
+  "열심히 생각하고 있어요...",
+  "거의 다 됐습니다..."
+]
 
 const generateSessionId = () => {
   return 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9)
@@ -107,7 +117,16 @@ const handleSend = async () => {
   console.log('Current messages:', messages.value)
   
   scrollToBottom()
+  scrollToBottom()
   isLoading.value = true
+  
+  // Start loading message cycle
+  let msgIndex = 0
+  loadingMessage.value = loadingMessages[0]
+  loadingInterval = setInterval(() => {
+    msgIndex = (msgIndex + 1) % loadingMessages.length
+    loadingMessage.value = loadingMessages[msgIndex]
+  }, 2000)
 
   try {
     const response = await api.post('/chatbot/', {
@@ -138,6 +157,10 @@ const handleSend = async () => {
     }]
   } finally {
     isLoading.value = false
+    if (loadingInterval) {
+      clearInterval(loadingInterval)
+      loadingInterval = null
+    }
     scrollToBottom()
   }
 }
@@ -168,12 +191,12 @@ onMounted(() => {
         <div v-if="sessions.length === 0" class="p-6 text-center text-gray-400 text-sm">
           대화 기록이 없습니다
         </div>
-        <div v-else class="space-y-3">
+        <div v-else class="flex flex-col">
           <div 
             v-for="session in sessions" 
             :key="session.session_id"
             @click="selectSession(session)"
-            class="p-3 hover:bg-blue-50 rounded-lg cursor-pointer group relative border border-transparent hover:border-[#3396F4] transition-all"
+            class="p-4 bg-white rounded-xl cursor-pointer group relative border border-gray-200 hover:border-[#3396F4] hover:shadow-md transition-all mb-6 last:mb-0"
           >
             <p class="text-sm font-medium text-gray-800 truncate pr-6">{{ session.first_query }}</p>
             <p class="text-xs text-gray-500 mt-1">{{ session.message_count }}개 메시지</p>
@@ -198,7 +221,7 @@ onMounted(() => {
       <!-- Messages -->
       <div 
         ref="chatContainer"
-        class="flex-1 overflow-y-auto p-6 space-y-4 bg-gradient-to-b from-gray-50 to-white"
+        class="flex-1 overflow-y-auto p-6 bg-gradient-to-b from-gray-50 to-white"
       >
         <!-- Welcome message -->
         <div v-if="messages.length === 0" class="text-center mt-20">
@@ -213,7 +236,7 @@ onMounted(() => {
         <div 
           v-for="msg in messages" 
           :key="msg.id" 
-          class="flex"
+          class="flex mb-8 last:mb-0"
           :class="msg.isUser ? 'justify-end' : 'justify-start'"
         >
           <div class="flex items-start gap-2 max-w-[75%]">
@@ -233,8 +256,9 @@ onMounted(() => {
             </div>
             
             <!-- Avatar for user messages -->
-            <div v-if="msg.isUser" class="rounded-full bg-gradient-to-br from-gray-400 to-gray-500 flex items-center justify-center text-white font-bold text-xs flex-shrink-0 mt-1" style="width: 32px; height: 32px; min-width: 32px;">
-              {{ props.userData.name ? props.userData.name[0] : 'U' }}
+            <div v-if="msg.isUser" class="rounded-full bg-[#3396F4] flex items-center justify-center text-white font-bold text-xs flex-shrink-0 mt-1 shadow-sm" style="width: 32px; height: 32px; min-width: 32px;">
+              <span v-if="props.userData.name">{{ props.userData.name[0] }}</span>
+              <User v-else size="18" />
             </div>
           </div>
         </div>
@@ -251,7 +275,7 @@ onMounted(() => {
                 <span class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></span>
                 <span class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.4s"></span>
               </div>
-              <span class="text-xs text-gray-500">답변 생성중...</span>
+              <span class="text-xs text-gray-500">{{ loadingMessage }}</span>
             </div>
           </div>
         </div>
