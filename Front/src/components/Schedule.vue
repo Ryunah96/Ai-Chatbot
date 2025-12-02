@@ -175,9 +175,14 @@ const calendarDays = computed(() => {
   for (let i = 1; i <= lastDate; i++) {
     const daySchedules = schedules.value.filter(s => {
       const sDate = new Date(s.start_date)
-      return sDate.getFullYear() === year && 
-             sDate.getMonth() === month && 
-             sDate.getDate() === i
+      const eDate = new Date(s.end_date)
+      
+      // Normalize dates to YYYY-MM-DD for comparison
+      const current = new Date(year, month, i)
+      const start = new Date(sDate.getFullYear(), sDate.getMonth(), sDate.getDate())
+      const end = new Date(eDate.getFullYear(), eDate.getMonth(), eDate.getDate())
+      
+      return current >= start && current <= end
     })
     
     days.push({

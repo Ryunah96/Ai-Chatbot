@@ -2,7 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { useAuth } from '../stores/auth'
 import api from '../api'
-import { Search, Code2, Trophy, Calendar, Plus, X, Edit, Trash2, Upload, FileText, Flame } from 'lucide-vue-next'
+import { Search, Code2, Trophy, Calendar, Plus, X, Edit, Trash2, Upload, FileText, Flame, CheckCircle2 } from 'lucide-vue-next'
 
 const props = defineProps<{
   userData: any
@@ -24,6 +24,9 @@ const newAlgorithm = ref({
   code: ''
 })
 const fileName = ref('')
+const showCodeModal = ref(false)
+const currentCode = ref('')
+const currentProblemTitle = ref('')
 
 const loadAlgorithms = async () => {
   if (!currentUser.value?.student_id) return
@@ -65,6 +68,13 @@ const openCreateModal = () => {
   }
   fileName.value = ''
   showModal.value = true
+}
+
+const openCodeModal = (algo: any) => {
+  if (!algo.code) return
+  currentCode.value = algo.code
+  currentProblemTitle.value = algo.problem_title
+  showCodeModal.value = true
 }
 
 const handleFileUpload = (event: Event) => {
@@ -298,6 +308,7 @@ onMounted(() => {
               <th class="px-6 py-4 text-left text-sm text-gray-600">사이트</th>
               <th class="px-6 py-4 text-left text-sm text-gray-600">언어</th>
               <th class="px-6 py-4 text-left text-sm text-gray-600">난이도</th>
+              <th class="px-6 py-4 text-left text-sm text-gray-600">코드</th>
               <th class="px-6 py-4 text-left text-gray-600">날짜</th>
               <th class="px-6 py-4 text-center text-gray-600">관리</th>
             </tr>
@@ -323,6 +334,17 @@ onMounted(() => {
                 >
                   {{ algo.difficulty }}
                 </span>
+              </td>
+              <td class="px-6 py-4">
+                <button 
+                  v-if="algo.code" 
+                  @click="openCodeModal(algo)"
+                  class="flex items-center gap-1 text-green-600 hover:text-green-800 transition px-2 py-1 rounded hover:bg-green-50" 
+                  title="코드 보기">
+                  <FileText size="16" />
+                  <span class="text-xs font-medium">보기</span>
+                </button>
+                <span v-else class="text-gray-400 text-xs">-</span>
               </td>
               <td class="px-6 py-4 text-gray-600 text-sm">{{ algo.uploaded_at?.split('T')[0] }}</td>
               <td class="px-6 py-4 text-center">
@@ -417,8 +439,8 @@ onMounted(() => {
                   @change="handleFileUpload" 
                   class="hidden" />
               </label>
-              <span v-if="fileName" class="text-sm text-gray-600 flex items-center gap-1">
-                <FileText size="14" />
+              <span v-if="fileName" class="text-sm text-green-600 flex items-center gap-1 font-medium">
+                <CheckCircle2 size="16" />
                 {{ fileName }}
               </span>
               <span v-else class="text-sm text-gray-400">선택된 파일 없음</span>
@@ -440,6 +462,33 @@ onMounted(() => {
             </button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- Code View Modal -->
+    <div v-if="showCodeModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col">
+        <div class="flex items-center justify-between p-4 border-b">
+          <h3 class="text-xl font-semibold text-gray-800 flex items-center gap-2">
+            <Code2 size="24" class="text-[#3396F4]" />
+            {{ currentProblemTitle }}
+          </h3>
+          <button @click="showCodeModal = false" class="text-gray-500 hover:text-gray-700 transition">
+            <X size="24" />
+          </button>
+        </div>
+        
+        <div class="p-0 overflow-auto bg-[#1e1e1e] flex-1">
+          <pre class="text-gray-300 font-mono text-sm p-4 leading-relaxed"><code>{{ currentCode }}</code></pre>
+        </div>
+
+        <div class="p-4 border-t bg-gray-50 flex justify-end">
+          <button 
+            @click="showCodeModal = false"
+            class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
+            닫기
+          </button>
+        </div>
       </div>
     </div>
   </div>

@@ -17,7 +17,7 @@ const isEditMode = ref(false)
 const editingId = ref(null)
 const newEvaluation = ref({
   subject: '',
-  evaluation_type: '프로젝트',
+  evaluation_type: '월말 평가',
   date: new Date().toISOString().split('T')[0],
   score: null as number | null,
   passed: null as boolean | null
@@ -55,7 +55,7 @@ const openCreateModal = () => {
   editingId.value = null
   newEvaluation.value = {
     subject: '',
-    evaluation_type: '프로젝트',
+    evaluation_type: '월말 평가',
     date: new Date().toISOString().split('T')[0],
     score: null,
     passed: null
@@ -93,7 +93,7 @@ const addEvaluation = async () => {
     showModal.value = false
     newEvaluation.value = {
       subject: '',
-      evaluation_type: '프로젝트',
+      evaluation_type: '월말 평가',
       date: new Date().toISOString().split('T')[0],
       score: null,
       passed: null
@@ -263,10 +263,8 @@ onMounted(() => {
             <select 
               v-model="newEvaluation.evaluation_type"
               class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]">
-              <option>프로젝트</option>
-              <option>시험</option>
-              <option>과제</option>
-              <option>발표</option>
+              <option>월말 평가</option>
+              <option>과목 평가</option>
             </select>
           </div>
 
