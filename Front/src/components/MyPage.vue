@@ -29,6 +29,38 @@ const formData = ref({
 const dashboardData = ref<any>(null)
 const loading = ref(false)
 
+// 🔥 자동 칭호 계산 로직
+const title = computed(() => {
+  if (!dashboardData.value) return '칭호 준비중...'
+
+  const attendance = dashboardData.value.summary.attendance_summary
+  const algorithm = dashboardData.value.summary.algorithm_summary
+  
+  const monthlyAbsent = attendance?.결석 || 0
+  const lateOrEarlyLeave = (attendance?.지각 || 0) + (attendance?.조퇴 || 0)
+
+  const algoWeekly = algorithm?.weekly_solve_count || 0
+  const algoDaily = algorithm?.daily_solve_count || 0
+
+  // 출석 관련
+  if (monthlyAbsent === 0 && lateOrEarlyLeave === 0) {
+    return '이정도면 집이 싸피!'
+  } else if (lateOrEarlyLeave <= 2) {
+    return '성실한 교육생'
+  } else if (monthlyAbsent >= 1) {
+    return '출석 위험 주의!'
+  }
+
+  // 알고리즘
+  if (algoDaily >= 30) {
+    return '알고리즘 철인'
+  } else if (algoWeekly >= 3) {
+    return '성장형 개발자'
+  }
+
+  return '열심히 준비 중!'
+})
+
 const loadDashboard = async () => {
   if (!currentUser.value?.student_id) return
   
@@ -90,16 +122,32 @@ onMounted(() => {
     </div>
 
     <!-- 칭호 카드 -->
-    <div class="bg-gradient-to-r from-purple-500 to-pink-500 text-white rounded-xl shadow-lg p-6 mb-8">
-      <div class="flex items-center gap-3 mb-2">
-        <Award size="28" />
-        <h3 class="text-xl font-semibold">내 칭호</h3>
+    <div
+      class="relative rounded-xl shadow-xl p-8 mb-10
+            bg-gradient-to-r from-sky-400 via-blue-500 to-blue-600">
+
+      <div class="flex items-center gap-3 mb-3 relative z-10">
+        <Award size="32" class="shadow-sm text-black" />
+        <h3 class="text-xl font-bold drop-shadow-md text-black">
+          내 칭호
+        </h3>
       </div>
-      <p class="text-3xl font-bold">{{ props.userData.title }}</p>
-      <p class="text-purple-100 mt-1">
-        상위 {{ props.userData.titleRank }}% 성실한 교육생! 🎉
+
+      <!-- 🔥 자동 칭호 출력 -->
+      <p class="relative z-10 text-4xl font-extrabold leading-tight text-gray-800">
+        {{ title }}
+      </p>
+
+      <p class="relative z-10 mt-2 text-lg font-medium text-gray-500">
+        자동 성실 지표 기반 칭호 🎉
       </p>
     </div>
+
+
+
+
+
+
 
     <!-- 대시보드 Summary -->
     <div v-if="dashboardData" class="bg-white rounded-xl shadow-lg p-6 mb-8">
@@ -226,7 +274,6 @@ onMounted(() => {
           <X size="18" /> 취소
         </button>
       </div>
-
     </div>
   </div>
 </template>
