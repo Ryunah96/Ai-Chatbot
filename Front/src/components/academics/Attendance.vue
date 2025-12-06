@@ -3,6 +3,11 @@ import { ref, onMounted } from 'vue'
 import { useAuth } from '../../stores/auth'
 import api from '../../api'
 import { TrendingUp, CheckCircle, Clock, XCircle, AlertTriangle, Info, Plus, X, Edit, Trash2 } from "lucide-vue-next"
+// Vue 기능: ref, onMounted
+// 인증 store: 로그인 유저 정보 사용
+// api: axios 인스턴스
+// UI 아이콘
+
 
 const props = defineProps<{
   userData: {
@@ -10,8 +15,12 @@ const props = defineProps<{
     attendanceRate: number
   }
 }>()
+// 부모로부터 받은 학생 기본 정보, 출석률(attendanceRate) > 상단 카드에 사용
+
 
 const { currentUser } = useAuth()
+// 로그인한 사용자 정보 사용 (student_id)
+
 
 const summary = ref({
   attendance: 0,
@@ -29,6 +38,14 @@ const newRecord = ref({
   status: '출석',
   reason: ''
 })
+// summary	카드에 표시할 출석 통계
+// records	출결 기록 목록
+// loading	데이터 불러오는 상태 표시
+// showModal	추가/수정 모달 표시 여부
+// isEditMode	현재 모달이 수정인지 신규인지
+// editingId	수정할 데이터 ID
+// newRecord	입력 폼 데이터
+
 
 const loadAttendanceData = async () => {
   if (!currentUser.value?.student_id) return
@@ -55,6 +72,10 @@ const loadAttendanceData = async () => {
     loading.value = false
   }
 }
+// 출결 목록 로드
+// 출석/지각조퇴/결석 카운팅 해서 summary에 반영
+// 기록을 records에 저장
+
 
 const openEditModal = (record: any) => {
   isEditMode.value = true
@@ -66,6 +87,9 @@ const openEditModal = (record: any) => {
   }
   showModal.value = true
 }
+// 수정 모달
+// 기존 값 newRecord로 채우고 수정 모드로 설정
+
 
 const openCreateModal = () => {
   isEditMode.value = false
@@ -77,6 +101,8 @@ const openCreateModal = () => {
   }
   showModal.value = true
 }
+// 기본값 설정 후 모달 표시
+
 
 const addAttendance = async () => {
   if (!currentUser.value?.student_id) return
@@ -113,6 +139,9 @@ const addAttendance = async () => {
     alert('출결 저장 실패')
   }
 }
+// 신규 or 수정 저장 처리
+// isEditMode에 따라 PUT /attendance/{id}/ 또는 POST /students/{id}/attendance/
+
 
 const deleteAttendance = async (id: number) => {
   if (!confirm('정말 삭제하시겠습니까?')) return
@@ -126,6 +155,8 @@ const deleteAttendance = async (id: number) => {
     alert('삭제 실패')
   }
 }
+// 삭제
+// DELETE /attendance/{id}/ 요청 -> 테이블 갱신
 
 onMounted(() => {
   loadAttendanceData()
@@ -140,6 +171,10 @@ const statusColor = (s: string) =>
   s === "출석" ? "bg-green-100 text-green-600" :
   s === "지각" || s === "조퇴" ? "bg-yellow-100 text-yellow-600" :
   "bg-red-100 text-red-600"
+
+// 상태에 따른 아이콘 및 색상
+// 출석 : 초록, 지각&조퇴 : 노랑, 결석 : 빨강
+
 </script>
 
 

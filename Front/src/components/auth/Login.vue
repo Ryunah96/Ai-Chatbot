@@ -101,10 +101,7 @@ const handleSubmit = async (e: Event) => {
         </div>
       </div>
 
-      <!-- Info -->
-      <div class="mt-6 text-center text-blue-100 text-sm">
-        <p>💡 Demo: 아무 이메일/비밀번호로 로그인 가능</p>
-      </div>
+
     </div>
   </div>
 </template>

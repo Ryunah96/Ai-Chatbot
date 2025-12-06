@@ -4,11 +4,20 @@ import { useAuth } from '../../stores/auth'
 import api from '../../api'
 import { Search, Code2, Trophy, Calendar, Plus, X, Edit, Trash2, Upload, FileText, Flame, CheckCircle2 } from 'lucide-vue-next'
 
+// Vue 3 Composition API에서 반응형 변수(ref), 계산된 값(computed), 마운트 시 실행할 함수(onMounted)를 쓰려고 가져옴
+// useAuth : Pinia 같은 곳에 만들어 둔 auth 스토어. 여기서 currentUser 같은 로그인된 유저 정보를 가져온다고 보면 됨
+// api : api.get, api.post 등으로 백엔드 API 호출에 사용
+// lucide-vue-next : UI에 표시할 각종 아이콘 컴포넌트
+
+
 const props = defineProps<{
   userData: any
 }>()
+// 부모 컴포넌트에서 userData를 넘겨줄 수 있게 하는 부분
 
 const { currentUser } = useAuth()
+//  auth 스토어에서 currentUser를 꺼내옴.
+//  currentUser.value.student_id 등을 사용해서 현재 로그인한 학생의 ID를 참조.
 
 const searchQuery = ref('')
 const algorithms = ref([])
@@ -28,6 +37,18 @@ const showCodeModal = ref(false)
 const currentCode = ref('')
 const currentProblemTitle = ref('')
 
+// searchQuery : 검색창에 입력한 문자열.
+// algorithms : 백엔드에서 불러온 알고리즘 풀이 기록 목록(배열).
+// loading : 목록을 불러오는 동안 true, 끝나면 false → 로딩 문구 표시용.
+// showModal : 추가/수정 모달(폼) 띄울지 여부.
+// isEditMode : 지금 모달이 추가 모드인지 / 수정 모드인지 구분.
+// editingId : 수정 중인 알고리즘의 algo_id 값 저장.
+// newAlgorithm : 폼에 입력할 새 알고리즘 데이터를 담는 객체(문제명, 플랫폼, 언어, 난이도, 코드).
+// fileName : 업로드한 파일 이름 표시용.
+// showCodeModal : 코드 보기 모달 표시 여부.
+// currentCode : 코드 모달에서 보여줄 코드 문자열.
+// currentProblemTitle : 코드 모달의 제목(어떤 문제 코드인지).
+
 const loadAlgorithms = async () => {
   if (!currentUser.value?.student_id) return
   
@@ -41,6 +62,7 @@ const loadAlgorithms = async () => {
     loading.value = false
   }
 }
+// 현재 로그인한 학생의 알고리즘 풀이 목록을 백엔드에서 가져옴.
 
 const openEditModal = (algo: any) => {
   isEditMode.value = true
@@ -55,6 +77,9 @@ const openEditModal = (algo: any) => {
   fileName.value = '기존 코드 유지됨 (새 파일 업로드 시 덮어쓰기)'
   showModal.value = true
 }
+// 테이블의 수정 버튼을 눌렀을 때 실행. 현재 수정할 알고리즘의 정보를 newAlgorithm에 복사해서 폼에 채움.
+
+
 
 const openCreateModal = () => {
   isEditMode.value = false
@@ -69,6 +94,8 @@ const openCreateModal = () => {
   fileName.value = ''
   showModal.value = true
 }
+// 상단의 “문제 추가” 버튼을 눌렀을 때 실행. 폼 내용을 초기값으로 리셋.
+
 
 const openCodeModal = (algo: any) => {
   if (!algo.code) return
@@ -76,6 +103,8 @@ const openCodeModal = (algo: any) => {
   currentProblemTitle.value = algo.problem_title
   showCodeModal.value = true
 }
+// 테이블에서 “코드 보기” 버튼 클릭 시 실행. 해당 알고리즘의 code와 problem_title을 모달용 상태에 넣고, 코드 모달을 띄움.
+
 
 const handleFileUpload = (event: Event) => {
   const target = event.target as HTMLInputElement
@@ -92,6 +121,10 @@ const handleFileUpload = (event: Event) => {
     reader.readAsText(file)
   }
 }
+// 코드를 직접 텍스트로 입력하는 게 아니라 .py 파일을 업로드해서 그 내용을 문자열로 읽어오는 부분.
+// FileReader로 파일 내용을 읽어 newAlgorithm.value.code에 저장.
+// fileName에는 사용자가 선택한 파일 이름을 표시.
+
 
 const addAlgorithm = async () => {
   if (!currentUser.value?.student_id) return
@@ -141,6 +174,9 @@ const addAlgorithm = async () => {
     alert('알고리즘 저장 실패')
   }
 }
+// 알고리즘 추가 / 수정 (서버 통신)
+// 폼에서 추가/수정 버튼 눌렀을 때 실행.
+
 
 const deleteAlgorithm = async (id: number) => {
   if (!confirm('정말 삭제하시겠습니까?')) return
@@ -154,6 +190,9 @@ const deleteAlgorithm = async (id: number) => {
     alert('삭제 실패')
   }
 }
+// 삭제 버튼 클릭 -> confirm으로 한 번 더 물어본 뒤, DELETE 요청.
+// 성공 시 알림 -> 목록 새로고침.
+
 
 const getDifficultyColor = (difficulty: string) => {
   if (difficulty.includes('골드') || difficulty.includes('Gold')) return 'bg-yellow-100 text-yellow-700'
@@ -163,6 +202,8 @@ const getDifficultyColor = (difficulty: string) => {
   if (difficulty.includes('Level 2')) return 'bg-blue-100 text-blue-700'
   if (difficulty.includes('Level 1')) return 'bg-green-100 text-green-700'
   return 'bg-gray-100 text-gray-700'
+// algo.difficulty 값에 따라 태그 배경색/글자색을 다르게 하기 위한 함수.
+// 테이블에서 난이도 칩(동그란 label 같은 것)에 적용됨.
 }
 
 const filteredAlgorithms = computed(() =>
@@ -171,6 +212,9 @@ const filteredAlgorithms = computed(() =>
     algo.platform.toLowerCase().includes(searchQuery.value.toLowerCase())
   )
 )
+// algorithms 전체 리스트에서
+// problem_title 또는 platform이 searchQuery에 포함된 것만 필터링.
+
 
 const currentStreak = computed(() => {
   if (algorithms.value.length === 0) return 0
@@ -206,10 +250,14 @@ const currentStreak = computed(() => {
   
   return streak
 })
+// 연속 풀이 날짜(currentStreak) 계산
+
 
 onMounted(() => {
   loadAlgorithms()
 })
+// 컴포넌트가 화면에 처음 나타날 때(mounted) 자동으로 loadAlgorithms() 실행. 페이지 들어가자마자 목록을 불러옴.
+
 </script>
 
 <template>
@@ -223,6 +271,8 @@ onMounted(() => {
         문제 추가
       </button>
     </div>
+    <!-- 가운데 정렬된 큰 컨테이너 안에 좌측은 섹션 제목, 우측은 “문제 추가” 버튼. -->
+
 
     <!-- 통계 -->
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
