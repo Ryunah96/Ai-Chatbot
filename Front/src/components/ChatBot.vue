@@ -4,14 +4,23 @@ import { useAuth } from '../stores/auth'
 import api from '../api'
 import { Send, Trash2, Plus, User } from 'lucide-vue-next'
 
+// ref / onMounted / nextTick	Vue 반응형 & DOM 업데이트 처리
+// useAuth()	로그인한 유저 정보 가져옴
+// api	Axios 기반 백엔드 API wrapper
+// 아이콘들	UI 표시용
+
+
 const props = defineProps<{
   userData: {
     studentId: number | string
     name: string
   }
 }>()
+// 부모에서 전달하는 로그인된 학생 정보 -> 메시지 전송 및 프로필 아이콘에 사용
+
 
 const { currentUser } = useAuth()
+
 
 const messages = ref<any[]>([])
 const inputMessage = ref('')
@@ -20,19 +29,40 @@ const chatContainer = ref<HTMLElement | null>(null)
 const sessions = ref<any[]>([])
 const currentSessionId = ref<string>('')
 const loadingMessage = ref('답변을 생성하고 있습니다...')
+
+// messages	채팅방 대화 내용
+// inputMessage	입력창 텍스트
+// isLoading	응답 대기 여부
+// chatContainer	채팅 스크롤 DOM
+// sessions	세션(기록) 리스트
+// currentSessionId	현재 대화 세션 ID
+// loadingMessage	로딩 문구 텍스트
+
+
+
 let loadingInterval: any = null
+// 로딩 메시지 변경을 주기적으로 실행하기 위한 타이머 ID를 저장하는 변수
+// 왜 null로 초기화? -> 아직 interval이 없다는 표시 -> 조건문에서 체크하기도 쉽고, 메모리 누수 방지 (쓰고 난 뒤 꼭 null로)
+// 타임이 any인 이유? -> setInterval 함수의 리턴 타입이 브라우저와 Node 환경에서 서로 다르기 때문
+
 
 const loadingMessages = [
   "답변을 생성하고 있습니다...",
   "정확한 정보를 찾고 있습니다...",
   "잠시만 기다려주세요...",
   "열심히 생각하고 있어요...",
-  "거의 다 됐습니다..."
+  "거의 다 됐습니다...",
+  "진짜 곧... 저 믿죠?...",
+  "됐어요!!!"
 ]
+// 그리고 setInterval로 2초마다 문구 변경 -> 사용자 체감 속도 향상
+
 
 const generateSessionId = () => {
   return 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9)
 }
+// 고유한 세션 값 생성 -> (Date + 랜덤 문자열)
+
 
 const scrollToBottom = async () => {
   await nextTick()
@@ -40,6 +70,8 @@ const scrollToBottom = async () => {
     chatContainer.value.scrollTop = chatContainer.value.scrollHeight
   }
 }
+// 메시지 추가될 때마다 대화 끝으로 이동
+
 
 const loadSessions = async () => {
   if (!props.userData.studentId) return
@@ -50,12 +82,14 @@ const loadSessions = async () => {
     console.error('Failed to load sessions:', error)
   }
 }
+// 왼쪽 사이드바에 표시될 기록 목록 fetch (서버(백엔드)에 요청을 보내서 데이터를 가져옴)
+
 
 const deleteSession = async (sessionId: string) => {
   if (!confirm('이 대화를 삭제하시겠습니까?')) return
   
   try {
-    await api.delete(`/chat/session/delete/${sessionId}/`)
+    await api.delete(`/chat/session/${sessionId}/delete/`)
     sessions.value = sessions.value.filter(s => s.session_id !== sessionId)
     if (currentSessionId.value === sessionId) {
       startNewChat()
@@ -64,6 +98,9 @@ const deleteSession = async (sessionId: string) => {
     console.error('Failed to delete session:', error)
   }
 }
+// UI에서도 즉시 필터링해 제거
+
+
 
 const selectSession = async (session: any) => {
   try {
@@ -91,12 +128,19 @@ const selectSession = async (session: any) => {
     console.error('Failed to load session:', error)
   }
 }
+// DB 저장 구조가
+// query -> response -> 반복이므로
+// 메시지를 두 개씩 push
 
+
+// 새 대화 시작
 const startNewChat = () => {
   currentSessionId.value = generateSessionId()
   messages.value = []
 }
 
+
+// 메시지 전송 & 챗봇 응답처리
 const handleSend = async () => {
   const text = inputMessage.value.trim()
   if (!text || isLoading.value) return
@@ -164,12 +208,22 @@ const handleSend = async () => {
     scrollToBottom()
   }
 }
+// 유저 메시지를 화면에 먼저 렌더링
+// 로딩 애니메이션 시작
+// Chatbot API 호출
+// 성공: Bot 메시지 추가
+// 실패: 에러 메시지 표시
+// 세션 목록 재로딩
+// 스크롤 다운
+
 
 onMounted(() => {
   currentSessionId.value = generateSessionId()
   loadSessions()
   console.log('ChatBot mounted, sessionId:', currentSessionId.value)
 })
+// AI 응답 결과 -> response.data.response
+
 </script>
 
 <template>
