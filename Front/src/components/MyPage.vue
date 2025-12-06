@@ -27,11 +27,11 @@ const formData = ref({
 })
 
 const dashboardData = ref<any>(null)
-const loading = ref(false)
+const loading = ref(true)
 
 // 🔥 자동 칭호 계산 로직
 const title = computed(() => {
-  if (!dashboardData.value) return '칭호 준비중...'
+  if (!dashboardData.value) return ''
 
   const attendance = dashboardData.value.summary.attendance_summary
   const algorithm = dashboardData.value.summary.algorithm_summary
@@ -42,7 +42,8 @@ const title = computed(() => {
   const algoWeekly = algorithm?.weekly_solve_count || 0
   const algoDaily = algorithm?.daily_solve_count || 0
 
-  // 출석 관련
+// 출석
+
   if (monthlyAbsent === 0 && lateOrEarlyLeave === 0) {
     return '이정도면 집이 싸피!'
   } else if (lateOrEarlyLeave <= 2) {
@@ -50,8 +51,7 @@ const title = computed(() => {
   } else if (monthlyAbsent >= 1) {
     return '출석 위험 주의!'
   }
-
-  // 알고리즘
+// 알고리즘
   if (algoDaily >= 30) {
     return '알고리즘 철인'
   } else if (algoWeekly >= 3) {
@@ -62,9 +62,6 @@ const title = computed(() => {
 })
 
 const loadDashboard = async () => {
-  if (!currentUser.value?.student_id) return
-  
-  loading.value = true
   try {
     const response = await api.get(`/students/${currentUser.value.student_id}/dashboard/`)
     dashboardData.value = response.data
