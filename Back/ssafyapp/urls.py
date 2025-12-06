@@ -15,15 +15,6 @@ urlpatterns = [
     # 🧭 대시보드
     path('students/<int:student_pk>/dashboard/', views.student_dashboard),
 
-    # ✅ 전체 목록 (전역 CRUD)
-    path('evaluations/', views.evaluation_list),
-    path('evaluations/<int:pk>/', views.evaluation_detail),
-    path('attendance/', views.attendance_list),
-    path('attendance/<int:pk>/', views.attendance_detail),
-    path('algorithms/', views.algorithm_list),
-    path('algorithms/<int:pk>/', views.algorithm_detail),
-    path('schedules/', views.schedule_list),
-    path('schedules/<int:pk>/', views.schedule_detail),
 
     # 🔐 Authentication
     path('auth/signup/', views.signup_view),

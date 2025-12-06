@@ -19,5 +19,7 @@ from django.urls import path, include
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('api/', include('ssafyapp.urls')),  # ✅ student_app 내 라우터 연결
+    path('api/', include('accounts.urls')),
+    path('api/', include('academics.urls')),
+    path('api/', include('chatbot.urls')),
 ]

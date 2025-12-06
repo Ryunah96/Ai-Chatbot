@@ -10,67 +10,11 @@ from .serializers import (
     ScheduleSerializer,
     ChatHistorySerializer,
     StudentSignupSerializer,
+    StudentSignupSerializer,
     StudentLoginSerializer,
 )
-# --- 전역 평가 목록 / 생성 ---
-@api_view(['GET', 'POST'])
-def evaluation_list(request):
-    if request.method == 'GET':
-        evaluations = Evaluation.objects.all()
-        serializer = EvaluationSerializer(evaluations, many=True)
-        return Response(serializer.data)
-
-    elif request.method == 'POST':
-        many = isinstance(request.data, list)
-        serializer = EvaluationSerializer(data=request.data, many=many)
-        if serializer.is_valid(raise_exception=True):
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-
-# --- 전역 출결 목록 / 생성 ---
-@api_view(['GET', 'POST'])
-def attendance_list(request):
-    if request.method == 'GET':
-        attendance = Attendance.objects.all()
-        serializer = AttendanceSerializer(attendance, many=True)
-        return Response(serializer.data)
-
-    elif request.method == 'POST':
-        many = isinstance(request.data, list)
-        serializer = AttendanceSerializer(data=request.data, many=many)
-        if serializer.is_valid(raise_exception=True):
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-
-# --- 전역 알고리즘 목록 / 생성 ---
-@api_view(['GET', 'POST'])
-def algorithm_list(request):
-    if request.method == 'GET':
-        algorithms = AlgorithmRecord.objects.all()
-        serializer = AlgorithmRecordSerializer(algorithms, many=True)
-        return Response(serializer.data)
-
-    elif request.method == 'POST':
-        many = isinstance(request.data, list)
-        serializer = AlgorithmRecordSerializer(data=request.data, many=many)
-        if serializer.is_valid(raise_exception=True):
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-
-# --- 전역 일정 목록 / 생성 ---
-@api_view(['GET', 'POST'])
-def schedule_list(request):
-    if request.method == 'GET':
-        schedules = Schedule.objects.all()
-        serializer = ScheduleSerializer(schedules, many=True)
-        return Response(serializer.data)
-
-    elif request.method == 'POST':
-        many = isinstance(request.data, list)
-        serializer = ScheduleSerializer(data=request.data, many=many)
-        if serializer.is_valid(raise_exception=True):
-            serializer.save()
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
+from datetime import datetime, date
+from .rag_service import rag_service
 
 # ========================================
 # 학생 관련 API
@@ -294,7 +238,6 @@ def login_view(request):
             # In production, use proper password hashing check
             if student.password == password:
                 # Update last login
-                from datetime import datetime
                 student.last_login = datetime.now()
                 student.save()
                 
@@ -324,7 +267,6 @@ def chatbot_view(request):
     """
     RAG 기반 챗봇 응답 생성 (사용자 데이터 포함)
     """
-    from .rag_service import rag_service
     
     query = request.data.get('query', '')
     student_id = request.data.get('student_id')
@@ -345,7 +287,6 @@ def chatbot_view(request):
             att_text = "\n".join([f"- {a.date}: {a.status} ({a.reason or '-'})" for a in attendance])
             
             # 2. 일정 (오늘 이후 10개)
-            from datetime import date
             schedules = Schedule.objects.filter(student=student, end_date__gte=date.today()).order_by('start_date')[:10]
             sch_text = "\n".join([f"- {s.start_date} ~ {s.end_date}: {s.title} ({s.category})" for s in schedules])
             
@@ -408,100 +349,6 @@ def chatbot_view(request):
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-# ========================================
-# 📝 Detail Views (Retrieve, Update, Delete)
-# ========================================
-
-@api_view(['GET', 'PUT', 'DELETE'])
-def evaluation_detail(request, pk):
-    try:
-        evaluation = Evaluation.objects.get(pk=pk)
-    except Evaluation.DoesNotExist:
-        return Response(status=status.HTTP_404_NOT_FOUND)
-
-    if request.method == 'GET':
-        serializer = EvaluationSerializer(evaluation)
-        return Response(serializer.data)
-
-    elif request.method == 'PUT':
-        serializer = EvaluationSerializer(evaluation, data=request.data, partial=True)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-    elif request.method == 'DELETE':
-        evaluation.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
-
-
-@api_view(['GET', 'PUT', 'DELETE'])
-def attendance_detail(request, pk):
-    try:
-        attendance = Attendance.objects.get(pk=pk)
-    except Attendance.DoesNotExist:
-        return Response(status=status.HTTP_404_NOT_FOUND)
-
-    if request.method == 'GET':
-        serializer = AttendanceSerializer(attendance)
-        return Response(serializer.data)
-
-    elif request.method == 'PUT':
-        serializer = AttendanceSerializer(attendance, data=request.data, partial=True)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-    elif request.method == 'DELETE':
-        attendance.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
-
-
-@api_view(['GET', 'PUT', 'DELETE'])
-def algorithm_detail(request, pk):
-    try:
-        algorithm = AlgorithmRecord.objects.get(pk=pk)
-    except AlgorithmRecord.DoesNotExist:
-        return Response(status=status.HTTP_404_NOT_FOUND)
-
-    if request.method == 'GET':
-        serializer = AlgorithmRecordSerializer(algorithm)
-        return Response(serializer.data)
-
-    elif request.method == 'PUT':
-        serializer = AlgorithmRecordSerializer(algorithm, data=request.data, partial=True)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-    elif request.method == 'DELETE':
-        algorithm.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
-
-
-@api_view(['GET', 'PUT', 'DELETE'])
-def schedule_detail(request, pk):
-    try:
-        schedule = Schedule.objects.get(pk=pk)
-    except Schedule.DoesNotExist:
-        return Response(status=status.HTTP_404_NOT_FOUND)
-
-    if request.method == 'GET':
-        serializer = ScheduleSerializer(schedule)
-        return Response(serializer.data)
-
-    elif request.method == 'PUT':
-        serializer = ScheduleSerializer(schedule, data=request.data, partial=True)
-        if serializer.is_valid():
-            serializer.save()
-            return Response(serializer.data)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-    elif request.method == 'DELETE':
-        schedule.delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 @api_view(['GET'])
