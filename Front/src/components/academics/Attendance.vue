@@ -1,0 +1,343 @@
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+import { useAuth } from '../../stores/auth'
+import api from '../../api'
+import { TrendingUp, CheckCircle, Clock, XCircle, AlertTriangle, Info, Plus, X, Edit, Trash2 } from "lucide-vue-next"
+
+const props = defineProps<{
+  userData: {
+    studentId: number | string
+    attendanceRate: number
+  }
+}>()
+
+const { currentUser } = useAuth()
+
+const summary = ref({
+  attendance: 0,
+  late: 0,
+  absent: 0
+})
+
+const records = ref([])
+const loading = ref(false)
+const showModal = ref(false)
+const isEditMode = ref(false)
+const editingId = ref(null)
+const newRecord = ref({
+  date: new Date().toISOString().split('T')[0],
+  status: '출석',
+  reason: ''
+})
+
+const loadAttendanceData = async () => {
+  if (!currentUser.value?.student_id) return
+  
+  loading.value = true
+  try {
+    const response = await api.get(`/students/${currentUser.value.student_id}/attendance/`)
+    records.value = response.data.map((r: any) => ({
+      id: r.attendance_id,
+      date: r.date,
+      status: r.status,
+      checkIn: r.check_in || '-', 
+      checkOut: r.check_out || '-',
+      reason: r.reason
+    }))
+
+    // Calculate summary
+    summary.value.attendance = records.value.filter((r: any) => r.status === '출석').length
+    summary.value.late = records.value.filter((r: any) => r.status === '조퇴' || r.status === '지각').length
+    summary.value.absent = records.value.filter((r: any) => r.status === '결석').length
+  } catch (error) {
+    console.error('Failed to load attendance:', error)
+  } finally {
+    loading.value = false
+  }
+}
+
+const openEditModal = (record: any) => {
+  isEditMode.value = true
+  editingId.value = record.id
+  newRecord.value = {
+    date: record.date,
+    status: record.status,
+    reason: record.reason || ''
+  }
+  showModal.value = true
+}
+
+const openCreateModal = () => {
+  isEditMode.value = false
+  editingId.value = null
+  newRecord.value = {
+    date: new Date().toISOString().split('T')[0],
+    status: '출석',
+    reason: ''
+  }
+  showModal.value = true
+}
+
+const addAttendance = async () => {
+  if (!currentUser.value?.student_id) return
+  
+  try {
+    if (isEditMode.value && editingId.value) {
+      // Update existing record
+      await api.put(`/attendance/${editingId.value}/`, {
+        date: newRecord.value.date,
+        status: newRecord.value.status,
+        reason: newRecord.value.reason || null,
+        student: currentUser.value.student_id
+      })
+      alert('출결 기록이 수정되었습니다!')
+    } else {
+      // Create new record
+      await api.post(`/students/${currentUser.value.student_id}/attendance/`, {
+        date: newRecord.value.date,
+        status: newRecord.value.status,
+        reason: newRecord.value.reason || null
+      })
+      alert('출결 기록이 추가되었습니다!')
+    }
+    
+    showModal.value = false
+    newRecord.value = {
+      date: new Date().toISOString().split('T')[0],
+      status: '출석',
+      reason: ''
+    }
+    await loadAttendanceData()
+  } catch (error) {
+    console.error('Failed to save attendance:', error)
+    alert('출결 저장 실패')
+  }
+}
+
+const deleteAttendance = async (id: number) => {
+  if (!confirm('정말 삭제하시겠습니까?')) return
+  
+  try {
+    await api.delete(`/attendance/${id}/`)
+    alert('출결 기록이 삭제되었습니다!')
+    await loadAttendanceData()
+  } catch (error) {
+    console.error('Failed to delete attendance:', error)
+    alert('삭제 실패')
+  }
+}
+
+onMounted(() => {
+  loadAttendanceData()
+})
+
+const statusIcon = (s: string) =>
+  s === "출석" ? CheckCircle :
+  s === "지각" || s === "조퇴" ? Clock :
+  XCircle
+
+const statusColor = (s: string) =>
+  s === "출석" ? "bg-green-100 text-green-600" :
+  s === "지각" || s === "조퇴" ? "bg-yellow-100 text-yellow-600" :
+  "bg-red-100 text-red-600"
+</script>
+
+
+<template>
+  <div class="max-w-6xl mx-auto pb-10">
+
+    <!-- Header with Add Button -->
+    <div class="flex items-center justify-between mb-6">
+      <h2 class="text-2xl font-bold text-gray-800">📋 출결 관리</h2>
+      <button 
+        @click="openCreateModal"
+        class="flex items-center gap-2 px-4 py-2 bg-[#3396F4] text-white rounded-lg hover:bg-[#1976D2] transition">
+        <Plus size="18" />
+        출결 추가
+      </button>
+    </div>
+
+  <!-- 상단 요약 카드 -->
+  <div class="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+
+    <!-- 출석률 -->
+    <div class="bg-white rounded-xl shadow-md px-4 py-4 flex flex-col justify-center">
+      <div class="flex items-center justify-between mb-2">
+        <p class="text-gray-500 text-sm">출석률</p>
+        <TrendingUp size="22" class="text-[#3396F4]" />
+      </div>
+      <p class="text-3xl font-semibold mt-2">{{ props.userData.attendanceRate }}%</p>
+    </div>
+
+    <!-- 출석 -->
+    <div class="bg-white rounded-xl shadow-md px-4 py-4 flex flex-col justify-center">
+      <div class="flex justify-between">
+        <p class="text-gray-500 text-sm">출석</p>
+        <CheckCircle size="22" class="text-green-500" />
+      </div>
+      <p class="text-3xl font-semibold mt-2">{{ summary.attendance }}회</p>
+    </div>
+
+    <!-- 지각 -->
+    <div class="bg-white rounded-xl shadow-md px-4 py-4 flex flex-col justify-center">
+      <div class="flex justify-between">
+        <p class="text-gray-500 text-sm">지각/조퇴</p>
+        <Clock size="22" class="text-yellow-500" />
+      </div>
+      <p class="text-3xl font-semibold mt-2">{{ summary.late }}회</p>
+    </div>
+
+    <!-- 결석 -->
+    <div class="bg-white rounded-xl shadow-md px-4 py-4 flex flex-col justify-center">
+      <div class="flex justify-between">
+        <p class="text-gray-500 text-sm">결석</p>
+        <XCircle size="22" class="text-red-500" />
+      </div>
+      <p class="text-3xl font-semibold mt-2">{{ summary.absent }}회</p>
+    </div>
+
+  </div>
+
+    <!-- Alert -->
+    <div v-if="summary.late > 5" class="bg-yellow-50 border border-yellow-200 rounded-md p-4 text-yellow-700 text-sm flex items-start gap-2 mb-6">
+      <AlertTriangle size="18" class="mt-0.5" />
+      지각/조퇴 {{ summary.late }}회 기록으로 근태 주의 대상입니다.
+    </div>
+
+    <!-- 규정 -->
+    <div class="bg-blue-50 border border-blue-200 rounded-xl p-5 mb-6 text-center">
+      <div class="flex items-center justify-center gap-2 mb-3 text-blue-600 font-semibold">
+        <Info size="18" />
+        SSAFY 출결 규정
+      </div>
+      <ul class="text-sm text-blue-700 space-y-1 inline-block text-left">
+        <li>• 지각 3회 = 결석 1회</li>
+        <li>• 총 결석 5회 이상 시 수료 불가</li>
+        <li>• 09:00까지 입실 완료 필수</li>
+      </ul>
+    </div>
+
+    <!-- 테이블 -->
+    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+      <div v-if="loading" class="p-8 text-center text-gray-500">
+        Loading...
+      </div>
+      <div v-else-if="records.length === 0" class="p-8 text-center text-gray-500">
+        출결 기록이 없습니다
+      </div>
+      <table v-else class="w-full text-sm">
+        <thead class="bg-gray-50 border-b">
+          <tr>
+            <th class="px-6 py-3 text-left text-gray-600">날짜</th>
+            <th class="px-6 py-3 text-left text-gray-600">상태</th>
+            <th class="px-6 py-3 text-left text-gray-600">입실 시간</th>
+            <th class="px-6 py-3 text-left text-gray-600">퇴실 시간</th>
+            <th class="px-6 py-3 text-center text-gray-600">관리</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr v-for="r in records" :key="r.date" class="hover:bg-gray-50">
+            <td class="px-6 py-3">{{ r.date }}</td>
+
+            <td class="px-6 py-3">
+              <div class="flex items-center gap-2">
+                <component :is="statusIcon(r.status)" size="18"
+                  :class="statusColor(r.status).split(' ')[1]" />
+
+                <span class="px-3 py-1 rounded-full font-medium"
+                  :class="statusColor(r.status)">
+                  {{ r.status }}
+                </span>
+              </div>
+            </td>
+
+            <td class="px-6 py-3">{{ r.checkIn }}</td>
+            <td class="px-6 py-3">{{ r.checkOut }}</td>
+            
+            <td class="px-6 py-3 text-center">
+              <div class="flex items-center justify-center gap-2">
+                <button 
+                  @click="openEditModal(r)"
+                  class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition"
+                  title="수정">
+                  <Edit size="16" />
+                </button>
+                <button 
+                  @click="deleteAttendance(r.id)"
+                  class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition"
+                  title="삭제">
+                  <Trash2 size="16" />
+                </button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Add/Edit Modal -->
+    <div v-if="showModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+      <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-xl font-semibold text-gray-800">{{ isEditMode ? '출결 수정' : '출결 추가' }}</h3>
+          <button @click="showModal = false" class="text-gray-500 hover:text-gray-700">
+            <X size="24" />
+          </button>
+        </div>
+
+        <form @submit.prevent="addAttendance" class="space-y-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">날짜</label>
+            <input 
+              v-model="newRecord.date" 
+              type="date" 
+              required
+              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">상태</label>
+            <select 
+              v-model="newRecord.status"
+              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]">
+              <option>출석</option>
+              <option>지각</option>
+              <option>조퇴</option>
+              <option>결석</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">사유 (선택)</label>
+            <textarea 
+              v-model="newRecord.reason"
+              rows="3"
+              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+              placeholder="결석 또는 지각 사유를 입력하세요"></textarea>
+          </div>
+
+          <div class="flex gap-3 mt-6">
+            <button 
+              type="submit"
+              class="flex-1 px-4 py-2 bg-[#3396F4] text-white rounded-lg hover:bg-[#1976D2] transition">
+              {{ isEditMode ? '수정' : '추가' }}
+            </button>
+            <button 
+              type="button"
+              @click="showModal = false"
+              class="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
+              취소
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <p class="text-xs text-gray-400 text-center mt-6">
+      © 2025 SSAFY AI 비서, Samsung SW Academy For Youth.
+    </p>
+
+  </div>
+</template>
