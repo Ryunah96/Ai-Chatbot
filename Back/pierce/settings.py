@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'accounts',
     'academics',
     'chatbot',
+    'community',
     'rest_framework',
     'corsheaders',
 ]

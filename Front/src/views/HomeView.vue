@@ -11,6 +11,7 @@ import Attendance from '../components/academics/Attendance.vue'
 import Evaluation from '../components/academics/Evaluation.vue'
 import Algorithm from '../components/academics/Algorithm.vue'
 import Schedule from '../components/academics/Schedule.vue'
+import Community from '../components/community/Community.vue'
 
 const router = useRouter()
 const { currentUser, isLoggedIn, logout: authLogout, checkAuth } = useAuth()
@@ -24,6 +25,7 @@ type Page =
   | 'evaluation'
   | 'algorithm'
   | 'schedule'
+  | 'community'
 
 const currentPage = ref<Page>('login')
 
@@ -78,6 +80,8 @@ const renderPage = computed(() => {
       return 'algorithm'
     case 'schedule':
       return 'schedule'
+    case 'community':
+      return 'community'
     default:
       return 'login'
   }
@@ -115,10 +119,8 @@ watch(isLoggedIn, (newVal) => {
       :on-logout="handleLogout"
     >
       <ChatBot v-if="renderPage === 'chatbot'" :user-data="userData" />
-      <MyPage
-        v-else-if="renderPage === 'mypage'"
-        :user-data="userData"
-      />
+      <Community v-else-if="renderPage === 'community'" :user-data="userData" />
+      <MyPage v-else-if="renderPage === 'mypage'" :user-data="userData" />
       <Attendance v-else-if="renderPage === 'attendance'" :user-data="userData" />
       <Evaluation v-else-if="renderPage === 'evaluation'" :user-data="userData" />
       <Algorithm v-else-if="renderPage === 'algorithm'" :user-data="userData" />

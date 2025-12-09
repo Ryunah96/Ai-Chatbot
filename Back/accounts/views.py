@@ -1,6 +1,6 @@
 from rest_framework.response import Response
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework import status
 import datetime
 from .models import Student
@@ -116,11 +116,16 @@ def student_list(request):
 
 # --- 학생 상세 / 수정 / 삭제 ---
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
+@permission_classes([IsAuthenticated])
 def student_detail(request, student_pk):
     try:
         student = Student.objects.get(pk=student_pk)
     except Student.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
+
+    # 본인만 수정 가능
+    if request.method in ['PUT', 'PATCH', 'DELETE'] and request.user.pk != student_pk:
+        return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
 
     if request.method == 'GET':
         serializer = StudentSerializer(student)

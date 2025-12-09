@@ -14,6 +14,7 @@ class Student(models.Model):
     student_number = models.CharField(max_length=20, unique=True, null=True, blank=True)
     password = models.CharField(max_length=255, null=True, blank=True)
     last_login = models.DateTimeField(null=True, blank=True)
+    nickname = models.CharField(max_length=50, null=True, blank=True)
 
     def __str__(self):
         return f"{self.name} ({self.region} {self.class_no})"
