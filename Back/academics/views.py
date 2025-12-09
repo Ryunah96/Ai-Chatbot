@@ -1,5 +1,6 @@
 from rest_framework.response import Response
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 from accounts.models import Student
 from accounts.serializers import StudentSerializer
@@ -17,7 +18,12 @@ from .serializers import (
 
 # --- 학생별 평가 목록 / 생성 ---
 @api_view(['GET', 'POST'])
+@permission_classes([IsAuthenticated])
 def student_evaluations(request, student_pk):
+    # 권한 검사: 본인의 데이터만 조회/생성 가능
+    if request.user.pk != student_pk:
+        return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
+
     try:
         student = Student.objects.get(pk=student_pk)
     except Student.DoesNotExist:
@@ -38,7 +44,11 @@ def student_evaluations(request, student_pk):
 
 # --- 학생별 출결 목록 / 생성 ---
 @api_view(['GET', 'POST'])
+@permission_classes([IsAuthenticated])
 def student_attendance(request, student_pk):
+    if request.user.pk != student_pk:
+        return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
+
     try:
         student = Student.objects.get(pk=student_pk)
     except Student.DoesNotExist:
@@ -59,7 +69,11 @@ def student_attendance(request, student_pk):
 
 # --- 학생별 알고리즘 목록 / 생성 ---
 @api_view(['GET', 'POST'])
+@permission_classes([IsAuthenticated])
 def student_algorithms(request, student_pk):
+    if request.user.pk != student_pk:
+        return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
+
     try:
         student = Student.objects.get(pk=student_pk)
     except Student.DoesNotExist:
@@ -80,7 +94,11 @@ def student_algorithms(request, student_pk):
 
 # --- 학생별 일정 목록 / 생성 ---
 @api_view(['GET', 'POST'])
+@permission_classes([IsAuthenticated])
 def student_schedules(request, student_pk):
+    if request.user.pk != student_pk:
+        return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
+
     try:
         student = Student.objects.get(pk=student_pk)
     except Student.DoesNotExist:
@@ -104,9 +122,12 @@ def student_schedules(request, student_pk):
 # ========================================
 
 @api_view(['GET', 'PUT', 'DELETE'])
+@permission_classes([IsAuthenticated])
 def evaluation_detail(request, pk):
     try:
         evaluation = Evaluation.objects.get(pk=pk)
+        if evaluation.student != request.user:
+            return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
     except Evaluation.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
 
@@ -126,9 +147,12 @@ def evaluation_detail(request, pk):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 @api_view(['GET', 'PUT', 'DELETE'])
+@permission_classes([IsAuthenticated])
 def attendance_detail(request, pk):
     try:
         attendance = Attendance.objects.get(pk=pk)
+        if attendance.student != request.user:
+            return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
     except Attendance.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
 
@@ -148,9 +172,12 @@ def attendance_detail(request, pk):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 @api_view(['GET', 'PUT', 'DELETE'])
+@permission_classes([IsAuthenticated])
 def algorithm_detail(request, pk):
     try:
         algorithm = AlgorithmRecord.objects.get(pk=pk)
+        if algorithm.student != request.user:
+            return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
     except AlgorithmRecord.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
 
@@ -170,9 +197,12 @@ def algorithm_detail(request, pk):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 @api_view(['GET', 'PUT', 'DELETE'])
+@permission_classes([IsAuthenticated])
 def schedule_detail(request, pk):
     try:
         schedule = Schedule.objects.get(pk=pk)
+        if schedule.student != request.user:
+            return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
     except Schedule.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
 
@@ -194,7 +224,11 @@ def schedule_detail(request, pk):
 
 # --- 학생 대시보드 (통합 정보) ---
 @api_view(['GET'])
+@permission_classes([IsAuthenticated])
 def student_dashboard(request, student_pk):
+    if request.user.pk != student_pk:
+        return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
+
     try:
         student = Student.objects.get(pk=student_pk)
     except Student.DoesNotExist:

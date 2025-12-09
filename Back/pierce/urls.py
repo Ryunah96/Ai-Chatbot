@@ -22,4 +22,5 @@ urlpatterns = [
     path('api/', include('accounts.urls')),
     path('api/', include('academics.urls')),
     path('api/', include('chatbot.urls')),
+    path('api/community/', include('community.urls')),
 ]

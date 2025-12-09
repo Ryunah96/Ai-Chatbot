@@ -20,6 +20,7 @@ const menuItems = [
   { id: 'evaluation', label: '평가 관리' },
   { id: 'algorithm', label: '알고리즘' },
   { id: 'schedule', label: '일정 관리' },
+  { id: 'community', label: '커뮤니티' },
 ]
 
 const handleNavigate = (id: string) => {

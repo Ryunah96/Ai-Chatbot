@@ -1,5 +1,6 @@
 from rest_framework.response import Response
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 from datetime import date
 from accounts.models import Student
@@ -12,6 +13,7 @@ from .serializers import ChatHistorySerializer
 # ========================================
 
 @api_view(['POST'])
+@permission_classes([IsAuthenticated])
 def chatbot_view(request):
     """
     RAG 기반 챗봇 응답 생성 (사용자 데이터 포함)
@@ -28,10 +30,10 @@ def chatbot_view(request):
     
     # 사용자 컨텍스트 생성
     user_context = None
-    if student_id:
+    student = request.user  # JWTAuth로 인증된 사용자 사용
+
+    if student:
         try:
-            student = Student.objects.get(pk=student_id)
-            
             # 1. 출결 (최근 10개)
             attendance = Attendance.objects.filter(student=student).order_by('-date')[:10]
             att_text = "\n".join([f"- {a.date}: {a.status} ({a.reason or '-'})" for a in attendance])
@@ -77,9 +79,8 @@ def chatbot_view(request):
         
         # 대화 기록 저장
         session_id = request.data.get('session_id', 'default')
-        if student_id:
+        if student:
             try:
-                student = Student.objects.get(pk=student_id)
                 ChatHistory.objects.create(
                     student=student,
                     session_id=session_id,
@@ -100,10 +101,11 @@ def chatbot_view(request):
 
 
 @api_view(['GET'])
-def chat_history_list(request, student_pk):
+@permission_classes([IsAuthenticated])
+def chat_history_list(request):
     try:
         # Get all history for student
-        history = ChatHistory.objects.filter(student_id=student_pk).order_by('-created_at')
+        history = ChatHistory.objects.filter(student=request.user).order_by('-created_at')
         
         # Group by session_id
         sessions = {}
@@ -130,6 +132,7 @@ def chat_history_list(request, student_pk):
 
 
 @api_view(['GET'])
+@permission_classes([IsAuthenticated])
 def chat_session_detail(request, session_id):
     try:
         messages = ChatHistory.objects.filter(session_id=session_id).order_by('created_at')
@@ -140,6 +143,7 @@ def chat_session_detail(request, session_id):
 
 
 @api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
 def chat_history_delete(request, pk):
     try:
         history = ChatHistory.objects.get(pk=pk)
@@ -150,6 +154,7 @@ def chat_history_delete(request, pk):
 
 
 @api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
 def chat_session_delete(request, session_id):
     try:
         ChatHistory.objects.filter(session_id=session_id).delete()

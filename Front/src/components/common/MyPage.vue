@@ -23,7 +23,8 @@ const formData = ref({
   region: currentUser.value?.region || '',
   class_no: currentUser.value?.class_no || '',
   phone: currentUser.value?.phone || '',
-  email: currentUser.value?.email || ''
+  email: currentUser.value?.email || '',
+  nickname: currentUser.value?.nickname || ''
 })
 
 const dashboardData = ref<any>(null)
@@ -79,7 +80,12 @@ const handleSave = async () => {
   if (!currentUser.value?.student_id) return
   
   try {
-    await api.patch(`/students/${currentUser.value.student_id}/`, formData.value)
+    const response = await api.patch(`/students/${currentUser.value.student_id}/`, formData.value)
+    
+    // Update currentUser with new data
+    currentUser.value = response.data
+    localStorage.setItem('currentUser', JSON.stringify(response.data))
+    
     alert('정보가 업데이트되었습니다!')
     await loadDashboard()
     isEditing.value = false
@@ -95,7 +101,8 @@ const handleCancel = () => {
     region: currentUser.value?.region || '',
     class_no: currentUser.value?.class_no || '',
     phone: currentUser.value?.phone || '',
-    email: currentUser.value?.email || ''
+    email: currentUser.value?.email || '',
+    nickname: currentUser.value?.nickname || ''
   }
   isEditing.value = false
 }
@@ -252,6 +259,21 @@ onMounted(() => {
             class="w-full mt-2 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
           />
           <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ currentUser?.email }}</p>
+        </div>
+
+        <!-- 닉네임 -->
+        <div>
+          <label class="text-sm font-medium text-gray-600">닉네임 (게시판용)</label>
+          <input
+            v-if="isEditing"
+            v-model="formData.nickname"
+            type="text"
+            placeholder="닉네임을 입력하세요"
+            class="w-full mt-2 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+          />
+          <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">
+            {{ currentUser?.nickname || '(설정 안 됨)' }}
+          </p>
         </div>
       </div>
 

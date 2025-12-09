@@ -22,10 +22,12 @@ class StudentSignupSerializer(serializers.ModelSerializer):
         return data
     
     def create(self, validated_data):
+        from django.contrib.auth.hashers import make_password
+        
         validated_data.pop('confirm_password')
         password = validated_data.pop('password')
         student = Student(**validated_data)
-        student.password = password  # In production, use password hashing
+        student.password = make_password(password)  # Hash the password
         student.save()
         return student
 

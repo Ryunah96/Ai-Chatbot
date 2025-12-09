@@ -14,6 +14,9 @@ export function useAuth() {
                 isLoggedIn.value = true
                 // Store in localStorage
                 localStorage.setItem('currentUser', JSON.stringify(response.data.student))
+                if (response.data.token) {
+                    localStorage.setItem('accessToken', response.data.token)
+                }
                 return { success: true, user: response.data.student }
             }
         } catch (error) {
@@ -30,6 +33,9 @@ export function useAuth() {
                 currentUser.value = response.data.student
                 isLoggedIn.value = true
                 localStorage.setItem('currentUser', JSON.stringify(response.data.student))
+                if (response.data.token) {
+                    localStorage.setItem('accessToken', response.data.token)
+                }
                 return { success: true, user: response.data.student }
             }
         } catch (error) {
@@ -41,14 +47,22 @@ export function useAuth() {
     const logout = () => {
         currentUser.value = null
         isLoggedIn.value = false
+        currentUser.value = null
+        isLoggedIn.value = false
         localStorage.removeItem('currentUser')
+        localStorage.removeItem('accessToken')
     }
 
     const checkAuth = () => {
-        const stored = localStorage.getItem('currentUser')
-        if (stored) {
-            currentUser.value = JSON.parse(stored)
+        const storedUser = localStorage.getItem('currentUser')
+        const storedToken = localStorage.getItem('accessToken')
+
+        if (storedUser && storedToken) {
+            currentUser.value = JSON.parse(storedUser)
             isLoggedIn.value = true
+        } else {
+            // Invalidate if data is incomplete
+            logout()
         }
     }
 

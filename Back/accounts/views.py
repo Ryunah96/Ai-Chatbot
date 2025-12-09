@@ -1,7 +1,8 @@
 from rest_framework.response import Response
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework import status
-from datetime import datetime
+import datetime
 from .models import Student
 from .serializers import StudentSerializer, StudentSignupSerializer, StudentLoginSerializer
 
@@ -10,6 +11,7 @@ from .serializers import StudentSerializer, StudentSignupSerializer, StudentLogi
 # ========================================
 
 @api_view(['POST'])
+@permission_classes([AllowAny])
 def signup_view(request):
     """
     Register a new student
@@ -17,16 +19,33 @@ def signup_view(request):
     serializer = StudentSignupSerializer(data=request.data)
     if serializer.is_valid():
         student = serializer.save()
-        # Return student data without password
+        
+        # Generate JWT Token for auto-login
+        import jwt
+        import datetime
+        from django.conf import settings
+        
+        # Use UTC to avoid timezone/clock skew issues
+        now_utc = datetime.datetime.now(datetime.timezone.utc)
+        payload = {
+            'student_id': student.pk,
+            'exp': now_utc + datetime.timedelta(days=7),
+            'iat': now_utc
+        }
+        token = jwt.encode(payload, settings.SECRET_KEY, algorithm='HS256')
+
+        # Return student data and token
         response_data = StudentSerializer(student).data
         return Response({
             'message': 'Signup successful',
-            'student': response_data
+            'student': response_data,
+            'token': token
         }, status=status.HTTP_201_CREATED)
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
 @api_view(['POST'])
+@permission_classes([AllowAny])
 def login_view(request):
     """
     Login with email and password
@@ -38,17 +57,32 @@ def login_view(request):
         
         try:
             student = Student.objects.get(email=email)
-            # In production, use proper password hashing check
-            if student.password == password:
+            # Verify password hash
+            from django.contrib.auth.hashers import check_password
+            if check_password(password, student.password):
                 # Update last login
-                student.last_login = datetime.now()
+                student.last_login = datetime.datetime.now()
                 student.save()
                 
-                # Return student data
+                # Generate JWT Token
+                import jwt
+                from django.conf import settings
+                
+                # Use UTC for JWT timestamps to avoid timezone errors
+                now_utc = datetime.datetime.now(datetime.timezone.utc)
+                payload = {
+                    'student_id': student.pk,
+                    'exp': now_utc + datetime.timedelta(days=7),  # Token valid for 7 days
+                    'iat': now_utc
+                }
+                token = jwt.encode(payload, settings.SECRET_KEY, algorithm='HS256')
+
+                # Return student data and token
                 response_data = StudentSerializer(student).data
                 return Response({
                     'message': 'Login successful',
-                    'student': response_data
+                    'student': response_data,
+                    'token': token
                 }, status=status.HTTP_200_OK)
             else:
                 return Response({
@@ -82,11 +116,16 @@ def student_list(request):
 
 # --- 학생 상세 / 수정 / 삭제 ---
 @api_view(['GET', 'PUT', 'PATCH', 'DELETE'])
+@permission_classes([IsAuthenticated])
 def student_detail(request, student_pk):
     try:
         student = Student.objects.get(pk=student_pk)
     except Student.DoesNotExist:
         return Response(status=status.HTTP_404_NOT_FOUND)
+
+    # 본인만 수정 가능
+    if request.method in ['PUT', 'PATCH', 'DELETE'] and request.user.pk != student_pk:
+        return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
 
     if request.method == 'GET':
         serializer = StudentSerializer(student)
