@@ -72,9 +72,8 @@ const scrollToBottom = async () => {
 
 
 const loadSessions = async () => {
-  if (!props.userData.studentId) return
   try {
-    const response = await api.get(`/chat/history/${props.userData.studentId}/`)
+    const response = await api.get('/chat/history/')
     sessions.value = response.data
   } catch (error) {
     console.error('Failed to load sessions:', error)
