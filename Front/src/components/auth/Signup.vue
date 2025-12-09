@@ -73,6 +73,54 @@ const handleSubmit = async () => {
     alert('회원가입 실패: ' + errorMessage.value)
   }
 }
+
+// 핸드폰 번호
+const formatPhone = () => {
+  let phone = formData.value.phone.replace(/\D/g, '');
+
+  if (phone.length > 11) phone = phone.slice(0, 11);
+
+  if (phone.length < 4) {
+    formData.value.phone = phone;
+  } else if (phone.length < 8) {
+    formData.value.phone = `${phone.slice(0, 3)}-${phone.slice(3)}`;
+  } else {
+    formData.value.phone = `${phone.slice(0, 3)}-${phone.slice(3, 7)}-${phone.slice(7)}`;
+  }
+};
+
+// 이메일
+const emailId = ref('');
+const emailDomain = ref('');
+const customDomain = ref('');
+
+const emailDomains = [
+  'ssafy.com',
+  'gmail.com',
+  'naver.com',
+  'naver.co.kr',
+  'daum.net',
+  'hanmail.net',
+  'kakao.com',
+  'nate.com',
+  'outlook.com',
+  'hotmail.com',
+  'yahoo.com',
+  'icloud.com',
+  'custom'  // 직접입력용
+];
+
+const updateEmail = () => {
+  const domain =
+    emailDomain.value === 'custom'
+      ? customDomain.value
+      : emailDomain.value;
+
+  formData.value.email =
+    emailId.value && domain ? `${emailId.value}@${domain}` : '';
+};
+
+
 </script>
 
 <template>
@@ -159,21 +207,61 @@ const handleSubmit = async () => {
               <label class="block text-sm text-gray-700 mb-2">핸드폰 번호</label>
               <div class="relative">
                 <Phone class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size="18"/>
-                <input v-model="formData.phone" placeholder="010-1234-5678"
-                  class="w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
+                <input
+                  v-model="formData.phone"
+                  @input="formatPhone"
+                  placeholder="010-1234-5678"
+                  class="w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+                />
               </div>
             </div>
           </div>
 
           <!-- 이메일 -->
           <div>
-            <label class="block text-sm text-gray-700 mb-2">이메일</label>
-            <div class="relative">
-              <Mail class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size="18"/>
-              <input type="email" v-model="formData.email" placeholder="example@ssafy.com"
-                class="w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
-            </div>
+          <label class="block text-sm text-gray-700 mb-2">이메일</label>
+          <div class="relative flex gap-2 items-center">
+
+            <!-- 이메일 아이디 입력 -->
+            <input
+              v-model="emailId"
+              @input="updateEmail"
+              placeholder="example"
+              class="w-1/2 pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+            />
+            <Mail class="absolute left-3 text-gray-400" size="18"/>
+
+            <!-- @ -->
+            <span class="text-gray-500 font-medium">@</span>
+
+            <!-- 이메일 도메인 선택 -->
+            <select
+              v-model="emailDomain"
+              @change="updateEmail"
+              class="w-1/2 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+            >
+              <option disabled value="">도메인 선택</option>
+              <option
+                v-for="(domain, index) in emailDomains"
+                :key="index"
+                :value="domain"
+              >
+                {{ domain === 'custom' ? '직접 입력' : domain }}
+              </option>
+            </select>
           </div>
+
+          <!-- 직접입력: 사용자 도메인 입력 -->
+          <div v-if="emailDomain === 'custom'" class="mt-2">
+            <input
+              v-model="customDomain"
+              @input="updateEmail"
+              placeholder="custom.com"
+              class="w-full pl-4 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+            />
+          </div>
+        </div>
+
 
           <!-- 비밀번호 -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
