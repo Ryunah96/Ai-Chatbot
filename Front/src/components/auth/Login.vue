@@ -94,7 +94,7 @@ const handleSubmit = async (e: Event) => {
           <button
             type="button"
             class="text-[#3396F4] font-medium hover:underline"
-            @click="emit('navigate-to-signup')"
+            @click="router.push('/signup')"
           >
             회원가입
           </button>
