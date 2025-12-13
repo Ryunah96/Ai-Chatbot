@@ -1,9 +1,25 @@
+<!-- // ---------------------------------------------------------
+//
+// 📌 MyPage.vue — SSAFY 학생 마이페이지 컴포넌트
+//
+// 기능 요약:
+// - 로그인한 학생의 정보를 조회하고 수정할 수 있는 페이지
+// - 자동 칭호 계산 기능 (출결/알고리즘 데이터 기반)
+// - API에서 대시보드 요약 데이터를 불러와 종합 통계 표시
+// - 이름/지역/반/연락처/이메일/닉네임 등 개인정보 수정 가능
+// - 수정모드 / 조회모드 전환 (isEditing)
+// - 저장(PATCH) 및 취소 기능 제공
+//
+// --------------------------------------------------------- -->
+
 <script setup lang="ts">
 import { ref, computed, onMounted } from "vue"
-import { useAuth } from '../../stores/auth'
-import api from '../../api'
-import { Edit2, Save, X, Award } from "lucide-vue-next"
+import { useAuth } from '../../stores/auth' // Pinia Store — 현재 로그인 학생 정보 사용
+import api from '../../api' // Axios Wrapper — 백엔드 API 요청
+import { Edit2, Save, X, Award } from "lucide-vue-next" // UI 아이콘
 
+
+// Props — 부모(MainLayout 또는 App.vue)에서 전달되는 사용자 기본 정보 -> (현재는 currentUser로 overwrite되므로 fallback용으로 사용됨)
 const props = defineProps<{
   userData: {
     studentId: string | number
@@ -15,9 +31,13 @@ const props = defineProps<{
   }
 }>()
 
+// Pinia Auth Store — 로그인한 사용자 정보 접근
 const { currentUser } = useAuth()
 
+// 개인정보 수정 모드 여부
 const isEditing = ref(false)
+
+// formData — input v-model로 바운딩되는 데이터 (수정 시 사용) -> 초기값은 currentUser 기준으로 설정
 const formData = ref({
   name: currentUser.value?.name || '',
   region: currentUser.value?.region || '',
@@ -27,10 +47,11 @@ const formData = ref({
   nickname: currentUser.value?.nickname || ''
 })
 
+// 대시보드 정보 (출결/알고리즘/평가 요약 데이터)
 const dashboardData = ref<any>(null)
 const loading = ref(false)
 
-// 🔥 자동 칭호 계산 로직
+// 🔥 자동 칭호 계산 로직 -> 대시보드 출석/알고리즘 활동 기반 칭호 자동 생성
 const title = computed(() => {
   if (!dashboardData.value) return '칭호 준비중...'
 
@@ -43,7 +64,7 @@ const title = computed(() => {
   const algoWeekly = algorithm?.weekly_solve_count || 0
   const algoDaily = algorithm?.daily_solve_count || 0
 
-  // 출석 관련
+  // 출석 기반 칭호
   if (monthlyAbsent === 0 && lateOrEarlyLeave === 0) {
     return '이정도면 집이 싸피!'
   } else if (lateOrEarlyLeave <= 2) {
@@ -52,7 +73,7 @@ const title = computed(() => {
     return '출석 위험 주의!'
   }
 
-  // 알고리즘
+  // 알고리즘 기반 칭호
   if (algoDaily >= 30) {
     return '알고리즘 철인'
   } else if (algoWeekly >= 3) {
@@ -62,6 +83,7 @@ const title = computed(() => {
   return '열심히 준비 중!'
 })
 
+// loadDashboard() -> 로그인한 학생의 대시보드 요약 데이터 API 요청
 const loadDashboard = async () => {
   if (!currentUser.value?.student_id) return
   
@@ -76,13 +98,14 @@ const loadDashboard = async () => {
   }
 }
 
+// 수정된 개인정보를 서버로 PATCH 요청 → 저장 후 UI 업데이트
 const handleSave = async () => {
   if (!currentUser.value?.student_id) return
   
   try {
     const response = await api.patch(`/students/${currentUser.value.student_id}/`, formData.value)
     
-    // Update currentUser with new data
+    // currentUser 정보 갱신
     currentUser.value = response.data
     localStorage.setItem('currentUser', JSON.stringify(response.data))
     
@@ -95,6 +118,7 @@ const handleSave = async () => {
   }
 }
 
+// 수정 취소 → 원래 값 다시 세팅 + 수정모드 종료
 const handleCancel = () => {
   formData.value = {
     name: currentUser.value?.name || '',
@@ -107,11 +131,13 @@ const handleCancel = () => {
   isEditing.value = false
 }
 
+// 컴포넌트 로드시 대시보드 정보 로드
 onMounted(() => {
   loadDashboard()
 })
 </script>
 
+<!-- Template — 마이페이지 UI -->
 <template>
   <div class="max-w-5xl mx-auto pb-16 px-4">
     <!-- 상단 제목 + 수정 버튼 -->
@@ -151,9 +177,7 @@ onMounted(() => {
     </div>
 
 
-
-
-    <!-- 대시보드 Summary -->
+    <!-- 🔹 대시보드 요약 정보 -->
     <div v-if="dashboardData" class="bg-white rounded-xl shadow-lg p-6 mb-8">
       <h3 class="text-lg text-gray-800 font-semibold mb-4">종합 통계</h3>
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4">

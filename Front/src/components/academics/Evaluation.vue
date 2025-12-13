@@ -4,17 +4,29 @@ import { useAuth } from '../../stores/auth'
 import api from '../../api'
 import { Target, TrendingUp, Award, XCircle, CheckCircle2, Plus, X, Edit, Trash2 } from "lucide-vue-next"
 
+// ref, computed: 반응형 데이터 + 계산된 값
+// onMounted: 컴포넌트 렌더 직후 실행
+// useAuth: 로그인된 학생 정보 사용
+// api: Axios 래퍼 — 백엔드 평가 API 호출
+// lucide 아이콘: UI용
+
+
+// Props — 부모 컴포넌트에서 전달받은 학생 정보 -> (유저 식별, 상단 데이터 등에서 사용 가능)
 const props = defineProps<{
   userData: any
 }>()
 
+// Pinia Store - 로그인된 사용자 데이터
 const { currentUser } = useAuth()
 
-const evaluations = ref([])
-const loading = ref(false)
-const showModal = ref(false)
-const isEditMode = ref(false)
-const editingId = ref(null)
+const evaluations = ref([]) // 평가 기록 리스트
+const loading = ref(false) // 로딩 상태
+const showModal = ref(false) // 모달 열림 여부
+const isEditMode = ref(false) // 수정 모드인지 여부
+const editingId = ref(null)  // 수정할 evaluation_id 저장
+
+
+// 신규 평가 입력 폼 기본값
 const newEvaluation = ref({
   subject: '',
   evaluation_type: '월말 평가',
@@ -23,6 +35,8 @@ const newEvaluation = ref({
   passed: null as boolean | null
 })
 
+
+// 평가 목록 불러오기 (GET) -> /students/{student_id}/evaluations/
 const loadEvaluations = async () => {
   if (!currentUser.value?.student_id) return
   
@@ -37,6 +51,7 @@ const loadEvaluations = async () => {
   }
 }
 
+// 수정 모달 열기 -> 기존 평가 데이터 newEvaluation에 복사, edit 모드 활성화
 const openEditModal = (evaluation: any) => {
   isEditMode.value = true
   editingId.value = evaluation.evaluation_id
@@ -50,6 +65,8 @@ const openEditModal = (evaluation: any) => {
   showModal.value = true
 }
 
+
+// 신규 추가 모달 열기 (초기값 세팅) -> 입력창을 초기화한 뒤 모달 표시
 const openCreateModal = () => {
   isEditMode.value = false
   editingId.value = null
@@ -63,12 +80,14 @@ const openCreateModal = () => {
   showModal.value = true
 }
 
+
+//  신규/수정 저장 처리 (POST / PUT) -> isEditMode에 따라 POST 또는 PUT 전송
 const addEvaluation = async () => {
   if (!currentUser.value?.student_id) return
   
   try {
     if (isEditMode.value && editingId.value) {
-      // Update existing evaluation
+      // 기존 평가 수정 (PUT)
       await api.put(`/evaluations/${editingId.value}/`, {
         subject: newEvaluation.value.subject,
         evaluation_type: newEvaluation.value.evaluation_type,
@@ -79,7 +98,7 @@ const addEvaluation = async () => {
       })
       alert('평가가 수정되었습니다!')
     } else {
-      // Create new evaluation
+      // 신규 평가 추가 생성 (POST)
       await api.post(`/students/${currentUser.value.student_id}/evaluations/`, {
         subject: newEvaluation.value.subject,
         evaluation_type: newEvaluation.value.evaluation_type,
@@ -90,6 +109,7 @@ const addEvaluation = async () => {
       alert('평가가 추가되었습니다!')
     }
     
+    // 폼 초기화 + 모달 닫기 + 목록 재로딩
     showModal.value = false
     newEvaluation.value = {
       subject: '',
@@ -105,6 +125,7 @@ const addEvaluation = async () => {
   }
 }
 
+// 평가 삭제 (DELETE)
 const deleteEvaluation = async (id: number) => {
   if (!confirm('정말 삭제하시겠습니까?')) return
   
@@ -118,13 +139,23 @@ const deleteEvaluation = async (id: number) => {
   }
 }
 
+/* ---------------------------------------------------------
+ Summary (계산된 값)
+   - 합격 수
+   - 불합격 수
+   - 합격률 %
+--------------------------------------------------------- */
+
 const passedCount = computed(() => evaluations.value.filter((e: any) => e.passed === true).length)
 const failedCount = computed(() => evaluations.value.filter((e: any) => e.passed === false).length)
 const passRate = computed(() => {
   const total = evaluations.value.length
   return total > 0 ? Math.round((passedCount.value / total) * 100) : 0
 })
+// 전체 평가 중 합격 비율 계산
 
+
+// 컴포넌트 로드시 자동 실행
 onMounted(() => {
   loadEvaluations()
 })

@@ -1,3 +1,20 @@
+<!-- // ---------------------------------------------------------
+//
+// 📌 Community.vue — SSAFY 학생 커뮤니티 게시판 컴포넌트
+//
+// 기능 요약:
+// - 자유/정보 게시판 + HOT/BEST/내 글/스크랩 탭 형태 커뮤니티
+// - 게시글 목록 조회 / 상세 조회 / 작성 / 삭제
+// - 좋아요 / 스크랩 토글
+// - 댓글 작성 / 삭제
+// - 닉네임 기반 작성 옵션 제공
+//
+// 화면 구조:
+// - 좌측: 게시판 탭(자유, 정보, HOT, BEST, 내 글, 스크랩)
+// - 중앙: 게시글 목록 or 상세 보기 or 글쓰기 폼
+//
+// --------------------------------------------------------- -->
+
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue'
 import api from '../../api'
@@ -6,30 +23,52 @@ import {
   Search, ChevronLeft, MoreVertical, ThumbsUp 
 } from 'lucide-vue-next'
 
+
+// 부모로부터 전달받는 사용자 정보 (필요 시 닉네임/권한 등 활용 가능)
 const props = defineProps<{
   userData: any
 }>()
 
-// 상태 관리
+// ---------------------------------------------------------
+// 🔹 상태 관리 (viewMode, 탭, 목록, 상세, 로딩 상태)
+// ---------------------------------------------------------
+
+
+// 현재 화면 모드: 
+// - 'list'   : 게시글 목록 화면
+// - 'detail' : 게시글 상세 화면
+// - 'write'  : 글쓰기 화면
 const viewMode = ref<'list' | 'detail' | 'write'>('list')
-const currentTab = ref('free') // free, info, hot, best, my, scrap
+
+// 현재 선택된 탭: free, info, hot, best, my, scrap
+const currentTab = ref('free')
+
+// 게시글 목록 데이터
 const articles = ref<any[]>([])
+
+// 현재 상세 조회 중인 게시글 데이터
 const currentArticle = ref<any>(null)
+
+// API 요청 로딩 상태
 const isLoading = ref(false)
 
-// 글쓰기 폼
+// ---------------------------------------------------------
+// 🔹 글쓰기 폼 상태 (writeForm)
+// ---------------------------------------------------------
 const writeForm = ref({
-  title: '',
-  content: '',
-  category: 'free',
-  use_nickname: false
+  title: '', // 게시글 제목
+  content: '', // 게시글 내용
+  category: 'free', // 게시글 카테고리: 'free' | 'info'
+  use_nickname: false // 닉네임 사용 여부 (true면 닉네임으로 작성)
 })
 
-// 댓글 폼
+// 댓글 작성 폼 상태
 const commentContent = ref('')
 const commentUseNickname = ref(false)
 
-// 탭 메뉴
+// 커뮤니티 탭 목록 정의
+// id: 내부 필터용 키
+// label: UI에 표시되는 이름/이모지
 const tabs = [
   { id: 'free', label: '🗣️ 자유게시판' },
   { id: 'info', label: '💡 정보게시판' },
@@ -39,15 +78,19 @@ const tabs = [
   { id: 'scrap', label: '⭐ 스크랩' },
 ]
 
-// 게시글 목록 불러오기
+// 게시글 목록 불러오기 (GET /community/articles/) -> 탭 상태(currentTab)에 따라 category 또는 filter 파라미터 전달
 const fetchArticles = async () => {
   isLoading.value = true
   try {
     let params: any = {}
     
+
+    // 자유/정보 게시판 → category로 필터
     if (['free', 'info'].includes(currentTab.value)) {
       params.category = currentTab.value
-    } else {
+    } 
+      // 그 외(HOT/BEST/내글/스크랩) → filter로 필터
+      else {
       params.filter = currentTab.value
     }
 
@@ -59,8 +102,9 @@ const fetchArticles = async () => {
     isLoading.value = false
   }
 }
-
-// 게시글 상세 보기
+// 게시글 상세 보기 (GET /community/articles/{id}/)
+//   - currentArticle에 상세 데이터 저장
+//   - viewMode를 'detail'로 전환
 const openArticle = async (id: number) => {
   try {
     const response = await api.get(`/community/articles/${id}/`)
@@ -71,15 +115,22 @@ const openArticle = async (id: number) => {
   }
 }
 
-// 게시글 작성
+// 게시글 작성 (POST /community/articles/)
+//   - 제목/내용 검증 후 서버에 등록
+//   - 성공 시 알림, 폼 초기화, 목록 화면으로 전환 + 리스트 재로딩
 const submitArticle = async () => {
+  // 제목 혹은 내용이 비어있으면 전송하지 않음
   if (!writeForm.value.title || !writeForm.value.content) return
 
   try {
     await api.post('/community/articles/', writeForm.value)
     alert('게시글이 등록되었습니다.')
+
+    // 폼 초기화
     writeForm.value = { title: '', content: '', category: 'free', use_nickname: false }
+    // 목록 화면으로 전환
     viewMode.value = 'list'
+    // 최신 목록 재조회
     fetchArticles()
   } catch (error) {
     console.error('Failed to post article:', error)
@@ -87,7 +138,8 @@ const submitArticle = async () => {
   }
 }
 
-// 좋아요 토글
+// 좋아요 토글 (POST /community/articles/{id}/like/)
+//   - 현재 상세 게시글 기준으로 좋아요 상태 + 카운트 업데이트
 const toggleLike = async () => {
   if (!currentArticle.value) return
   try {
@@ -99,7 +151,8 @@ const toggleLike = async () => {
   }
 }
 
-// 스크랩 토글
+// 스크랩 토글 (POST /community/articles/{id}/scrap/)
+//   - 현재 상세 게시글 기준으로 스크랩 상태 + 카운트 업데이트
 const toggleScrap = async () => {
   if (!currentArticle.value) return
   try {
@@ -111,7 +164,9 @@ const toggleScrap = async () => {
   }
 }
 
-// 댓글 작성
+// 댓글 작성 (POST /community/articles/{id}/comments/)
+//   - 댓글 내용 + 닉네임 사용 여부 전송
+//   - 성공 후 댓글 입력 초기화 + 게시글 상세 재로딩
 const submitComment = async () => {
   if (!commentContent.value.trim() || !currentArticle.value) return
   
@@ -120,16 +175,20 @@ const submitComment = async () => {
       content: commentContent.value,
       use_nickname: commentUseNickname.value
     })
+
+    // 댓글 입력 폼 초기화
     commentContent.value = ''
     commentUseNickname.value = false
-    // 상세 정보 새로고침 (댓글 포함)
+    // 최신 댓글 상태를 보기 위해 상세 정보 다시 불러오기
     openArticle(currentArticle.value.id)
   } catch (error) {
     console.error('Comment error:', error)
   }
 }
 
-// 댓글 삭제
+// 댓글 삭제 (DELETE /community/comments/{id}/)
+//   - 본인이 작성한 댓글만 삭제 버튼 노출 (템플릿에서 is_author로 제어)
+//   - 삭제 후 현 게시글 상세 정보 재로딩
 const deleteComment = async (commentId: number) => {
   if (!confirm('댓글을 삭제하시겠습니까?')) return
   try {
@@ -140,7 +199,9 @@ const deleteComment = async (commentId: number) => {
   }
 }
 
-// 게시글 삭제
+// 게시글 삭제 (DELETE /community/articles/{id}/)
+//   - 작성자 본인일 때만 삭제 버튼 노출
+//   - 삭제 후 목록 화면으로 전환 및 리스트 재로딩
 const deleteArticle = async () => {
   if (!confirm('정말 삭제하시겠습니까?')) return
   try {
@@ -152,12 +213,14 @@ const deleteArticle = async () => {
   }
 }
 
-// 탭 변경 시 목록 갱신
+// 탭 변경 감지 (watch)
+//   - currentTab이 변경될 때마다 viewMode를 'list'로 돌리고 새로 목록을 불러옴
 watch(currentTab, () => {
   viewMode.value = 'list'
   fetchArticles()
 })
 
+// 컴포넌트 마운트 시 초기 데이터 로드
 onMounted(() => {
   fetchArticles()
 })
@@ -165,11 +228,13 @@ onMounted(() => {
 
 <template>
   <div class="h-full flex flex-col bg-gray-50 p-6">
-    <!-- Header -->
+    <!-- 상단 헤더 (제목 + '글쓰기' / '목록으로' 버튼) -->
     <div class="flex justify-between items-center mb-6">
       <h2 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
         📢 커뮤니티
       </h2>
+
+      <!-- 목록 화면일 때: '글쓰기' 버튼 -->
       <button 
         v-if="viewMode === 'list'"
         @click="viewMode = 'write'"
@@ -177,6 +242,8 @@ onMounted(() => {
       >
         <PenTool size="18" /> 글쓰기
       </button>
+
+      <!-- 상세/글쓰기 화면일 때: '목록으로' 버튼 -->
       <button 
         v-else
         @click="viewMode = 'list'"
@@ -186,10 +253,10 @@ onMounted(() => {
       </button>
     </div>
 
-    <!-- Main Content -->
+    <!-- 메인 영역 (좌측 탭 + 우측 내용) -->
     <div class="flex-1 flex gap-6 overflow-hidden">
       
-      <!-- Sidebar Tabs (Left) -->
+      <!-- ░ Left: 게시판 탭 리스트 (list 모드에서만 보임) ░ -->
       <div v-if="viewMode === 'list'" class="w-64 flex-shrink-0">
         <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
           <button
@@ -204,12 +271,14 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Article List -->
+      <!-- ░ Right: 게시글 목록 화면 ░ -->
       <div v-if="viewMode === 'list'" class="flex-1 bg-white rounded-xl shadow-sm border border-gray-200 flex flex-col overflow-hidden">
         
-        <!-- List Header -->
+        <!-- 목록 상단: 총 개수 + (UI전용) 검색창 -->
         <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
           <span class="text-sm text-gray-500 font-medium">총 {{ articles.length }}개의 글</span>
+
+          <!-- 검색 입력 (현재 필터링 기능은 없음, UI용) -->
           <div class="relative">
             <Search class="absolute left-3 top-2.5 text-gray-400" size="16" />
             <input 
@@ -220,14 +289,19 @@ onMounted(() => {
           </div>
         </div>
 
-        <!-- List Body -->
+        <!-- 목록 본문 -->
         <div class="flex-1 overflow-y-auto">
+          <!-- 로딩 중 -->
           <div v-if="isLoading" class="p-10 text-center text-gray-400">
             로딩 중...
           </div>
+
+          <!-- 게시글 없음 -->
           <div v-else-if="articles.length === 0" class="p-10 text-center text-gray-400">
             게시글이 없습니다. 첫 번째 글을 작성해보세요!
           </div>
+
+          <!-- 게시글 목록 -->
           <div v-else>
             <div 
               v-for="article in articles" 
@@ -235,15 +309,20 @@ onMounted(() => {
               @click="openArticle(article.id)"
               class="p-5 border-b border-gray-100 hover:bg-blue-50 cursor-pointer transition-colors group"
             >
+              <!-- 카테고리 / 작성일 -->
               <div class="flex justify-between items-start mb-2">
                 <span class="inline-block px-2 py-1 text-xs font-semibold rounded bg-gray-100 text-gray-600 mb-1">
                   {{ article.category === 'free' ? '🗣️ 자유' : '💡 정보' }}
                 </span>
                 <span class="text-xs text-gray-400">{{ new Date(article.created_at).toLocaleDateString() }}</span>
               </div>
+
+              <!-- 제목 -->
               <h3 class="text-lg font-bold text-gray-800 mb-2 group-hover:text-[#3396F4] transition-colors">
                 {{ article.title }}
               </h3>
+
+              <!-- 작성자 + 조회/좋아요/댓글 -->
               <div class="flex items-center gap-4 text-xs text-gray-500">
                 <span class="flex items-center gap-1"><span class="font-medium text-gray-700">{{ article.student_name }}</span></span>
                 <div class="flex items-center gap-3 ml-auto">
@@ -257,10 +336,10 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Article Detail -->
+      <!-- ░ 게시글 상세 화면 ░ -->
       <div v-else-if="viewMode === 'detail' && currentArticle" class="flex-1 bg-white rounded-xl shadow-lg border border-gray-200 flex flex-col overflow-hidden max-w-4xl mx-auto w-full">
         <div class="flex-1 overflow-y-auto p-8">
-          <!-- Article Header -->
+          <!-- 상세 상단: 카테고리 / 날짜 / 제목 / 작성자 -->
           <div class="mb-6 border-b border-gray-100 pb-6">
             <div class="flex items-center gap-2 mb-3">
               <span class="px-2.5 py-1 text-xs font-bold rounded-full bg-blue-100 text-blue-600">
@@ -270,6 +349,8 @@ onMounted(() => {
             </div>
             <h1 class="text-2xl font-bold text-gray-900 mb-4">{{ currentArticle.title }}</h1>
             <div class="flex justify-between items-center">
+
+              <!-- 작성자 정보 -->
               <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center text-lg font-bold text-gray-500">
                   {{ currentArticle.student_name[0] }}
@@ -280,20 +361,21 @@ onMounted(() => {
                 </div>
               </div>
               
-              <!-- 작성자 본인일 때만 표시 -->
+              <!-- 작성자 본인일 때만 삭제 버튼 노출 -->
               <div v-if="currentArticle.is_author" class="flex gap-2">
                 <button @click="deleteArticle" class="text-sm text-red-500 hover:text-red-700 font-medium px-3 py-1.5 rounded hover:bg-red-50 transition-colors">삭제</button>
               </div>
             </div>
           </div>
 
-          <!-- Article Content -->
+          <!-- 상세 본문 내용 -->
           <div class="prose max-w-none mb-10 text-gray-800 whitespace-pre-wrap leading-relaxed">
             {{ currentArticle.content }}
           </div>
 
-          <!-- Interaction Buttons -->
+          <!-- 좋아요 / 스크랩 버튼 -->
           <div class="flex justify-center gap-4 mb-10">
+            <!-- 좋아요 -->
             <button 
               @click="toggleLike"
               class="flex flex-col items-center justify-center w-20 h-20 rounded-full border-2 transition-all gap-1"
@@ -302,6 +384,8 @@ onMounted(() => {
               <Heart :fill="currentArticle.is_liked ? 'currentColor' : 'none'" size="28" />
               <span class="text-xs font-bold">{{ currentArticle.like_count }}</span>
             </button>
+
+            <!-- 스크랩 -->
             <button 
               @click="toggleScrap"
               class="flex flex-col items-center justify-center w-20 h-20 rounded-full border-2 transition-all gap-1"
@@ -312,13 +396,13 @@ onMounted(() => {
             </button>
           </div>
 
-          <!-- Comments Section -->
+          <!-- 댓글 영역 -->
           <div class="bg-gray-50 rounded-xl p-6">
             <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2">
               <MessageSquare size="18" /> 댓글 {{ currentArticle.comments.length }}
             </h3>
             
-            <!-- Comment Form -->
+            <!-- 댓글 작성 폼 -->
             <div class="mb-8">
               <div class="flex gap-3 mb-2">
                 <input 
@@ -345,7 +429,7 @@ onMounted(() => {
               </label>
             </div>
 
-            <!-- Comments List -->
+            <!-- 댓글 목록 -->
             <div class="space-y-4">
               <div 
                 v-for="comment in currentArticle.comments" 
@@ -356,6 +440,8 @@ onMounted(() => {
                   <span class="font-bold text-sm text-gray-800">{{ comment.student_name }}</span>
                   <div class="flex items-center gap-2">
                     <span class="text-xs text-gray-400">{{ new Date(comment.created_at).toLocaleDateString() }}</span>
+
+                    <!-- 댓글 작성자 본인일 때만 삭제 버튼 표시 -->
                     <button 
                       v-if="comment.is_author" 
                       @click="deleteComment(comment.id)"
@@ -372,7 +458,7 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- Write Form -->
+      <!-- ░ 글쓰기 화면 ░ -->
       <div v-else-if="viewMode === 'write'" class="flex-1 bg-white rounded-xl shadow-lg border border-gray-200 p-8 max-w-4xl mx-auto w-full flex flex-col">
         <h2 class="text-xl font-bold text-gray-800 mb-6">✏️ 새 글 작성하기</h2>
         <div class="flex flex-col gap-4 flex-1">
@@ -391,11 +477,15 @@ onMounted(() => {
               class="flex-1 px-4 py-3 rounded-lg border border-gray-200 focus:outline-none focus:border-[#3396F4] font-medium"
             >
           </div>
+
+          <!-- 내용 -->
           <textarea 
             v-model="writeForm.content"
             placeholder="내용을 입력하세요..." 
             class="flex-1 p-4 rounded-lg border border-gray-200 focus:outline-none focus:border-[#3396F4] resize-none"
           ></textarea>
+
+          <!-- 닉네임 옵션 + 작성 버튼 -->
           <div class="flex justify-between items-center pt-2">
             <label class="flex items-center gap-2 cursor-pointer">
               <input 
@@ -420,7 +510,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* 커스텀 스크롤바 */
+/* 커스텀 스크롤바 스타일 (우측 스크롤) */
 ::-webkit-scrollbar {
   width: 6px;
 }

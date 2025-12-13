@@ -4,3 +4,11 @@ db.sqlite3
 node_modules
 __pycache__/
 *.pyc
+
+# Python
+__pycache__/
+*.pyc
+
+# Front
+node_modules/
+.vite/
