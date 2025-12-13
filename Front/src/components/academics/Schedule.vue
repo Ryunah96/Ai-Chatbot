@@ -1,9 +1,22 @@
-<script setup lang="ts">
-import { ref, computed, onMounted } from "vue"
-import { useAuth } from '../../stores/auth'
-import api from '../../api'
-import { Plus, Calendar as CalendarIcon, Bell, X, Edit, Trash2, ChevronLeft, ChevronRight } from "lucide-vue-next"
+<!-- // ---------------------------------------------------------
+// 📌 Schedule.vue — SSAFY 학생 일정 관리 컴포넌트
+//
+// 기능 요약:
+// - 학생 개인 일정 조회 / 추가 / 수정 / 삭제(CRUD)
+// - 달력(Calendar) UI 렌더링
+// - 일정 카테고리별 색상 & UI 스타일 적용
+// - 일정 모달(추가/수정) 폼 핸들링
+// --------------------------------------------------------- -->
 
+<script setup lang="ts">
+import { ref, computed, onMounted } from "vue" // Vue 기능: ref, computed, onMounted 사용 (상태관리 + 계산된 값 + 초기 로드)
+import { useAuth } from '../../stores/auth' // Pinia 인증 스토어 — 로그인한 학생 정보(student_id) 사용
+import api from '../../api' // Axios 래퍼(api) — 일정 관련 API 요청 처리
+import { Plus, Calendar as CalendarIcon, Bell, X, Edit, Trash2, ChevronLeft, ChevronRight } from "lucide-vue-next"
+// UI 아이콘: 일정, 편집, 삭제, 달 이동 등
+
+
+// 일정 데이터 타입 정의
 interface ScheduleItem {
   schedule_id?: number
   title: string
@@ -14,17 +27,24 @@ interface ScheduleItem {
   reminder: boolean
 }
 
+
+// Props - 부모 컴포넌트에서 전달받은 userData(학생 정보)
 const props = defineProps<{
   userData: any
 }>()
 
+// 로그인된 사용자 정보 가져오기
 const { currentUser } = useAuth()
 
-const schedules = ref<ScheduleItem[]>([])
-const loading = ref(false)
-const showModal = ref(false)
-const isEditMode = ref(false)
-const editingId = ref<number | null>(null)
+
+// 일정 관련 상태 변수
+const schedules = ref<ScheduleItem[]>([]) // 일정 전체 목록
+const loading = ref(false) // 데이터 로딩 여부
+const showModal = ref(false) // 일정 추가/수정 모달 표시
+const isEditMode = ref(false) // 현재 모달이 수정 모드인지 여부
+const editingId = ref<number | null>(null) // 수정할 일정 ID 저장
+
+// 모달에서 사용하는 일정 입력 폼 기본값
 const newSchedule = ref<Partial<ScheduleItem>>({
   title: "",
   description: "",
@@ -34,6 +54,7 @@ const newSchedule = ref<Partial<ScheduleItem>>({
   reminder: false,
 })
 
+// 일정 목록 로드 불러오기 (GET) -> /students/{id}/schedules/ 요청하여 일정 전체 가져오기 (로그인된 학생의 일정 전체를 가져오는 함수)
 const loadSchedules = async () => {
   if (!currentUser.value?.student_id) return
   
@@ -48,23 +69,31 @@ const loadSchedules = async () => {
   }
 }
 
+
+// 일정 수정 모달 열기 -> 기존 일정 정보를 입력폼(newSchedule)에 복사 (일정 내용을 입력폼에 채워 넣어 수정 가능한 상태로 만듦)
 const openEditModal = (schedule: ScheduleItem) => {
   isEditMode.value = true
   editingId.value = schedule.schedule_id!
+
+  // 기존 데이터를 newSchedule에 할당 -> 수정 폼에 자동으로 반영됨
   newSchedule.value = {
     title: schedule.title,
     description: schedule.description || '',
     category: schedule.category,
-    start_date: schedule.start_date.split('T')[0],
+    start_date: schedule.start_date.split('T')[0], // 날짜만 추출
     end_date: schedule.end_date.split('T')[0],
     reminder: schedule.reminder,
   }
   showModal.value = true
 }
 
+
+// 일정 추가 모달 열기 -> 입력 폼 초기화 후 모달 표시 (입력폼 초기화 후 신규 일정 작성 준비)
 const openCreateModal = () => {
   isEditMode.value = false
   editingId.value = null
+
+  // 폼 초기화
   newSchedule.value = {
     title: "",
     description: "",
@@ -76,7 +105,10 @@ const openCreateModal = () => {
   showModal.value = true
 }
 
+
+// 일정 저장 처리 (POST / PUT) -> isEditMode에 따라 신규 or 수정 API 호출 (신규 일정 생성 또는 기존 일정 수정)
 const handleAddSchedule = async () => {
+  // 필수 입력 검증
   if (!newSchedule.value.title || !newSchedule.value.start_date || !newSchedule.value.end_date) {
     alert("제목과 날짜를 입력해주세요.")
     return
@@ -86,7 +118,7 @@ const handleAddSchedule = async () => {
 
   try {
     if (isEditMode.value && editingId.value) {
-      // Update existing schedule
+      // --- 일정 수정 ---
       await api.put(`/schedules/${editingId.value}/`, {
         title: newSchedule.value.title,
         description: newSchedule.value.description || '',
@@ -98,7 +130,7 @@ const handleAddSchedule = async () => {
       })
       alert('일정이 수정되었습니다!')
     } else {
-      // Create new schedule
+      // --- 일정 추가 ---
       await api.post(`/students/${currentUser.value.student_id}/schedules/`, {
         title: newSchedule.value.title,
         description: newSchedule.value.description || '',
@@ -111,6 +143,7 @@ const handleAddSchedule = async () => {
       alert('일정이 추가되었습니다!')
     }
 
+    // 저장 후 폼 리셋 + 재로딩
     showModal.value = false
     newSchedule.value = { title: "", description: "", category: "수업", start_date: "", end_date: "", reminder: false }
     await loadSchedules()
@@ -120,6 +153,8 @@ const handleAddSchedule = async () => {
   }
 }
 
+
+// 일정 삭제 (DELETE)
 const handleDeleteSchedule = async (id: number) => {
   if (!confirm('이 일정을 삭제하시겠습니까?')) return
   
@@ -133,6 +168,8 @@ const handleDeleteSchedule = async (id: number) => {
   }
 }
 
+
+// UI — 카테고리 색상 지정 함수 (일정 카테고리에 따라 달력/목록에 표시되는 색상 결정)
 const getCategoryColor = (category: string) => {
   return {
     수업: "bg-blue-100 text-blue-700",
@@ -144,8 +181,9 @@ const getCategoryColor = (category: string) => {
   }[category] || "bg-gray-100 text-gray-700"
 }
 
-const currentDate = ref(new Date())
 
+// 달력(Date) UI 상태 — 현재 선택된 월/연도 -> 현재 보고 있는 연/월, 이전 달 / 다음 달 이동
+const currentDate = ref(new Date())
 const currentYear = computed(() => currentDate.value.getFullYear())
 const currentMonth = computed(() => currentDate.value.getMonth())
 
@@ -157,6 +195,15 @@ const nextMonth = () => {
   currentDate.value = new Date(currentDate.value.getFullYear(), currentDate.value.getMonth() + 1, 1)
 }
 
+
+// 날짜를 YYYY-MM-DD 기준 Date 객체로 변환 (timezone 무시)
+const toDateOnly = (isoOrDate: string) => {
+  const d = isoOrDate.split('T')[0]
+  const [y, m, day] = d.split('-').map(Number)
+  return new Date(y, m - 1, day)
+}
+
+// 달력 날짜(42칸) 계산 -> 이전달 패딩, 현재달 날짜 + 일정 매핑, 다음달 패딩
 const calendarDays = computed(() => {
   const year = currentYear.value
   const month = currentMonth.value
@@ -174,14 +221,10 @@ const calendarDays = computed(() => {
   // Current month days
   for (let i = 1; i <= lastDate; i++) {
     const daySchedules = schedules.value.filter(s => {
-      const sDate = new Date(s.start_date)
-      const eDate = new Date(s.end_date)
-      
-      // Normalize dates to YYYY-MM-DD for comparison
+      const start = toDateOnly(s.start_date)
+      const end = toDateOnly(s.end_date)
       const current = new Date(year, month, i)
-      const start = new Date(sDate.getFullYear(), sDate.getMonth(), sDate.getDate())
-      const end = new Date(eDate.getFullYear(), eDate.getMonth(), eDate.getDate())
-      
+
       return current >= start && current <= end
     })
     
@@ -201,6 +244,8 @@ const calendarDays = computed(() => {
   return days
 })
 
+
+// 컴포넌트 로드 시 일정 목록 자동 불러오기
 onMounted(() => {
   loadSchedules()
 })
