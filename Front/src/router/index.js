@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import StudentRegister from '../views/StudentRegister.vue'
 import Login from '../components/auth/Login.vue'
 import Signup from '../components/auth/Signup.vue'
+import CodeView from '../views/CodeView.vue'
 
 
 import HomeView from '../views/HomeView.vue'
@@ -28,6 +29,11 @@ const router = createRouter({
             path: '/signup',
             name: 'signup',
             component: Signup
+        },
+        {
+            path: '/code',
+            name: 'codeView',
+            component: CodeView
         },
     ]
 })

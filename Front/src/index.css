@@ -789,9 +789,10 @@
     border-color: var(--color-gray-200);
   }
 
-  .overflow-hidden {
+  .app-overflow-hidden {
     overflow: hidden;
   }
+
 
   .overflow-x-auto {
     overflow-x: auto;
