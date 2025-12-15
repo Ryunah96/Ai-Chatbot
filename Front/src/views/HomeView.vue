@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { useAuth } from '../stores/auth'
 import Layout from '../components/common/Layout.vue'
 import Login from '../components/auth/Login.vue'
@@ -14,6 +14,7 @@ import Schedule from '../components/academics/Schedule.vue'
 import Community from '../components/community/Community.vue'
 
 const router = useRouter()
+const route = useRoute() // Import useRoute
 const { currentUser, isLoggedIn, logout: authLogout, checkAuth } = useAuth()
 
 type Page =
@@ -29,7 +30,6 @@ type Page =
 
 const currentPage = ref<Page>('login')
 
-// Sync userData with currentUser from auth store
 const userData = computed(() => {
   if (currentUser.value) {
     return {
@@ -91,18 +91,28 @@ const goToStudentRegister = () => {
   router.push('/register')
 }
 
-// Check auth status on mount
+// Check auth status on mount and initialize currentPage
 onMounted(() => {
   checkAuth()
   if (isLoggedIn.value) {
-    currentPage.value = 'chatbot'
+    const pageFromQuery = route.query.page as Page
+    if (pageFromQuery && ['chatbot', 'mypage', 'attendance', 'evaluation', 'algorithm', 'schedule', 'community'].includes(pageFromQuery)) {
+      currentPage.value = pageFromQuery
+    } else {
+      currentPage.value = 'chatbot'
+    }
   }
 })
 
-// Watch for login status changes
+// Watch for login status changes and update currentPage based on query or default
 watch(isLoggedIn, (newVal) => {
   if (newVal) {
-    currentPage.value = 'chatbot'
+    const pageFromQuery = route.query.page as Page
+    if (pageFromQuery && ['chatbot', 'mypage', 'attendance', 'evaluation', 'algorithm', 'schedule', 'community'].includes(pageFromQuery)) {
+      currentPage.value = pageFromQuery
+    } else {
+      currentPage.value = 'chatbot'
+    }
   } else {
     currentPage.value = 'login'
   }

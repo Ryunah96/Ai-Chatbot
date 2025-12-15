@@ -5,6 +5,10 @@ import api from '../api'
 const currentUser = ref(null)
 const isLoggedIn = ref(false)
 
+// State for code viewer
+const codeForViewing = ref(localStorage.getItem('codeForViewing') || '')
+const problemTitleForViewing = ref(localStorage.getItem('problemTitleForViewing') || '')
+
 export function useAuth() {
     const login = async (email, password) => {
         try {
@@ -47,10 +51,9 @@ export function useAuth() {
     const logout = () => {
         currentUser.value = null
         isLoggedIn.value = false
-        currentUser.value = null
-        isLoggedIn.value = false
         localStorage.removeItem('currentUser')
         localStorage.removeItem('accessToken')
+        clearCodeForViewing() // Clean up code view data on logout
     }
 
     const checkAuth = () => {
@@ -66,12 +69,30 @@ export function useAuth() {
         }
     }
 
+    const setCodeForViewing = (code, title) => {
+        codeForViewing.value = code
+        problemTitleForViewing.value = title
+        localStorage.setItem('codeForViewing', code)
+        localStorage.setItem('problemTitleForViewing', title)
+    }
+
+    const clearCodeForViewing = () => {
+        codeForViewing.value = ''
+        problemTitleForViewing.value = ''
+        localStorage.removeItem('codeForViewing')
+        localStorage.removeItem('problemTitleForViewing')
+    }
+
     return {
         currentUser,
         isLoggedIn,
         login,
         signup,
         logout,
-        checkAuth
+        checkAuth,
+        codeForViewing,
+        problemTitleForViewing,
+        setCodeForViewing,
+        clearCodeForViewing,
     }
 }
