@@ -55,12 +55,28 @@ const isLoading = ref(false)
 // ---------------------------------------------------------
 // 🔹 글쓰기 폼 상태 (writeForm)
 // ---------------------------------------------------------
-const writeForm = ref({
+interface WriteForm {
+  title: string
+  content: string
+  category: string
+  use_nickname: boolean
+  image: File | null
+}
+
+const writeForm = ref<WriteForm>({
   title: '', // 게시글 제목
   content: '', // 게시글 내용
   category: 'free', // 게시글 카테고리: 'free' | 'info'
-  use_nickname: false // 닉네임 사용 여부 (true면 닉네임으로 작성)
+  use_nickname: false, // 닉네임 사용 여부 (true면 닉네임으로 작성)
+  image: null
 })
+
+const handleImageUpload = (event: Event) => {
+  const target = event.target as HTMLInputElement
+  if (target.files && target.files[0]) {
+    writeForm.value.image = target.files[0]
+  }
+}
 
 // 댓글 작성 폼 상태
 const commentContent = ref('')
@@ -120,14 +136,32 @@ const openArticle = async (id: number) => {
 //   - 성공 시 알림, 폼 초기화, 목록 화면으로 전환 + 리스트 재로딩
 const submitArticle = async () => {
   // 제목 혹은 내용이 비어있으면 전송하지 않음
-  if (!writeForm.value.title || !writeForm.value.content) return
+  if (!writeForm.value.title || !writeForm.value.content) {
+    alert('제목과 내용을 입력해주세요.')
+    return
+  }
 
   try {
-    await api.post('/community/articles/', writeForm.value)
+    const formData = new FormData()
+    formData.append('title', writeForm.value.title)
+    formData.append('content', writeForm.value.content)
+    formData.append('category', writeForm.value.category)
+    formData.append('use_nickname', writeForm.value.use_nickname.toString())
+    
+    if (writeForm.value.image) {
+      formData.append('image', writeForm.value.image)
+    }
+
+    await api.post('/community/articles/', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    })
+
     alert('게시글이 등록되었습니다.')
 
     // 폼 초기화
-    writeForm.value = { title: '', content: '', category: 'free', use_nickname: false }
+    writeForm.value = { title: '', content: '', category: 'free', use_nickname: false, image: null }
     // 목록 화면으로 전환
     viewMode.value = 'list'
     // 최신 목록 재조회
@@ -368,6 +402,11 @@ onMounted(() => {
             </div>
           </div>
 
+          <!-- 상세 이미지 (있을 경우) -->
+          <div v-if="currentArticle.image" class="mb-6">
+            <img :src="currentArticle.image" alt="Article Image" class="max-w-full rounded-lg shadow-sm" />
+          </div>
+
           <!-- 상세 본문 내용 -->
           <div class="prose max-w-none mb-10 text-gray-800 whitespace-pre-wrap leading-relaxed">
             {{ currentArticle.content }}
@@ -476,6 +515,19 @@ onMounted(() => {
               placeholder="제목을 입력하세요" 
               class="flex-1 px-4 py-3 rounded-lg border border-gray-200 focus:outline-none focus:border-[#3396F4] font-medium"
             >
+          </div>
+
+          <!-- 이미지 업로드 -->
+          <div class="flex items-center gap-2">
+            <label class="flex items-center gap-2 cursor-pointer bg-gray-100 hover:bg-gray-200 px-4 py-2 rounded-lg transition-colors text-gray-600 font-medium text-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                이미지 추가
+                <input type="file" @change="handleImageUpload" accept="image/*" class="hidden">
+            </label>
+             <span v-if="writeForm.image" class="text-sm text-green-600 font-medium flex items-center gap-1">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                {{ writeForm.image.name }}
+            </span>
           </div>
 
           <!-- 내용 -->

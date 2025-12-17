@@ -11,6 +11,7 @@ class Article(models.Model):
     category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='free')
     title = models.CharField(max_length=200)
     content = models.TextField()
+    image = models.ImageField(upload_to='articles/', blank=True, null=True)
     
     # 조회수
     views = models.IntegerField(default=0)
