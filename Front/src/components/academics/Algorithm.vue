@@ -321,21 +321,54 @@ const currentStreak = computed(() => {
 })
 
 const today = new Date().toISOString().split('T')[0]
+
 const streakMessage = computed(() => {
   if (currentStreak.value === 0) {
-    return '오늘 첫 문제를 풀어보세요! 🚀'
+    return '늦었다고 생각했을 때가 진짜 늦었다.\n지금 당장 오늘의 첫 문제를 풀어보세요! 🚀'
   }
 
   const solvedToday = algorithms.value.some(
     (a: any) => a.uploaded_at?.split('T')[0] === today
   )
 
-  if (solvedToday) {
-    return `🔥 ${currentStreak.value}일째 연속 풀이 중이에요!`
+  const day = currentStreak.value
+
+  if (!solvedToday) {
+    return `🔥 어제까지 ${day}일 연속 풀이!\n오늘 안 풀면 다시 리셋이 돼...`
   }
 
-  return `🔥 어제까지 ${currentStreak.value}일 연속 풀이!\n오늘 안 풀면 다시 리셋이 돼...`
-})
+  if (day === 30) {
+    return '🔥🔥🔥 30일 연속 달성!\n이건 그냥 존경입니다 🏆'
+  }
+
+  if (day === 14) {
+    return '🔥🔥 14일 연속 달성!\n일찍 일어나는 새는 피곤하다.\n그걸 견뎌낸 당신 👑'
+  }
+
+  if (day === 7) {
+    return '🔥 7일 연속 달성!\n원수는 직장에서 만난다. 킵고잉 💪'
+  }
+
+  if (day === 3) {
+    return '🔥 3일 연속 달성!\n작심삼일 OUT 👍'
+  }
+
+  if (day === 1) {
+    return '🔥 1일째 연속 풀이중!\n시작은 반이 아니다. 시작은 시작이다 👍'
+  }
+
+  if (day >= 15 && day <= 29) {
+  return `🔥🔥 ${day}일째 연속 풀이 달리는 중!`
+}
+
+  if (day > 30) {
+    return `🔥🔥🔥 ${day}일째 연속 풀이 달리는 중!`
+  }
+
+  // 2, 4–6, 8–13일
+  return `🔥 ${day}일째 연속 풀이 달리는 중!`
+  })
+
 
 
 // 플랫폼 "직접 입력" 을 위함
@@ -387,9 +420,10 @@ onMounted(() => {
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
       <!-- Streak Card -->
       <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
-        <p class="text-sm text-gray-500 mb-1">현재 연속 풀이</p>
+        <p class="text-sm text-gray-500 mb-2">현재 연속 풀이</p>
 
-        <div class="flex items-baseline gap-1">
+        <!-- 숫자 영역 -->
+        <div class="flex items-end gap-1">
           <span
             :class="[
               'text-3xl font-bold',
@@ -398,16 +432,32 @@ onMounted(() => {
           >
             {{ currentStreak }}
           </span>
-          <span class="text-gray-600 text-base">일</span>
+          <span class="text-gray-600 text-base mb-0.5">일</span>
         </div>
 
+        <!-- 🔥 메시지 -->
         <p
-          class="text-xs mt-2"
-          :class="currentStreak > 0 ? 'text-orange-500' : 'text-gray-400'"
-          style="white-space: pre-line"
+          class="mt-4 text-sm"
+          style="white-space: pre-line; line-height: 2.2"
         >
-          {{ streakMessage }}
+          <span
+            class="font-semibold text-orange-500 block"
+          >
+            {{ streakMessage.split('\n')[0] }}
+          </span>
+
+          <span
+            class="text-gray-500 block"
+          >
+            {{ streakMessage.split('\n').slice(1).join('\n') }}
+          </span>
         </p>
+
+
+
+
+
+
 
 
 
