@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '../../stores/auth'
 import api from '../../api'
@@ -11,12 +11,24 @@ const props = defineProps<{
 
 const router = useRouter()
 const { currentUser, setCodeForViewing } = useAuth()
-
 const searchQuery = ref('')
-const algorithms = ref([])
+
+// 타입 지정
+interface Algorithm {
+  algo_id: number
+  problem_title: string
+  platform: string
+  language: string
+  difficulty: string
+  code: string
+  uploaded_at: string
+}
+const algorithms = ref<Algorithm[]>([])
+
 const loading = ref(false)
 const showModal = ref(false)
 const isEditMode = ref(false)
+const isOpeningEdit = ref(false)
 const editingId = ref(null)
 const newAlgorithm = ref({
   problem_title: '',
@@ -25,6 +37,60 @@ const newAlgorithm = ref({
   difficulty: '실버',
   code: ''
 })
+
+// 백준, SWEA 플랫폼별 난이도 설정을 위함
+const bojTier = ref('')
+const bojLevel = ref('')
+const bojTiers = ['브론즈', '실버', '골드', '플래티넘', '다이아']
+const bojLevels = [1, 2, 3, 4, 5]
+const sweaDifficulties = ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7', 'D8']
+
+const difficultyColorMap: Record<string, string> = {
+  // ======================
+  // 백준 (글씨 색만)
+  // ======================
+  '브론즈': 'text-amber-700 font-semibold',
+  '실버': 'text-gray-500 font-semibold',
+  '골드': 'text-yellow-600 font-semibold',
+  '플래티넘': 'text-sky-600 font-semibold',
+  '다이아': 'text-indigo-600 font-semibold',
+
+  // ======================
+  // SWEA (형광펜 박스)
+  // ======================
+  'D1': 'bg-yellow-100 text-yellow-800 px-2 py-1 rounded',
+  'D2': 'bg-yellow-100 text-yellow-800 px-2 py-1 rounded',
+
+  'D3': 'bg-green-100 text-green-800 px-2 py-1 rounded',
+  'D4': 'bg-green-100 text-green-800 px-2 py-1 rounded',
+
+  'D5': 'bg-sky-100 text-sky-800 px-2 py-1 rounded',
+  'D6': 'bg-blue-100 text-blue-800 px-2 py-1 rounded',
+
+  'D7': 'bg-red-100 text-red-700 px-2 py-1 rounded',
+  'D8': 'bg-red-200 text-red-800 px-2 py-1 rounded',
+}
+
+const getDifficultyBadgeClass = (difficulty: string) => {
+  if (!difficulty) return 'bg-gray-100 text-gray-700'
+
+  // 백준: "실버 3" → tier = "실버"
+  const [maybeTier] = difficulty.split(' ')
+  if (difficultyColorMap[maybeTier]) return difficultyColorMap[maybeTier]
+
+  // SWEA: "D3"
+  if (difficultyColorMap[difficulty]) return difficultyColorMap[difficulty]
+
+  return 'bg-gray-100 text-gray-700'
+}
+
+
+
+
+const isBOJ = computed(() => newAlgorithm.value.platform === '백준')
+const isSWEA = computed(() => newAlgorithm.value.platform === 'SWEA')
+
+
 const fileName = ref('')
 
 const codeContentRef = ref<HTMLDivElement | null>(null);
@@ -50,33 +116,60 @@ const loadAlgorithms = async () => {
   }
 }
 
-const openEditModal = (algo: any) => {
+const openEditModal = async (algo: any) => {
+  isOpeningEdit.value = true
   isEditMode.value = true
   editingId.value = algo.algo_id
-  newAlgorithm.value = {
-    problem_title: algo.problem_title,
-    platform: algo.platform,
-    language: algo.language,
-    difficulty: algo.difficulty,
-    code: algo.code
+
+  if (algo.platform !== '백준' && algo.platform !== 'SWEA') {
+    newAlgorithm.value.platform = 'custom'
+    customPlatform.value = algo.platform
+  } else {
+    newAlgorithm.value.platform = algo.platform
+    customPlatform.value = ''
   }
+
+  newAlgorithm.value.problem_title = algo.problem_title
+  newAlgorithm.value.language = algo.language
+  newAlgorithm.value.difficulty = algo.difficulty
+
+  if (algo.platform === '백준' && algo.difficulty) {
+    const [tier, level] = algo.difficulty.split(' ')
+    bojTier.value = tier || ''
+    bojLevel.value = level ? Number(level) : ''
+  } else {
+    bojTier.value = ''
+    bojLevel.value = ''
+  }
+
+  newAlgorithm.value.code = algo.code
   fileName.value = '기존 코드 유지됨 (새 파일 업로드 시 덮어쓰기)'
   showModal.value = true
+
+  await nextTick()
+  isOpeningEdit.value = false
 }
+
+
+
+
 
 const openCreateModal = () => {
   isEditMode.value = false
   editingId.value = null
   newAlgorithm.value = {
     problem_title: '',
-    platform: '백준',
+    platform: '',
     language: 'Python',
-    difficulty: '실버',
+    difficulty: '',
     code: ''
   }
+  customPlatform.value = ''
   fileName.value = ''
   showModal.value = true
 }
+
+
 
 const openCodePage = (algo: any) => {
   if (!algo.code) return
@@ -102,32 +195,39 @@ const handleFileUpload = (event: Event) => {
 
 const addAlgorithm = async () => {
   if (!currentUser.value?.student_id) return
-  
+
   if (!newAlgorithm.value.code) {
     alert('코드 파일을 업로드해주세요.')
     return
   }
 
+  const platformToSave =
+    newAlgorithm.value.platform === 'custom'
+      ? customPlatform.value
+      : newAlgorithm.value.platform
+
   try {
     if (isEditMode.value && editingId.value) {
       await api.put(`/algorithms/${editingId.value}/`, {
         problem_title: newAlgorithm.value.problem_title,
-        platform: newAlgorithm.value.platform,
+        platform: platformToSave,
         language: newAlgorithm.value.language,
         difficulty: newAlgorithm.value.difficulty,
         code: newAlgorithm.value.code,
         student: currentUser.value.student_id
       })
+
       alert('알고리즘 문제가 수정되었습니다!')
     } else {
       await api.post(`/students/${currentUser.value.student_id}/algorithms/`, {
         problem_title: newAlgorithm.value.problem_title,
-        platform: newAlgorithm.value.platform,
+        platform: platformToSave,
         language: newAlgorithm.value.language,
         difficulty: newAlgorithm.value.difficulty,
         code: newAlgorithm.value.code,
         uploaded_at: new Date().toISOString()
       })
+
       alert('알고리즘 문제가 추가되었습니다!')
     }
     
@@ -160,22 +260,38 @@ const deleteAlgorithm = async (id: number) => {
   }
 }
 
-const getDifficultyColor = (difficulty: string) => {
-  if (difficulty.includes('골드') || difficulty.includes('Gold')) return 'bg-yellow-100 text-yellow-700'
-  if (difficulty.includes('실버') || difficulty.includes('Silver')) return 'bg-gray-200 text-gray-700'
-  if (difficulty.includes('브론즈') || difficulty.includes('Bronze')) return 'bg-orange-100 text-orange-700'
-  if (difficulty.includes('Level 3')) return 'bg-red-100 text-red-700'
-  if (difficulty.includes('Level 2')) return 'bg-blue-100 text-blue-700'
-  if (difficulty.includes('Level 1')) return 'bg-green-100 text-green-700'
-  return 'bg-gray-100 text-gray-700'
-}
-
 const filteredAlgorithms = computed(() =>
   algorithms.value.filter((algo: any) =>
     algo.problem_title.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
     algo.platform.toLowerCase().includes(searchQuery.value.toLowerCase())
   )
 )
+
+const platformCountMap = computed(() => {
+  const map: Record<string, number> = {}
+
+  algorithms.value.forEach(a => {
+    map[a.platform] = (map[a.platform] || 0) + 1
+  })
+
+  return map
+})
+
+
+const difficultyStats = computed(() => {
+  const map: Record<string, number> = {}
+
+  algorithms.value.forEach(a => {
+    if (!a.difficulty) return
+    map[a.difficulty] = (map[a.difficulty] || 0) + 1
+  })
+
+  return Object.fromEntries(
+    Object.entries(map).sort(([a], [b]) => a.localeCompare(b))
+  )
+})
+
+
 
 const currentStreak = computed(() => {
   if (algorithms.value.length === 0) return 0
@@ -205,21 +321,80 @@ const currentStreak = computed(() => {
 })
 
 const today = new Date().toISOString().split('T')[0]
+
 const streakMessage = computed(() => {
   if (currentStreak.value === 0) {
-    return '오늘 첫 문제를 풀어보세요! 🚀'
+    return '늦었다고 생각했을 때가 진짜 늦었다.\n지금 당장 오늘의 첫 문제를 풀어보세요! 🚀'
   }
 
   const solvedToday = algorithms.value.some(
     (a: any) => a.uploaded_at?.split('T')[0] === today
   )
 
-  if (solvedToday) {
-    return `🔥 ${currentStreak.value}일째 연속 풀이 중이에요!`
+  const day = currentStreak.value
+
+  if (!solvedToday) {
+    return `🔥 어제까지 ${day}일 연속 풀이!\n오늘 안 풀면 다시 리셋이 돼...`
   }
 
-  return `🔥 어제까지 ${currentStreak.value}일 연속 풀이!\n오늘 안 풀면 다시 리셋이 돼...`
+  if (day === 30) {
+    return '🔥🔥🔥 30일 연속 달성!\n이건 그냥 존경입니다 🏆'
+  }
+
+  if (day === 14) {
+    return '🔥🔥 14일 연속 달성!\n일찍 일어나는 새는 피곤하다.\n그걸 견뎌낸 당신 👑'
+  }
+
+  if (day === 7) {
+    return '🔥 7일 연속 달성!\n원수는 직장에서 만난다. 킵고잉 💪'
+  }
+
+  if (day === 3) {
+    return '🔥 3일 연속 달성!\n작심삼일 OUT 👍'
+  }
+
+  if (day === 1) {
+    return '🔥 1일째 연속 풀이중!\n시작은 반이 아니다. 시작은 시작이다 👍'
+  }
+
+  if (day >= 15 && day <= 29) {
+  return `🔥🔥 ${day}일째 연속 풀이 달리는 중!`
+}
+
+  if (day > 30) {
+    return `🔥🔥🔥 ${day}일째 연속 풀이 달리는 중!`
+  }
+
+  // 2, 4–6, 8–13일
+  return `🔥 ${day}일째 연속 풀이 달리는 중!`
+  })
+
+
+
+// 플랫폼 "직접 입력" 을 위함
+const customPlatform = ref('')
+
+watch([bojTier, bojLevel], () => {
+  if (bojTier.value && bojLevel.value) {
+    newAlgorithm.value.difficulty = `${bojTier.value} ${bojLevel.value}`
+  }
 })
+
+
+watch(() => newAlgorithm.value.platform, (newVal, oldVal) => {
+  if (newVal === oldVal) return
+
+  // ✅ 수정 모달 열 때 platform 세팅 과정에서는 초기화 금지
+  if (isOpeningEdit.value) return
+
+  // 플랫폼을 사용자가 직접 바꿀 때만 초기화
+  newAlgorithm.value.difficulty = ''
+  bojTier.value = ''
+  bojLevel.value = ''
+})
+
+
+
 
 onMounted(() => {
   loadAlgorithms()
@@ -245,9 +420,10 @@ onMounted(() => {
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
       <!-- Streak Card -->
       <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
-        <p class="text-sm text-gray-500 mb-1">현재 연속 풀이</p>
+        <p class="text-sm text-gray-500 mb-2">현재 연속 풀이</p>
 
-        <div class="flex items-baseline gap-1">
+        <!-- 숫자 영역 -->
+        <div class="flex items-end gap-1">
           <span
             :class="[
               'text-3xl font-bold',
@@ -256,16 +432,32 @@ onMounted(() => {
           >
             {{ currentStreak }}
           </span>
-          <span class="text-gray-600 text-base">일</span>
+          <span class="text-gray-600 text-base mb-0.5">일</span>
         </div>
 
+        <!-- 🔥 메시지 -->
         <p
-          class="text-xs mt-2"
-          :class="currentStreak > 0 ? 'text-orange-500' : 'text-gray-400'"
-          style="white-space: pre-line"
+          class="mt-4 text-sm"
+          style="white-space: pre-line; line-height: 2.2"
         >
-          {{ streakMessage }}
+          <span
+            class="font-semibold text-orange-500 block"
+          >
+            {{ streakMessage.split('\n')[0] }}
+          </span>
+
+          <span
+            class="text-gray-500 block"
+          >
+            {{ streakMessage.split('\n').slice(1).join('\n') }}
+          </span>
         </p>
+
+
+
+
+
+
 
 
 
@@ -284,21 +476,49 @@ onMounted(() => {
       <div class="bg-gradient-to-br from-green-500 to-green-600 rounded-xl shadow-md p-6 text-white">
         <div class="flex items-center justify-between mb-2">
           <p class="text-sm text-green-100">백준</p>
-          <Calendar size="24" />
+          <!-- 백준 / SWEA 공통 아이콘 -->
+          <Code2 size="24" />
         </div>
-        <p class="text-3xl mb-2">{{ algorithms.filter((a: any) => a.platform === '백준').length }}문제</p>
-        <p class="text-sm text-green-100">BOJ 풀이 수</p>
+
+        <p class="text-3xl mb-2">{{ platformCountMap['백준'] || 0 }}문제</p>
+        <p class="text-sm text-green-100">백준 풀이 수</p>
       </div>
 
       <div class="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-md p-6 text-white">
         <div class="flex items-center justify-between mb-2">
-          <p class="text-sm text-purple-100">프로그래머스</p>
+          <p class="text-sm text-purple-100">SWEA</p>
+
+          <!-- 백준 / SWEA 공통 아이콘 -->
           <Code2 size="24" />
+
+
         </div>
-        <p class="text-3xl mb-2">{{ algorithms.filter((a: any) => a.platform === '프로그래머스').length }}문제</p>
-        <p class="text-sm text-purple-100">Programmers 풀이 수</p>
+
+        <p class="text-3xl mb-2">{{ platformCountMap['SWEA'] || 0 }}문제</p>
+        <p class="text-sm text-purple-100">SWEA 풀이 수</p>
       </div>
     </div>
+
+    <!-- 난이도별 통계 -->
+    <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm mb-6">
+      <p class="text-sm text-gray-600 mb-3">난이도별 풀이 통계</p>
+
+      <div class="flex flex-wrap gap-2">
+        <span
+          v-for="(count, diff) in difficultyStats"
+          :key="diff"
+          class="px-3 py-1 rounded-full text-sm"
+          :class="getDifficultyBadgeClass(String(diff))"
+        >
+          {{ diff }} · {{ count }}문제
+        </span>
+
+        <span v-if="Object.keys(difficultyStats).length === 0" class="text-sm text-gray-400">
+          아직 기록이 없어요
+        </span>
+      </div>
+    </div>
+
 
     <!-- 검색 -->
     <div class="mb-6">
@@ -351,10 +571,13 @@ onMounted(() => {
               <td class="px-6 py-4 text-gray-600">{{ algo.language }}</td>
               <td class="px-6 py-4">
                 <span
-                  :class="`px-3 py-1 rounded-full text-sm ${getDifficultyColor(algo.difficulty)}`"
+                  class="px-3 py-1 rounded-full text-sm"
+                  :class="getDifficultyBadgeClass(algo.difficulty)"
                 >
                   {{ algo.difficulty }}
                 </span>
+
+
               </td>
               <td class="px-6 py-4">
                 <button 
@@ -414,15 +637,27 @@ onMounted(() => {
           <div class="grid grid-cols-2 gap-4">
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">플랫폼</label>
-              <select 
+
+              <select
                 v-model="newAlgorithm.platform"
-                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]">
-                <option>백준</option>
-                <option>프로그래머스</option>
-                <option>LeetCode</option>
-                <option>Codeforces</option>
+                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+              >
+                <option disabled value="">플랫폼 선택</option>
+                <option value="백준">백준</option>
+                <option value="SWEA">SWEA</option>
+                <option value="custom">직접 입력</option>
               </select>
+
+              <div v-if="newAlgorithm.platform === 'custom'" class="mt-2">
+                <input
+                  v-model="customPlatform"
+                  type="text"
+                  placeholder="플랫폼 이름을 입력하세요 (예: LeetCode)"
+                  class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+                />
+              </div>
             </div>
+
 
             <div>
               <label class="block text-sm font-medium text-gray-700 mb-1">언어</label>
@@ -440,23 +675,65 @@ onMounted(() => {
 
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">난이도</label>
-            <input 
-              v-model="newAlgorithm.difficulty" 
-              type="text" 
-              required
-              placeholder="예: 골드 4, Level 2"
-              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
+
+            <!-- 백준 -->
+            <div v-if="isBOJ" class="grid grid-cols-2 gap-3">
+              <!-- 티어 -->
+              <select
+                v-model="bojTier"
+                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+              >
+                <option disabled value="">티어 선택</option>
+                <option v-for="tier in bojTiers" :key="tier" :value="tier">
+                  {{ tier }}
+                </option>
+              </select>
+
+              <!-- 레벨 -->
+              <select
+                v-model="bojLevel"
+                :disabled="!bojTier"
+                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+              >
+                <option disabled value="">레벨</option>
+                <option v-for="level in bojLevels" :key="level" :value="level">
+                  {{ level }}
+                </option>
+              </select>
+            </div>
+
+            <!-- SWEA -->
+            <select
+              v-else-if="isSWEA"
+              v-model="newAlgorithm.difficulty"
+              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+            >
+              <option disabled value="">난이도 선택</option>
+              <option v-for="d in sweaDifficulties" :key="d" :value="d">
+                {{ d }}
+              </option>
+            </select>
+
+            <!-- 기타 플랫폼 -->
+            <input
+              v-else
+              v-model="newAlgorithm.difficulty"
+              type="text"
+              placeholder="난이도를 직접 입력하세요"
+              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+            />
           </div>
 
+
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">코드 파일 (.py)</label>
+            <label class="block text-sm font-medium text-gray-700 mb-1">코드 파일</label>
             <div class="flex items-center gap-3">
               <label class="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg cursor-pointer hover:bg-gray-200 transition border border-gray-300">
                 <Upload size="18" />
                 파일 선택
                 <input 
                   type="file" 
-                  accept=".py" 
+                  accept=".py,.java,.cpp,.js" 
                   @change="handleFileUpload" 
                   class="hidden" />
               </label>
@@ -466,8 +743,11 @@ onMounted(() => {
               </span>
               <span v-else class="text-sm text-gray-400">선택된 파일 없음</span>
             </div>
-            <p class="text-xs text-gray-500 mt-1 ml-1">* Python 파일(.py)만 업로드 가능합니다.</p>
+            <p class="text-xs text-gray-500 mt-1 ml-1">
+              * Python(.py), Java(.java), C++(.cpp), JavaScript(.js) 파일 업로드 가능
+            </p>
           </div>
+
 
           <div class="flex gap-3 mt-6">
             <button 
