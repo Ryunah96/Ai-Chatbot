@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, nextTick } from 'vue'
+import { ref, onMounted, nextTick, watch } from 'vue'
 import { useAuth } from '../../stores/auth'
 import api from '../../api'
 import { Send, Trash2, Plus, User } from 'lucide-vue-next'
@@ -20,7 +20,7 @@ const props = defineProps<{
 
 
 
-const { currentUser } = useAuth()
+const { currentUser, isLoggedIn } = useAuth()
 
 const messages = ref<any[]>([])
 const inputMessage = ref('')
@@ -73,6 +73,8 @@ const scrollToBottom = async () => {
 
 
 const loadSessions = async () => {
+  if (!isLoggedIn.value) return 
+
   try {
     const response = await api.get('/chat/history/')
     sessions.value = response.data
@@ -213,10 +215,29 @@ const handleSend = async () => {
 
 
 onMounted(() => {
+  if (!isLoggedIn.value) return 
+
   currentSessionId.value = generateSessionId()
   loadSessions()
   console.log('ChatBot mounted, sessionId:', currentSessionId.value)
 })
+
+
+watch(
+  () => isLoggedIn.value,
+  (loggedIn) => {
+    if (loggedIn) {
+      currentSessionId.value = generateSessionId()
+      loadSessions()
+    } else {
+      messages.value = []
+      sessions.value = []
+    }
+  },
+  { immediate: true }
+)
+
+
 </script>
 
 <template>
