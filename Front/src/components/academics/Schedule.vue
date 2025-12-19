@@ -253,23 +253,23 @@ onMounted(() => {
 
 <template>
   <div class="max-w-6xl mx-auto pb-10">
-    <div class="flex items-center justify-between mb-6">
-      <h2 class="text-2xl text-gray-800">일정 관리</h2>
-      <button class="flex items-center gap-2 px-4 py-2 bg-[#3396F4] text-white rounded-lg hover:bg-[#1976D2]"
+    <div class="flex items-center justify-between mb-8">
+      <h2 class="saas-title text-2xl">일정 관리</h2>
+      <button class="flex items-center gap-2 px-4 py-2 btn-primary rounded-lg"
         @click="openCreateModal">
         <Plus size="20" /> 일정 추가
       </button>
     </div>
 
     <!-- 달력 -->
-    <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+    <div class="saas-card mb-8">
       <div class="flex items-center gap-3 mb-6">
-        <CalendarIcon class="text-[#3396F4]" size="24" />
+        <CalendarIcon class="text-[var(--primary-blue)]" size="24" />
         <div class="flex items-center gap-2">
           <button @click="prevMonth" class="p-1 hover:bg-gray-100 rounded-full transition-colors">
             <ChevronLeft size="20" class="text-gray-600" />
           </button>
-          <h3 class="text-lg text-gray-800 font-bold min-w-[140px] text-center">
+          <h3 class="saas-title text-lg min-w-[140px] text-center">
             {{ currentYear }}년 {{ currentMonth + 1 }}월
           </h3>
           <button @click="nextMonth" class="p-1 hover:bg-gray-100 rounded-full transition-colors">
@@ -286,8 +286,8 @@ onMounted(() => {
           :key="i"
           class="aspect-square rounded-lg border flex flex-col items-start justify-start p-1 text-xs overflow-hidden"
           :class="[
-            d.valid ? 'bg-white border-gray-200 hover:bg-gray-50' : 'bg-gray-50 border-gray-100',
-            d.schedules && d.schedules.length > 0 && 'bg-blue-50 border-blue-200'
+            d.valid ? 'bg-white border-[var(--border-light)] hover:bg-gray-50' : 'bg-gray-50/50 border-[var(--border-light)] opacity-40',
+            d.schedules && d.schedules.length > 0 && d.valid && 'bg-blue-50/30'
           ]"
         >
           <span v-if="d.valid" class="text-gray-700 font-medium ml-1 mt-1 mb-1">{{ d.number }}</span>
@@ -310,9 +310,9 @@ onMounted(() => {
     </div>
 
     <!-- 일정 목록 -->
-    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
-      <div class="p-4 bg-gray-50 border-b">
-        <h3 class="text-lg text-gray-800">일정 목록</h3>
+    <div class="saas-card !p-0 overflow-hidden">
+      <div class="p-4 bg-gray-50 border-b border-[var(--border-light)]">
+        <h3 class="saas-title text-sm">일정 목록</h3>
       </div>
 
       <div v-if="loading" class="p-8 text-center text-gray-500">
@@ -372,13 +372,13 @@ onMounted(() => {
 
         <div class="space-y-5">
           <input v-model="newSchedule.title" placeholder="일정 제목"
-            class="w-full p-2 border rounded-lg focus:ring-[#3396F4] focus:ring-2" />
+            class="saas-input" />
 
           <textarea v-model="newSchedule.description" placeholder="설명 (선택)"
             rows="3"
-            class="w-full p-2 border rounded-lg focus:ring-[#3396F4] focus:ring-2"></textarea>
+            class="saas-input"></textarea>
 
-          <select v-model="newSchedule.category" class="w-full p-2 border rounded-lg">
+          <select v-model="newSchedule.category" class="saas-input">
             <option value="수업">수업</option>
             <option value="발표">발표</option>
             <option value="상담">상담</option>
@@ -389,12 +389,12 @@ onMounted(() => {
 
           <div>
             <label class="block text-sm text-gray-600 mb-1">시작일</label>
-            <input type="date" v-model="newSchedule.start_date" class="w-full p-2 border rounded-lg" />
+            <input type="date" v-model="newSchedule.start_date" class="saas-input" />
           </div>
 
           <div>
             <label class="block text-sm text-gray-600 mb-1">종료일</label>
-            <input type="date" v-model="newSchedule.end_date" class="w-full p-2 border rounded-lg" />
+            <input type="date" v-model="newSchedule.end_date" class="saas-input" />
           </div>
 
           <label class="flex items-center gap-2 text-sm text-gray-600">
@@ -403,7 +403,7 @@ onMounted(() => {
           </label>
 
           <button @click="handleAddSchedule"
-            class="w-full bg-[#3396F4] text-white py-3 rounded-lg hover:bg-[#1976D2]">
+            class="w-full btn-primary py-3 rounded-lg">
             {{ isEditMode ? '수정' : '추가' }}
           </button>
         </div>

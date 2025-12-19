@@ -188,55 +188,63 @@ const statusColor = (s: string) =>
   <div class="max-w-6xl mx-auto pb-10">
 
     <!-- Header with Add Button -->
-    <div class="flex items-center justify-between mb-6">
-      <h2 class="text-2xl font-bold text-gray-800">📋 출결 관리</h2>
+    <div class="flex items-center justify-between mb-8">
+      <h2 class="saas-title text-2xl">출결 관리</h2>
       <button 
         @click="openCreateModal"
-        class="flex items-center gap-2 px-4 py-2 bg-[#3396F4] text-white rounded-lg hover:bg-[#1976D2] transition">
+        class="flex items-center gap-2 px-4 py-2 btn-primary rounded-lg transition">
         <Plus size="18" />
         출결 추가
       </button>
     </div>
 
   <!-- 상단 요약 카드 -->
-  <div class="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+  <div class="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
 
     <!-- 출석률 -->
-    <div class="bg-white rounded-xl shadow-md px-4 py-4 flex flex-col justify-center">
-      <div class="flex items-center justify-between mb-2">
-        <p class="text-gray-500 text-sm">출석률</p>
-        <TrendingUp size="22" class="text-[#3396F4]" />
+    <div class="saas-card p-5 flex flex-col justify-center">
+      <div class="flex items-center justify-between mb-4">
+        <p class="text-[var(--text-muted)] text-sm font-medium">출석률</p>
+        <div class="p-2 bg-blue-50 rounded-lg">
+          <TrendingUp size="18" class="text-[var(--primary-blue)]" />
+        </div>
       </div>
-      <p class="text-3xl font-semibold mt-2">
+      <p class="text-3xl font-bold text-[var(--text-title)]">
         {{ attendanceRate }}%
       </p>
     </div>
 
     <!-- 출석 -->
-    <div class="bg-white rounded-xl shadow-md px-4 py-4 flex flex-col justify-center">
-      <div class="flex justify-between">
-        <p class="text-gray-500 text-sm">출석</p>
-        <CheckCircle size="22" class="text-green-500" />
+    <div class="saas-card p-5 flex flex-col justify-center">
+      <div class="flex justify-between items-center mb-4">
+        <p class="text-[var(--text-muted)] text-sm font-medium">출석</p>
+        <div class="p-2 bg-green-50 rounded-lg">
+          <CheckCircle size="18" class="text-green-500" />
+        </div>
       </div>
-      <p class="text-3xl font-semibold mt-2">{{ summary.attendance }}회</p>
+      <p class="text-3xl font-bold text-[var(--text-title)]">{{ summary.attendance }}회</p>
     </div>
 
     <!-- 지각 -->
-    <div class="bg-white rounded-xl shadow-md px-4 py-4 flex flex-col justify-center">
-      <div class="flex justify-between">
-        <p class="text-gray-500 text-sm">지각/조퇴</p>
-        <Clock size="22" class="text-yellow-500" />
+    <div class="saas-card p-5 flex flex-col justify-center">
+      <div class="flex justify-between items-center mb-4">
+        <p class="text-[var(--text-muted)] text-sm font-medium">지각/조퇴</p>
+        <div class="p-2 bg-yellow-50 rounded-lg">
+          <Clock size="18" class="text-yellow-500" />
+        </div>
       </div>
-      <p class="text-3xl font-semibold mt-2">{{ summary.late }}회</p>
+      <p class="text-3xl font-bold text-[var(--text-title)]">{{ summary.late }}회</p>
     </div>
 
     <!-- 결석 -->
-    <div class="bg-white rounded-xl shadow-md px-4 py-4 flex flex-col justify-center">
-      <div class="flex justify-between">
-        <p class="text-gray-500 text-sm">결석</p>
-        <XCircle size="22" class="text-red-500" />
+    <div class="saas-card p-5 flex flex-col justify-center">
+      <div class="flex justify-between items-center mb-4">
+        <p class="text-[var(--text-muted)] text-sm font-medium">결석</p>
+        <div class="p-2 bg-red-50 rounded-lg">
+          <XCircle size="18" class="text-red-500" />
+        </div>
       </div>
-      <p class="text-3xl font-semibold mt-2">{{ summary.absent }}회</p>
+      <p class="text-3xl font-bold text-[var(--text-title)]">{{ summary.absent }}회</p>
     </div>
 
   </div>
@@ -263,7 +271,10 @@ const statusColor = (s: string) =>
     </div>
 
     <!-- 테이블 -->
-    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+    <div class="saas-card !p-0 overflow-hidden">
+      <div class="p-4 bg-gray-50 border-b border-[var(--border-light)]">
+        <h3 class="saas-title text-sm">출결 기록 상세</h3>
+      </div>
       <div v-if="loading" class="p-8 text-center text-gray-500">
         Loading...
       </div>
@@ -271,13 +282,13 @@ const statusColor = (s: string) =>
         출결 기록이 없습니다
       </div>
       <table v-else class="w-full text-sm">
-        <thead class="bg-gray-50 border-b">
+        <thead class="bg-gray-50/50 border-b border-[var(--border-light)]">
           <tr>
-            <th class="px-6 py-3 text-left text-gray-600">날짜</th>
-            <th class="px-6 py-3 text-left text-gray-600">상태</th>
-            <th class="px-6 py-3 text-left text-gray-600">입실 시간</th>
-            <th class="px-6 py-3 text-left text-gray-600">퇴실 시간</th>
-            <th class="px-6 py-3 text-center text-gray-600">관리</th>
+            <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">날짜</th>
+            <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">상태</th>
+            <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">입실 시간</th>
+            <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">퇴실 시간</th>
+            <th class="px-6 py-4 text-center text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">관리</th>
           </tr>
         </thead>
 
@@ -334,18 +345,18 @@ const statusColor = (s: string) =>
         <form @submit.prevent="addAttendance" class="space-y-4">
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">날짜</label>
-            <input 
-              v-model="newRecord.date" 
-              type="date" 
-              required
-              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
+              <input 
+                v-model="newRecord.date" 
+                type="date" 
+                required
+                class="saas-input" />
           </div>
 
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">상태</label>
-            <select 
-              v-model="newRecord.status"
-              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]">
+              <select 
+                v-model="newRecord.status"
+                class="saas-input">
               <option>출석</option>
               <option>지각</option>
               <option>조퇴</option>
@@ -355,17 +366,17 @@ const statusColor = (s: string) =>
 
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">사유 (선택)</label>
-            <textarea 
-              v-model="newRecord.reason"
-              rows="3"
-              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
-              placeholder="결석 또는 지각 사유를 입력하세요"></textarea>
+              <textarea 
+                v-model="newRecord.reason"
+                rows="3"
+                class="saas-input"
+                placeholder="결석 또는 지각 사유를 입력하세요"></textarea>
           </div>
 
           <div class="flex gap-3 mt-6">
             <button 
               type="submit"
-              class="flex-1 px-4 py-2 bg-[#3396F4] text-white rounded-lg hover:bg-[#1976D2] transition">
+              class="flex-1 px-4 py-2 btn-primary rounded-lg transition">
               {{ isEditMode ? '수정' : '추가' }}
             </button>
             <button 

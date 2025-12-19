@@ -75,35 +75,34 @@ const handleSubmit = async (e: Event) => {
 -------------------------------------------------------- -->
 <template>
   <div
-    class="min-h-screen bg-gradient-to-br from-[#3396F4] to-[#1976D2] flex items-center justify-center px-4"
+    class="min-h-screen bg-[var(--bg-page)] flex items-center justify-center px-4"
   >
     <div class="max-w-md w-full">
-      <!-- Logo & Title -->
       <div class="text-center mb-8">
         <div
-          class="inline-flex items-center justify-center w-20 h-20 mb-4 overflow-hidden"
+          class="inline-flex items-center justify-center w-16 h-16 mb-4"
         >
-          <img :src="logo" alt="logo" class="w-20 h-20 object-contain" />
+          <img :src="logo" alt="logo" class="w-full h-full object-contain" />
         </div>
-        <h1 class="text-white text-3xl mb-2">Alpha SSAFY</h1>
-        <p class="text-blue-100">삼성 청년 SW 아카데미</p>
+        <h1 class="saas-title text-3xl mb-1">Alpha SSAFY</h1>
+        <p class="saas-subtitle">삼성 청년 SW 아카데미</p>
       </div>
 
       <!-- 로그인 카드(Form) -->
-      <div class="bg-white rounded-2xl shadow-2xl p-8">
-        <h2 class="text-2xl text-center text-gray-800 mb-6">로그인</h2>
+      <div class="saas-card">
+        <h2 class="saas-title text-2xl text-center mb-6">로그인</h2>
 
         <!-- 로그인 입력 폼 -->
         <form class="space-y-4" @submit="handleSubmit">
 
           <!-- 이메일 입력 -->
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">이메일</label>
+            <label class="block text-sm font-medium text-[var(--text-body)] mb-1">이메일</label>
             <div class="relative">
               <input
                 v-model="email"
                 type="email"
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#3396F4] focus:border-transparent"
+                class="saas-input"
                 placeholder="name@example.com"
               />
             </div>
@@ -111,12 +110,12 @@ const handleSubmit = async (e: Event) => {
 
            <!-- 비밀번호 입력 -->
           <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">비밀번호</label>
+            <label class="block text-sm font-medium text-[var(--text-body)] mb-1">비밀번호</label>
             <div class="relative">
               <input
                 v-model="password"
                 type="password"
-                class="w-full px-4 py-3 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-[#3396F4] focus:border-transparent"
+                class="saas-input"
                 placeholder="영문, 숫자, 특수문자 조합 8자 이상"
               />
             </div>
@@ -125,7 +124,7 @@ const handleSubmit = async (e: Event) => {
           <!-- 로그인 버튼 -->
           <button
             type="submit"
-            class="w-full py-3 rounded-xl bg-[#3396F4] text-white text-sm font-medium hover:bg-[#1976D2] transition-colors"
+            class="w-full py-3 rounded-xl btn-primary text-sm font-medium transition-colors"
           >
             로그인
           </button>
@@ -136,7 +135,7 @@ const handleSubmit = async (e: Event) => {
           아직 계정이 없으신가요?
           <button
             type="button"
-            class="text-[#3396F4] font-medium hover:underline"
+            class="text-[var(--primary-blue)] font-medium hover:underline"
             @click="router.push('/signup')"
           >
             회원가입

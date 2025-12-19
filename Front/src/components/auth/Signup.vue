@@ -208,45 +208,45 @@ const checkNickname = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gradient-to-br from-[#3396F4] to-[#1976D2] flex items-center justify-center px-4 py-8">
+  <div class="min-h-screen bg-[var(--bg-page)] flex items-center justify-center px-4 py-8">
     <div class="max-w-2xl w-full">
 
       <!-- Logo -->
       <div class="flex flex-col items-center justify-center mb-8">
-        <div class="flex items-center justify-center w-18 h-18 rounded-full shadow-xl mb-8 bg-white/10 backdrop-blur">
+        <div class="flex items-center justify-center w-16 h-16 mb-4">
           <img
             :src="logo"
             alt="logo"
-            class="w-20 h-20 object-contain"
+            class="w-full h-full object-contain"
           />
         </div>
-        <h1 class="text-white text-3xl font-bold">SSAFY AI 비서</h1>
-        <p class="text-blue-100 mt-1">회원가입</p>
+        <h1 class="saas-title text-3xl font-bold">SSAFY AI 비서</h1>
+        <p class="saas-subtitle mt-1">회원가입</p>
       </div>
 
       
 
       <!-- Form Box -->
-      <div class="bg-white rounded-2xl shadow-2xl p-8">
+      <div class="saas-card">
         <form @submit.prevent="handleSubmit" class="space-y-5">
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             <!-- 학번 -->
             <div>
-              <label class="block text-sm text-gray-700 mb-2">학번</label>
+              <label class="block text-sm text-[var(--text-body)] mb-2">학번</label>
               <div class="relative">
-                <User class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size="18"/>
+                <User class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size="18"/>
                 <input v-model="formData.studentId" required placeholder="0123456"
-                  class="w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
+                  class="saas-input pl-10" />
               </div>
             </div>
 
             <!-- 이름 -->
             <div>
-              <label class="block text-sm text-gray-700 mb-2">이름</label>
+              <label class="block text-sm text-[var(--text-body)] mb-2">이름</label>
               <div class="relative">
-                <User class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size="18"/>
+                <User class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size="18"/>
                 <input v-model="formData.name" required placeholder="김싸피"
-                  class="w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
+                  class="saas-input pl-10" />
               </div>
             </div>
 
@@ -257,9 +257,9 @@ const checkNickname = async () => {
                 <div class="relative flex-1">
                   <User class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size="18"/>
                   <input v-model="formData.nickname" required placeholder="닉네임 입력"
-                    class="w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
+                    class="saas-input pl-10" />
                 </div>
-                <button type="button" @click="checkNickname" class="px-3 py-2 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200 text-sm whitespace-nowrap">
+                <button type="button" @click="checkNickname" class="px-3 py-2 bg-gray-50 text-[var(--text-muted)] rounded-lg hover:bg-gray-100 text-sm whitespace-nowrap border border-[var(--border-light)] transition">
                   중복확인
                 </button>
               </div>
@@ -271,7 +271,7 @@ const checkNickname = async () => {
               <div class="relative">
                 <MapPin class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size="18"/>
                 <select v-model="formData.region"
-                  class="w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]">
+                  class="saas-input pl-10">
                   <option>서울</option>
                   <option>대전</option>
                   <option>광주</option>
@@ -287,7 +287,7 @@ const checkNickname = async () => {
               <div class="relative">
                 <Users class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size="18"/>
                 <input v-model="formData.class" placeholder="5반"
-                  class="w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
+                  class="saas-input pl-10" />
               </div>
             </div>
 
@@ -297,7 +297,7 @@ const checkNickname = async () => {
               <div class="relative">
                 <Calendar class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size="18"/>
                 <input type="date" v-model="formData.birth"
-                  class="w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
+                  class="saas-input pl-10" />
               </div>
             </div>
 
@@ -310,7 +310,7 @@ const checkNickname = async () => {
                   v-model="formData.phone"
                   @input="formatPhone"
                   placeholder="010-1234-5678"
-                  class="w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+                  class="saas-input pl-10"
                 />
               </div>
             </div>
@@ -327,7 +327,7 @@ const checkNickname = async () => {
                 v-model="emailId"
                 @input="updateEmail"
                 placeholder="example"
-                class="w-1/2 pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+                class="w-1/2 saas-input pl-10"
               />
               <Mail class="absolute left-3 text-gray-400" size="18"/>
 
@@ -338,7 +338,7 @@ const checkNickname = async () => {
               <select
                 v-model="emailDomain"
                 @change="updateEmail"
-                class="w-1/2 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+                class="w-1/2 saas-input px-3"
               >
                 <option disabled value="">도메인 선택</option>
                 <option
@@ -361,7 +361,7 @@ const checkNickname = async () => {
               v-model="customDomain"
               @input="updateEmail"
               placeholder="custom.com"
-              class="w-full pl-4 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+              class="saas-input"
             />
           </div>
         </div>
@@ -374,7 +374,7 @@ const checkNickname = async () => {
               <div class="relative">
                 <Lock class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size="18"/>
                 <input type="password" v-model="formData.password"
-                  class="w-full pl-10 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
+                  class="saas-input pl-10" />
               </div>
             </div>
 
@@ -383,21 +383,21 @@ const checkNickname = async () => {
               <div class="relative">
                 <Lock class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size="18"/>
                 <input type="password" v-model="formData.confirmPassword"
-                  class="w-full pl-10 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
+                  class="saas-input pl-10" />
               </div>
             </div>
           </div>
 
           <!-- 버튼 -->
           <button type="submit"
-            class="w-full bg-[#3396F4] text-white py-3 rounded-lg hover:bg-[#1976D2] transition mt-6">
+            class="w-full btn-primary py-3 rounded-lg transition mt-6">
             회원가입
           </button>
         </form>
 
         <div class="mt-6 text-center text-gray-600 text-sm">
           이미 계정이 있으신가요?
-          <button @click="router.push('/login')" class="text-[#3396F4] font-medium hover:underline ml-1">
+          <button @click="router.push('/login')" class="text-[var(--primary-blue)] font-medium hover:underline ml-1">
             로그인
           </button>
         </div>

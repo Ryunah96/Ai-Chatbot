@@ -404,11 +404,11 @@ onMounted(() => {
 <template>
 
   <div class="max-w-6xl mx-auto pb-10">
-    <div class="flex items-center justify-between mb-6">
-      <h2 class="text-2xl text-gray-800">알고리즘 관리</h2>
+    <div class="flex items-center justify-between mb-8">
+      <h2 class="saas-title text-2xl">알고리즘 관리</h2>
       <button 
         @click="openCreateModal"
-        class="flex items-center gap-2 px-4 py-2 bg-[#3396F4] text-white rounded-lg hover:bg-[#1976D2] transition">
+        class="flex items-center gap-2 px-4 py-2 btn-primary rounded-lg transition">
         <Plus size="18" />
         문제 추가
       </button>
@@ -419,89 +419,73 @@ onMounted(() => {
     <!-- 통계 -->
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
       <!-- Streak Card -->
-      <div class="bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
-        <p class="text-sm text-gray-500 mb-2">현재 연속 풀이</p>
+      <div class="saas-card !p-5">
+        <p class="text-[var(--text-muted)] text-sm mb-2 font-medium">현재 연속 풀이</p>
 
         <!-- 숫자 영역 -->
-        <div class="flex items-end gap-1">
+        <div class="flex items-end gap-1 mb-4">
           <span
             :class="[
-              'text-3xl font-bold',
+              'text-4xl font-bold',
               currentStreak > 0 ? 'text-orange-500' : 'text-gray-400'
             ]"
           >
             {{ currentStreak }}
           </span>
-          <span class="text-gray-600 text-base mb-0.5">일</span>
+          <span class="text-[var(--text-muted)] text-base font-medium mb-1">일</span>
         </div>
 
         <!-- 🔥 메시지 -->
-        <p
-          class="mt-4 text-sm"
-          style="white-space: pre-line; line-height: 2.2"
-        >
-          <span
-            class="font-semibold text-orange-500 block"
-          >
-            {{ streakMessage.split('\n')[0] }}
-          </span>
-
-          <span
-            class="text-gray-500 block"
-          >
-            {{ streakMessage.split('\n').slice(1).join('\n') }}
-          </span>
-        </p>
-
-
-
-
-
-
-
-
-
+        <div class="bg-orange-50 p-3 rounded-lg border border-orange-100">
+          <p class="text-xs leading-relaxed">
+            <span class="font-bold text-orange-600 block mb-1">
+              {{ streakMessage.split('\n')[0] }}
+            </span>
+            <span class="text-orange-800 opacity-70">
+              {{ streakMessage.split('\n').slice(1).join('\n') }}
+            </span>
+          </p>
+        </div>
       </div>
 
 
-      <div class="bg-gradient-to-br from-[#3396F4] to-[#1976D2] rounded-xl shadow-md p-6 text-white">
-        <div class="flex items-center justify-between mb-2">
-          <p class="text-sm text-blue-100">총 문제 풀이</p>
-          <Trophy size="24" />
+      <div class="saas-card p-5 bg-gradient-to-br from-[var(--primary-blue)] to-[var(--primary-blue-hover)] border-none">
+        <div class="flex items-center justify-between mb-4">
+          <p class="text-sm text-blue-50 font-medium opacity-80">총 문제 풀이</p>
+          <div class="p-2 bg-white/10 rounded-lg">
+            <Trophy size="18" class="text-white" />
+          </div>
         </div>
-        <p class="text-3xl mb-2">{{ algorithms.length }}문제</p>
-        <p class="text-sm text-blue-100">누적 문제 수</p>
+        <p class="text-3xl font-bold text-white mb-1">{{ algorithms.length }}문제</p>
+        <p class="text-xs text-blue-50 opacity-60">누적 문제 수</p>
       </div>
 
-      <div class="bg-gradient-to-br from-green-500 to-green-600 rounded-xl shadow-md p-6 text-white">
-        <div class="flex items-center justify-between mb-2">
-          <p class="text-sm text-green-100">백준</p>
-          <!-- 백준 / SWEA 공통 아이콘 -->
-          <Code2 size="24" />
+      <div class="saas-card p-5 bg-gradient-to-br from-green-500 to-green-600 border-none">
+        <div class="flex items-center justify-between mb-4">
+          <p class="text-sm text-green-50 font-medium opacity-80">백준</p>
+          <div class="p-2 bg-white/10 rounded-lg">
+            <Code2 size="18" class="text-white" />
+          </div>
         </div>
-
-        <p class="text-3xl mb-2">{{ platformCountMap['백준'] || 0 }}문제</p>
-        <p class="text-sm text-green-100">백준 풀이 수</p>
+        <p class="text-3xl font-bold text-white mb-1">{{ platformCountMap['백준'] || 0 }}문제</p>
+        <p class="text-xs text-green-50 opacity-60">백준 풀이 수</p>
       </div>
 
-      <div class="bg-gradient-to-br from-purple-500 to-purple-600 rounded-xl shadow-md p-6 text-white">
-        <div class="flex items-center justify-between mb-2">
-          <p class="text-sm text-purple-100">SWEA</p>
-
-          <!-- 백준 / SWEA 공통 아이콘 -->
-          <Code2 size="24" />
-
-
+      <div class="saas-card p-5 bg-gradient-to-br from-purple-500 to-purple-600 border-none">
+        <div class="flex items-center justify-between mb-4">
+          <p class="text-sm text-purple-50 font-medium opacity-80">SWEA</p>
+          <div class="p-2 bg-white/10 rounded-lg">
+            <Code2 size="18" class="text-white" />
+          </div>
         </div>
-
-        <p class="text-3xl mb-2">{{ platformCountMap['SWEA'] || 0 }}문제</p>
-        <p class="text-sm text-purple-100">SWEA 풀이 수</p>
+        <p class="text-3xl font-bold text-white mb-1">{{ platformCountMap['SWEA'] || 0 }}문제</p>
+        <p class="text-xs text-purple-50 opacity-60">SWEA 풀이 수</p>
       </div>
     </div>
 
     <!-- 난이도별 통계 -->
-    <div class="bg-white rounded-xl border border-gray-200 p-4 shadow-sm mb-6">
-      <p class="text-sm text-gray-600 mb-3">난이도별 풀이 통계</p>
+    <div class="saas-card mb-8">
+      <p class="text-sm font-semibold text-[var(--text-title)] mb-4">난이도별 풀이 통계</p>
 
       <div class="flex flex-wrap gap-2">
         <span
@@ -528,13 +512,16 @@ onMounted(() => {
           v-model="searchQuery"
           type="text"
           placeholder="문제 제목이나 플랫폼으로 검색..."
-          class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#3396F4] focus:border-transparent outline-none bg-white"
+          class="saas-input pl-12 h-12"
         />
       </div>
     </div>
 
     <!-- 리스트 -->
-    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+    <div class="saas-card !p-0 overflow-hidden">
+      <div class="p-4 bg-gray-50 border-b border-[var(--border-light)]">
+        <h3 class="saas-title text-sm">알고리즘 풀이 기록</h3>
+      </div>
       <div v-if="loading" class="p-8 text-center text-gray-500">
         Loading...
       </div>
@@ -543,15 +530,15 @@ onMounted(() => {
       </div>
       <div v-else class="overflow-x-auto">
         <table class="w-full">
-          <thead class="bg-gray-50 border-b border-gray-200">
+          <thead class="bg-gray-50/50 border-b border-[var(--border-light)]">
             <tr>
-              <th class="px-6 py-4 text-left text-sm text-gray-600">문제</th>
-              <th class="px-6 py-4 text-left text-sm text-gray-600">사이트</th>
-              <th class="px-6 py-4 text-left text-sm text-gray-600">언어</th>
-              <th class="px-6 py-4 text-left text-sm text-gray-600">난이도</th>
-              <th class="px-6 py-4 text-left text-sm text-gray-600">코드</th>
-              <th class="px-6 py-4 text-left text-gray-600">날짜</th>
-              <th class="px-6 py-4 text-center text-gray-600">관리</th>
+              <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">문제</th>
+              <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">사이트</th>
+              <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">언어</th>
+              <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">난이도</th>
+              <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">코드</th>
+              <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">날짜</th>
+              <th class="px-6 py-4 text-center text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">관리</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-200">
@@ -631,7 +618,7 @@ onMounted(() => {
               type="text" 
               required
               placeholder="예: 백준 1753 - 최단경로"
-              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
+              class="saas-input" />
           </div>
 
           <div class="grid grid-cols-2 gap-4">
@@ -640,7 +627,7 @@ onMounted(() => {
 
               <select
                 v-model="newAlgorithm.platform"
-                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+                class="saas-input"
               >
                 <option disabled value="">플랫폼 선택</option>
                 <option value="백준">백준</option>
@@ -653,7 +640,7 @@ onMounted(() => {
                   v-model="customPlatform"
                   type="text"
                   placeholder="플랫폼 이름을 입력하세요 (예: LeetCode)"
-                  class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+                  class="saas-input"
                 />
               </div>
             </div>
@@ -663,7 +650,7 @@ onMounted(() => {
               <label class="block text-sm font-medium text-gray-700 mb-1">언어</label>
               <select 
                 v-model="newAlgorithm.language"
-                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]">
+                class="saas-input">
                 <option>Python</option>
                 <option>Java</option>
                 <option>C++</option>
@@ -681,7 +668,7 @@ onMounted(() => {
               <!-- 티어 -->
               <select
                 v-model="bojTier"
-                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+                class="saas-input"
               >
                 <option disabled value="">티어 선택</option>
                 <option v-for="tier in bojTiers" :key="tier" :value="tier">
@@ -693,7 +680,7 @@ onMounted(() => {
               <select
                 v-model="bojLevel"
                 :disabled="!bojTier"
-                class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+                class="saas-input"
               >
                 <option disabled value="">레벨</option>
                 <option v-for="level in bojLevels" :key="level" :value="level">
@@ -706,7 +693,7 @@ onMounted(() => {
             <select
               v-else-if="isSWEA"
               v-model="newAlgorithm.difficulty"
-              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+              class="saas-input"
             >
               <option disabled value="">난이도 선택</option>
               <option v-for="d in sweaDifficulties" :key="d" :value="d">
@@ -720,7 +707,7 @@ onMounted(() => {
               v-model="newAlgorithm.difficulty"
               type="text"
               placeholder="난이도를 직접 입력하세요"
-              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+              class="saas-input"
             />
           </div>
 
@@ -752,7 +739,7 @@ onMounted(() => {
           <div class="flex gap-3 mt-6">
             <button 
               type="submit"
-              class="flex-1 px-4 py-2 bg-[#3396F4] text-white rounded-lg hover:bg-[#1976D2] transition">
+              class="flex-1 px-4 py-2 btn-primary rounded-lg transition">
               {{ isEditMode ? '수정' : '추가' }}
             </button>
             <button 

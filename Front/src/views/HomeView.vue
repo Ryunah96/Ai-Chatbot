@@ -12,12 +12,14 @@ import Evaluation from '../components/academics/Evaluation.vue'
 import Algorithm from '../components/academics/Algorithm.vue'
 import Schedule from '../components/academics/Schedule.vue'
 import Community from '../components/community/Community.vue'
+import LandingPage from '../components/common/LandingPage.vue'
 
 const router = useRouter()
-const route = useRoute() // Import useRoute
+const route = useRoute()
 const { currentUser, isLoggedIn, logout: authLogout, checkAuth } = useAuth()
 
 type Page =
+  | 'landing'
   | 'chatbot'
   | 'login'
   | 'signup'
@@ -28,7 +30,7 @@ type Page =
   | 'schedule'
   | 'community'
 
-const currentPage = ref<Page>('login')
+const currentPage = ref<Page>('landing')
 
 const userData = computed(() => {
   if (currentUser.value) {
@@ -55,35 +57,28 @@ const userData = computed(() => {
 
 const handleLogout = () => {
   authLogout()
-  currentPage.value = 'login'
+  currentPage.value = 'landing'
 }
 
 const renderPage = computed(() => {
-  if (!isLoggedIn.value && currentPage.value !== 'login' && currentPage.value !== 'signup') {
-    currentPage.value = 'login'
+  if (!isLoggedIn.value) {
+    // If not logged in, only allow landing, login, or signup
+    if (currentPage.value === 'signup') return 'signup'
+    if (currentPage.value === 'login') return 'login'
+    return 'landing'
   }
 
+  // If logged in
   switch (currentPage.value) {
-    case 'login':
-      return 'login'
-    case 'signup':
-      return 'signup'
-    case 'chatbot':
-      return 'chatbot'
-    case 'mypage':
-      return 'mypage'
-    case 'attendance':
-      return 'attendance'
-    case 'evaluation':
-      return 'evaluation'
-    case 'algorithm':
-      return 'algorithm'
-    case 'schedule':
-      return 'schedule'
-    case 'community':
-      return 'community'
-    default:
-      return 'login'
+    case 'landing': return 'landing'
+    case 'chatbot': return 'chatbot'
+    case 'mypage': return 'mypage'
+    case 'attendance': return 'attendance'
+    case 'evaluation': return 'evaluation'
+    case 'algorithm': return 'algorithm'
+    case 'schedule': return 'schedule'
+    case 'community': return 'community'
+    default: return 'chatbot' // Default to chatbot after login
   }
 })
 
@@ -96,61 +91,78 @@ onMounted(() => {
   checkAuth()
   if (isLoggedIn.value) {
     const pageFromQuery = route.query.page as Page
-    if (pageFromQuery && ['chatbot', 'mypage', 'attendance', 'evaluation', 'algorithm', 'schedule', 'community'].includes(pageFromQuery)) {
-      currentPage.value = pageFromQuery
-    } else {
-      currentPage.value = 'chatbot'
-    }
-  }
-})
-
-// Watch for login status changes and update currentPage based on query or default
-watch(isLoggedIn, (newVal) => {
-  if (newVal) {
-    const pageFromQuery = route.query.page as Page
-    if (pageFromQuery && ['chatbot', 'mypage', 'attendance', 'evaluation', 'algorithm', 'schedule', 'community'].includes(pageFromQuery)) {
+    if (pageFromQuery && ['landing', 'chatbot', 'mypage', 'attendance', 'evaluation', 'algorithm', 'schedule', 'community'].includes(pageFromQuery)) {
       currentPage.value = pageFromQuery
     } else {
       currentPage.value = 'chatbot'
     }
   } else {
-    currentPage.value = 'login'
+    currentPage.value = 'landing'
+  }
+})
+
+// Watch for login status changes
+watch(isLoggedIn, (newVal) => {
+  if (newVal) {
+    currentPage.value = 'chatbot'
+  } else {
+    currentPage.value = 'landing'
+  }
+})
+
+// Watch for route query changes to handle logo clicks or direct URL navigation
+watch(() => route.query.page, (newPage) => {
+  if (newPage && ['landing', 'chatbot', 'mypage', 'attendance', 'evaluation', 'algorithm', 'schedule', 'community'].includes(newPage as string)) {
+    currentPage.value = newPage as Page
+  } else if (!isLoggedIn.value) {
+    currentPage.value = 'landing'
   }
 })
 </script>
 
 <template>
   <div class="min-h-screen bg-gradient-to-b from-blue-50 to-white">
-    <Layout
-      v-if="isLoggedIn"
-      :current-page="currentPage"
-      :user-data="userData"
-      :on-navigate="(page: Page) => (currentPage = page)"
-      :on-logout="handleLogout"
-    >
-      <ChatBot v-if="renderPage === 'chatbot'" :user-data="userData" />
-      <Community v-else-if="renderPage === 'community'" :user-data="userData" />
-      <MyPage v-else-if="renderPage === 'mypage'" :user-data="userData" />
-      <Attendance v-else-if="renderPage === 'attendance'" :user-data="userData" />
-      <Evaluation v-else-if="renderPage === 'evaluation'" :user-data="userData" />
-      <Algorithm v-else-if="renderPage === 'algorithm'" :user-data="userData" />
-      <Schedule v-else-if="renderPage === 'schedule'" :user-data="userData" />
-    </Layout>
-
-    <div v-else>
-      <Login
-        v-if="renderPage === 'login'"
-        @navigate-to-signup="() => (currentPage = 'signup')"
+    <!-- Show LandingPage regardless of login status if it's the requested page -->
+    <div v-if="renderPage === 'landing'" class="pt-20">
+      <LandingPage 
+          @navigate-login="currentPage = 'login'"
       />
-      <Signup
-        v-else
-        @navigate-to-login="() => (currentPage = 'login')"
-      />
-      <div class="text-center mt-4">
-        <button @click="goToStudentRegister" class="text-blue-500 underline">
-          Go to Student Registration (Admin)
-        </button>
-      </div>
     </div>
+
+    <!-- Handle other pages based on login status -->
+    <template v-else>
+    <div v-if="!isLoggedIn" class="pt-20">
+        <Login
+            v-if="renderPage === 'login'"
+            @navigate-to-signup="currentPage = 'signup'"
+        />
+        <Signup
+            v-else-if="renderPage === 'signup'"
+            @navigate-to-login="currentPage = 'login'"
+        />
+        <!-- Admin Link -->
+        <div v-if="renderPage === 'login'" class="text-center mt-4 pb-4">
+            <button @click="goToStudentRegister" class="text-blue-500 underline text-sm">
+              Go to Student Registration (Admin)
+            </button>
+        </div>
+    </div>
+
+      <Layout
+        v-else
+        :current-page="currentPage"
+        :user-data="userData"
+        :on-navigate="(page: Page) => (currentPage = page)"
+        :on-logout="handleLogout"
+      >
+        <ChatBot v-if="renderPage === 'chatbot'" :user-data="userData" />
+        <Community v-else-if="renderPage === 'community'" :user-data="userData" />
+        <MyPage v-else-if="renderPage === 'mypage'" :user-data="userData" />
+        <Attendance v-else-if="renderPage === 'attendance'" :user-data="userData" />
+        <Evaluation v-else-if="renderPage === 'evaluation'" :user-data="userData" />
+        <Algorithm v-else-if="renderPage === 'algorithm'" :user-data="userData" />
+        <Schedule v-else-if="renderPage === 'schedule'" :user-data="userData" />
+      </Layout>
+    </template>
   </div>
 </template>

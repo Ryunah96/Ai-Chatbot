@@ -163,53 +163,64 @@ onMounted(() => {
 
 <template>
   <div class="max-w-6xl mx-auto pb-10">
-    <div class="flex items-center justify-between mb-6">
-      <h2 class="text-2xl text-gray-800">평가 결과</h2>
+    <div class="flex items-center justify-between mb-8">
+      <h2 class="saas-title text-2xl">평가 결과</h2>
       <button 
         @click="openCreateModal"
-        class="flex items-center gap-2 px-4 py-2 bg-[#3396F4] text-white rounded-lg hover:bg-[#1976D2] transition">
+        class="flex items-center gap-2 px-4 py-2 btn-primary rounded-lg transition">
         <Plus size="18" />
         평가 추가
       </button>
     </div>
 
     <!-- Summary Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-      <div class="bg-white rounded-xl shadow-md px-4 py-4">
-        <div class="flex items-center justify-between mb-2">
-          <p class="text-gray-500 text-sm">전체 평가</p>
-          <Target size="22" class="text-[#3396F4]" />
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+      <div class="saas-card p-5">
+        <div class="flex items-center justify-between mb-4">
+          <p class="text-[var(--text-muted)] text-sm font-medium">전체 평가</p>
+          <div class="p-2 bg-blue-50 rounded-lg">
+            <Target size="18" class="text-[var(--primary-blue)]" />
+          </div>
         </div>
-        <p class="text-3xl font-semibold">{{ evaluations.length }}</p>
+        <p class="text-3xl font-bold text-[var(--text-title)]">{{ evaluations.length }}</p>
       </div>
 
-      <div class="bg-white rounded-xl shadow-md px-4 py-4">
-        <div class="flex items-center justify-between mb-2">
-          <p class="text-gray-500 text-sm">합격률</p>
-          <TrendingUp size="22" class="text-green-500" />
+      <div class="saas-card p-5">
+        <div class="flex items-center justify-between mb-4">
+          <p class="text-[var(--text-muted)] text-sm font-medium">합격률</p>
+          <div class="p-2 bg-green-50 rounded-lg">
+            <TrendingUp size="18" class="text-green-500" />
+          </div>
         </div>
-        <p class="text-3xl font-semibold">{{ passRate }}%</p>
+        <p class="text-3xl font-bold text-[var(--text-title)]">{{ passRate }}%</p>
       </div>
 
-      <div class="bg-white rounded-xl shadow-md px-4 py-4">
-        <div class="flex items-center justify-between mb-2">
-          <p class="text-gray-500 text-sm">합격</p>
-          <CheckCircle2 size="22" class="text-green-500" />
+      <div class="saas-card p-5">
+        <div class="flex items-center justify-between mb-4">
+          <p class="text-[var(--text-muted)] text-sm font-medium">합격</p>
+          <div class="p-2 bg-green-50 rounded-lg">
+            <CheckCircle2 size="18" class="text-green-500" />
+          </div>
         </div>
-        <p class="text-3xl font-semibold">{{ passedCount }}</p>
+        <p class="text-3xl font-bold text-[var(--text-title)]">{{ passedCount }}</p>
       </div>
 
-      <div class="bg-white rounded-xl shadow-md px-4 py-4">
-        <div class="flex items-center justify-between mb-2">
-          <p class="text-gray-500 text-sm">불합격</p>
-          <XCircle size="22" class="text-red-500" />
+      <div class="saas-card p-5">
+        <div class="flex items-center justify-between mb-4">
+          <p class="text-[var(--text-muted)] text-sm font-medium">불합격</p>
+          <div class="p-2 bg-red-50 rounded-lg">
+            <XCircle size="18" class="text-red-500" />
+          </div>
         </div>
-        <p class="text-3xl font-semibold">{{ failedCount }}</p>
+        <p class="text-3xl font-bold text-[var(--text-title)]">{{ failedCount }}</p>
       </div>
     </div>
 
     <!-- Table -->
-    <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+    <div class="saas-card !p-0 overflow-hidden">
+      <div class="p-4 bg-gray-50 border-b border-[var(--border-light)]">
+        <h3 class="saas-title text-sm">평가 기록 상세</h3>
+      </div>
       <div v-if="loading" class="p-8 text-center text-gray-500">
         Loading...
       </div>
@@ -217,14 +228,14 @@ onMounted(() => {
         평가 기록이 없습니다
       </div>
       <table v-else class="w-full text-sm">
-        <thead class="bg-gray-50 border-b">
+        <thead class="bg-gray-50/50 border-b border-[var(--border-light)]">
           <tr>
-            <th class="px-6 py-3 text-left text-gray-600">날짜</th>
-            <th class="px-6 py-3 text-left text-gray-600">과목</th>
-            <th class="px-6 py-3 text-left text-gray-600">유형</th>
-            <th class="px-6 py-3 text-left text-gray-600">점수</th>
-            <th class="px-6 py-3 text-left text-gray-600">합격 여부</th>
-            <th class="px-6 py-3 text-center text-gray-600">관리</th>
+            <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">날짜</th>
+            <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">과목</th>
+            <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">유형</th>
+            <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">점수</th>
+            <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">합격 여부</th>
+            <th class="px-6 py-4 text-center text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">관리</th>
           </tr>
         </thead>
         <tbody>
@@ -286,14 +297,14 @@ onMounted(() => {
               type="text" 
               required
               placeholder="예: Python 기초"
-              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
+              class="saas-input" />
           </div>
 
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">평가 유형</label>
             <select 
               v-model="newEvaluation.evaluation_type"
-              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]">
+              class="saas-input">
               <option>월말 평가</option>
               <option>과목 평가</option>
             </select>
@@ -305,7 +316,7 @@ onMounted(() => {
               v-model="newEvaluation.date" 
               type="date" 
               required
-              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
+              class="saas-input" />
           </div>
 
           <div>
@@ -316,14 +327,14 @@ onMounted(() => {
               min="0"
               max="100"
               placeholder="0-100"
-              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
+              class="saas-input" />
           </div>
 
           <div>
             <label class="block text-sm font-medium text-gray-700 mb-1">합격 여부</label>
             <select 
               v-model="newEvaluation.passed"
-              class="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]">
+              class="saas-input">
               <option :value="null">-</option>
               <option :value="true">합격</option>
               <option :value="false">불합격</option>
@@ -333,7 +344,7 @@ onMounted(() => {
           <div class="flex gap-3 mt-6">
             <button 
               type="submit"
-              class="flex-1 px-4 py-2 bg-[#3396F4] text-white rounded-lg hover:bg-[#1976D2] transition">
+              class="flex-1 px-4 py-2 btn-primary rounded-lg transition">
               {{ isEditMode ? '수정' : '추가' }}
             </button>
             <button 

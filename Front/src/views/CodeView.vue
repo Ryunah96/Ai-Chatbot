@@ -37,35 +37,36 @@ const copyCode = async () => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gray-100 flex flex-col">
+  <div class="min-h-screen bg-[var(--bg-page)] flex flex-col">
     <!-- Header -->
-    <header class="bg-white sticky top-0 z-40 border-b border-gray-200">
-      <div class="h-16 flex items-center justify-between px-4 sm:px-6 lg:px-8">
+    <!-- Header -->
+    <header class="bg-white border-b border-[var(--border-light)] shadow-sm">
+      <div class="h-16 max-w-7xl mx-auto flex items-center justify-between px-6">
 
         <!-- 🔹 왼쪽 뒤로가기 버튼 -->
         <button
           @click="goBack"
-          class="flex items-center gap-1 px-3 py-1.5
-                bg-gray-200 text-gray-700 rounded-lg
-                hover:bg-gray-300 transition text-sm"
+          class="flex items-center gap-1 px-4 py-2
+                bg-[#F0F4F9] text-[var(--text-body)] rounded-lg
+                hover:bg-gray-200 transition text-sm font-medium"
         >
           <ArrowLeft size="16" />
           뒤로가기
         </button>
 
         <!-- 🔹 가운데 제목 -->
-        <h1 class="text-lg font-semibold flex items-center gap-2 text-gray-800">
-          <Code2 size="20" class="text-[#3396F4]" />
+        <h1 class="saas-title text-xl flex items-center gap-2">
+          <Code2 size="22" class="text-[var(--primary-blue)]" />
           {{ problemTitleForViewing }}
         </h1>
 
         <!-- 🔹 오른쪽 복사하기 버튼 -->
         <button
           @click="copyCode"
-          class="flex items-center justify-center gap-1 px-3 py-1.5
-                bg-[#3396F4] text-white rounded-lg
-                hover:bg-[#2a7bd4] transition text-sm relative"
-          style="width: 120px;"
+          class="flex items-center justify-center gap-1 px-4 py-2
+                btn-primary rounded-lg
+                transition text-sm font-bold relative"
+          style="min-width: 100px;"
         >
           <Clipboard size="16" />
           {{ copied ? '복사됨!' : '복사하기' }}
@@ -77,10 +78,10 @@ const copyCode = async () => {
 
 
     <!-- Code Content -->
-    <main class="flex-1 overflow-auto bg-gray-100 relative z-0">
+    <main class="flex-1 overflow-auto relative z-0">
 
-      <div class="max-w-6xl mx-auto px-4 py-6">
-        <div class="bg-[#1e1e1e] rounded-xl shadow-lg overflow-hidden">
+      <div class="max-w-6xl mx-auto px-6 py-10">
+        <div class="saas-card !p-0 !bg-[#1e1e1e] border-none shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-2">
           <pre
             ref="codeBlockRef"
             class="text-gray-300 font-mono text-sm p-6 leading-relaxed whitespace-pre"

@@ -14,11 +14,15 @@ class StudentSignupSerializer(serializers.ModelSerializer):
         model = Student
         fields = ['name', 'generation', 'region', 'class_no', 'email', 'phone', 
                   'join_date', 'expected_graduation', 'status', 'student_number', 
-                  'password', 'confirm_password']
+                  'nickname', 'password', 'confirm_password']
     
     def validate(self, data):
         if data['password'] != data['confirm_password']:
             raise serializers.ValidationError("Passwords do not match")
+        
+        if Student.objects.filter(nickname=data.get('nickname')).exists():
+            raise serializers.ValidationError({"nickname": "이미 사용 중인 닉네임입니다."})
+            
         return data
     
     def create(self, validated_data):

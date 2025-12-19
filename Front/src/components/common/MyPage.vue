@@ -141,13 +141,13 @@ onMounted(() => {
 <template>
   <div class="max-w-5xl mx-auto pb-16 px-4">
     <!-- 상단 제목 + 수정 버튼 -->
-    <div class="flex items-center justify-between mb-6">
-      <h2 class="text-2xl text-gray-800 font-bold">마이페이지</h2>
+    <div class="flex items-center justify-between mb-8">
+      <h2 class="saas-title text-3xl">마이페이지</h2>
 
       <button
         v-if="!isEditing"
         @click="isEditing = true"
-        class="flex items-center gap-2 px-4 py-2 bg-[#3396F4] text-white rounded-lg hover:bg-[#1976D2] transition"
+        class="flex items-center gap-2 px-4 py-2 btn-primary rounded-lg transition"
       >
         <Edit2 size="18" />
         정보 수정
@@ -156,21 +156,23 @@ onMounted(() => {
 
     <!-- 칭호 카드 -->
     <div
-      class="relative rounded-xl shadow-xl p-8 mb-10
-            bg-gradient-to-r from-sky-400 via-blue-500 to-blue-600">
+      class="relative rounded-2xl shadow-xl p-8 mb-10 overflow-hidden
+            bg-gradient-to-r from-[var(--primary-blue)] to-[var(--primary-blue-hover)]">
 
       <div class="flex items-center gap-3 mb-3 relative z-10">
-        <Award size="32" class="shadow-sm text-black" />
-        <h3 class="text-xl font-bold drop-shadow-md text-black">
+        <Award size="32" class="text-white opacity-80" />
+        <h3 class="text-xl font-bold text-white opacity-90">
           내 칭호
         </h3>
       </div>
 
       <!-- 🔥 자동 칭호 출력 -->
-      <p class="relative z-10 text-4xl font-extrabold leading-tight text-gray-800">
+      <p class="relative z-10 text-4xl font-extrabold leading-tight text-white mb-2">
         {{ title }}
       </p>
-
+      <p class="relative z-10 text-blue-100 font-medium opacity-80">
+        자동 성실 지표 기반 칭호 🎉
+      </p>
       <p class="relative z-10 mt-2 text-lg font-medium text-gray-500">
         자동 성실 지표 기반 칭호 🎉
       </p>
@@ -178,30 +180,30 @@ onMounted(() => {
 
 
     <!-- 🔹 대시보드 요약 정보 -->
-    <div v-if="dashboardData" class="bg-white rounded-xl shadow-lg p-6 mb-8">
-      <h3 class="text-lg text-gray-800 font-semibold mb-4">종합 통계</h3>
+    <div v-if="dashboardData" class="saas-card mb-8">
+      <h3 class="saas-title text-lg mb-6">종합 통계</h3>
       <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="text-center">
-          <p class="text-gray-500 text-sm">총 평가</p>
-          <p class="text-2xl font-semibold text-[#3396F4]">
+        <div class="text-center p-4 rounded-xl bg-[var(--bg-page)]">
+          <p class="text-[var(--text-muted)] text-sm mb-1">총 평가</p>
+          <p class="text-2xl font-bold text-[var(--primary-blue)]">
             {{ dashboardData.summary?.evaluation_summary?.total_evaluations || 0 }}
           </p>
         </div>
-        <div class="text-center">
-          <p class="text-gray-500 text-sm">합격률</p>
-          <p class="text-2xl font-semibold text-green-600">
+        <div class="text-center p-4 rounded-xl bg-[var(--bg-page)]">
+          <p class="text-[var(--text-muted)] text-sm mb-1">합격률</p>
+          <p class="text-2xl font-bold text-green-600">
             {{ dashboardData.summary?.evaluation_summary?.pass_rate || 0 }}%
           </p>
         </div>
-        <div class="text-center">
-          <p class="text-gray-500 text-sm">이번달 출석</p>
-          <p class="text-2xl font-semibold text-green-600">
+        <div class="text-center p-4 rounded-xl bg-[var(--bg-page)]">
+          <p class="text-[var(--text-muted)] text-sm mb-1">이번달 출석</p>
+          <p class="text-2xl font-bold text-green-600">
             {{ dashboardData.summary?.attendance_summary?.출석 || 0 }}
           </p>
         </div>
-        <div class="text-center">
-          <p class="text-gray-500 text-sm">이번달 결석</p>
-          <p class="text-2xl font-semibold text-red-600">
+        <div class="text-center p-4 rounded-xl bg-[var(--bg-page)]">
+          <p class="text-[var(--text-muted)] text-sm mb-1">이번달 결석</p>
+          <p class="text-2xl font-bold text-red-600">
             {{ dashboardData.summary?.attendance_summary?.결석 || 0 }}
           </p>
         </div>
@@ -209,36 +211,40 @@ onMounted(() => {
     </div>
 
     <!-- 개인 정보 카드 -->
-    <div class="bg-white rounded-xl shadow-lg p-8">
-      <h3 class="text-lg text-gray-800 font-semibold mb-6">개인 정보</h3>
+    <div class="saas-card">
+      <h3 class="saas-title text-lg mb-8">개인 정보</h3>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
         <!-- 학번 -->
         <div>
-          <label class="text-sm font-medium text-gray-600">학번</label>
-          <p class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ currentUser?.student_number || props.userData.studentId }}</p>
+          <label class="text-sm font-medium text-[var(--text-muted)]">학번</label>
+          <div class="mt-2 text-[var(--text-body)] bg-[var(--bg-page)] px-4 py-2.5 rounded-lg border border-[var(--border-light)] font-medium">
+            {{ currentUser?.student_number || props.userData.studentId }}
+          </div>
         </div>
 
         <!-- 이름 -->
         <div>
-          <label class="text-sm font-medium text-gray-600">이름</label>
+          <label class="text-sm font-medium text-[var(--text-muted)]">이름</label>
           <input
             v-if="isEditing"
             v-model="formData.name"
             type="text"
-            class="w-full mt-2 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+            class="saas-input mt-2"
           />
-          <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ currentUser?.name || props.userData.name }}</p>
+          <div v-else class="mt-2 text-[var(--text-body)] bg-[var(--bg-page)] px-4 py-2.5 rounded-lg border border-[var(--border-light)] font-medium">
+            {{ currentUser?.name || props.userData.name }}
+          </div>
         </div>
 
         <!-- 지역 -->
         <div>
-          <label class="text-sm font-medium text-gray-600">지역</label>
+          <label class="text-sm font-medium text-[var(--text-muted)]">지역</label>
           <select
             v-if="isEditing"
             v-model="formData.region"
-            class="w-full mt-2 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+            class="saas-input mt-2"
           >
             <option>서울</option>
             <option>대전</option>
@@ -246,58 +252,66 @@ onMounted(() => {
             <option>구미</option>
             <option>부울경</option>
           </select>
-          <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ currentUser?.region || props.userData.region }}</p>
+          <div v-else class="mt-2 text-[var(--text-body)] bg-[var(--bg-page)] px-4 py-2.5 rounded-lg border border-[var(--border-light)] font-medium">
+            {{ currentUser?.region || props.userData.region }}
+          </div>
         </div>
 
         <!-- 반 -->
         <div>
-          <label class="text-sm font-medium text-gray-600">반</label>
+          <label class="text-sm font-medium text-[var(--text-muted)]">반</label>
           <input
             v-if="isEditing"
             v-model="formData.class_no"
             type="text"
-            class="w-full mt-2 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+            class="saas-input mt-2"
           />
-          <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ currentUser?.class_no || props.userData.class }}</p>
+          <div v-else class="mt-2 text-[var(--text-body)] bg-[var(--bg-page)] px-4 py-2.5 rounded-lg border border-[var(--border-light)] font-medium">
+            {{ currentUser?.class_no || props.userData.class }}
+          </div>
         </div>
 
         <!-- 핸드폰 번호 -->
         <div>
-          <label class="text-sm font-medium text-gray-600">핸드폰 번호</label>
+          <label class="text-sm font-medium text-[var(--text-muted)]">핸드폰 번호</label>
           <input
             v-if="isEditing"
             v-model="formData.phone"
             type="tel"
-            class="w-full mt-2 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+            class="saas-input mt-2"
           />
-          <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ currentUser?.phone }}</p>
+          <div v-else class="mt-2 text-[var(--text-body)] bg-[var(--bg-page)] px-4 py-2.5 rounded-lg border border-[var(--border-light)] font-medium">
+            {{ currentUser?.phone }}
+          </div>
         </div>
 
         <!-- 이메일 -->
         <div>
-          <label class="text-sm font-medium text-gray-600">이메일</label>
+          <label class="text-sm font-medium text-[var(--text-muted)]">이메일</label>
           <input
             v-if="isEditing"
             v-model="formData.email"
             type="email"
-            class="w-full mt-2 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+            class="saas-input mt-2"
           />
-          <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">{{ currentUser?.email }}</p>
+          <div v-else class="mt-2 text-[var(--text-body)] bg-[var(--bg-page)] px-4 py-2.5 rounded-lg border border-[var(--border-light)] font-medium">
+            {{ currentUser?.email }}
+          </div>
         </div>
 
         <!-- 닉네임 -->
         <div>
-          <label class="text-sm font-medium text-gray-600">닉네임 (게시판용)</label>
+          <label class="text-sm font-medium text-[var(--text-muted)]">닉네임 (게시판용)</label>
           <input
             v-if="isEditing"
             v-model="formData.nickname"
             type="text"
             placeholder="닉네임을 입력하세요"
-            class="w-full mt-2 px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+            class="saas-input mt-2"
           />
-          <p v-else class="mt-2 text-gray-800 bg-gray-50 px-4 py-2 rounded-lg">
+          <div v-else class="mt-2 text-[var(--text-body)] bg-[var(--bg-page)] px-4 py-2.5 rounded-lg border border-[var(--border-light)] font-medium">
             {{ currentUser?.nickname || '(설정 안 됨)' }}
-          </p>
+          </div>
         </div>
       </div>
 
@@ -305,7 +319,7 @@ onMounted(() => {
       <div v-if="isEditing" class="flex gap-3 mt-6">
         <button
           @click="handleSave"
-          class="flex items-center gap-2 px-4 py-2 bg-[#3396F4] text-white rounded-lg hover:bg-[#1976D2] transition"
+          class="flex items-center gap-2 px-4 py-2 btn-primary rounded-lg transition"
         >
           <Save size="18" /> 저장
         </button>

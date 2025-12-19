@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduPlatform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/home.css' %}">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#2563eb', // blue-600
+                        primaryHover: '#1d4ed8', // blue-700
+                    },
+                    fontFamily: {
+                        sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Pretendard:wght@300;400;500;600;700;800&display=swap');
+    </style>
+</head>
+<body class="bg-white text-gray-900 font-sans">
+    
+    <!-- Header -->
+    <header class="relative top-0 left-0 right-0 bg-white border-b border-gray-100 z-50 h-20 flex items-center">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex justify-between items-center">
+            <!-- Logo -->
+            <div class="flex items-center gap-2 cursor-pointer">
+                <!-- Text Logo Only as requested -->
+                <span class="text-2xl font-bold text-gray-900 tracking-tight">SSAFY AI</span>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav class="hidden md:flex flex-1 justify-center items-center gap-8 text-[15px] font-medium text-gray-600">
+                <a href="#" class="hover:text-primary transition-colors">AI챗봇</a>
+                <a href="#" class="hover:text-primary transition-colors">마이페이지</a>
+                <a href="#" class="hover:text-primary transition-colors">출결관리</a>
+                <a href="#" class="hover:text-primary transition-colors">평가관리</a>
+                <a href="#" class="hover:text-primary transition-colors">알고리즘</a>
+                <a href="#" class="hover:text-primary transition-colors">일정관리</a>
+                <a href="#" class="hover:text-primary transition-colors">커뮤니티</a>
+            </nav>
+
+            <!-- Login Button -->
+            <div>
+                <a href="/api/v1/accounts/login/" class="bg-primary hover:bg-primaryHover text-white px-6 py-2.5 rounded-lg text-[15px] font-bold transition-all shadow-sm">
+                    로그인
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="pt-20 pb-20 px-4 sm:px-6 lg:px-8 overflow-hidden">
+        <div class="max-w-7xl mx-auto">
+            <div class="grid lg:grid-cols-2 gap-12 items-center">
+                <!-- Left Content -->
+                <div class="text-center lg:text-left space-y-8">
+                    <div class="inline-flex items-center px-4 py-1.5 bg-blue-50 text-blue-700 rounded-full text-sm font-semibold tracking-wide">
+                        차세대 학습 플랫폼
+                    </div>
+                    <h1 class="text-5xl lg:text-[64px] font-bold leading-tight text-gray-900">
+                        AI와 함께하는<br>
+                        <span class="text-primary">스마트 학습</span>
+                    </h1>
+                    <p class="text-xl text-gray-600 max-w-lg mx-auto lg:mx-0 leading-relaxed">
+                        AI 챗봇부터 출결관리, 평가관리까지 모든 학습 도구를 하나의 플랫폼에서 제공
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start pt-2">
+                        <button class="bg-primary hover:bg-primaryHover text-white px-8 py-4 rounded-xl font-bold text-lg transition-all shadow-lg hover:shadow-xl hover:-translate-y-1">
+                            무료로 시작하기
+                        </button>
+                        <button class="border border-gray-200 hover:border-primary hover:text-primary bg-white text-gray-600 px-8 py-4 rounded-xl font-bold text-lg transition-all">
+                            데모 체험하기
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right Image -->
+                <div class="relative">
+                    <div class="relative rounded-[2rem] overflow-hidden shadow-2xl border-4 border-white/50">
+                         <!-- Placeholder for the abstract 3D/AI image -->
+                         <img src="https://images.unsplash.com/photo-1620712943543-bcc4688e7485?q=80&w=1080&auto=format&fit=crop" 
+                              alt="AI Platform" 
+                              class="w-full h-auto object-cover transform hover:scale-105 transition-transform duration-700">
+                    </div>
+                    <!-- Decorative blur -->
+                    <div class="absolute -z-10 inset-0 bg-blue-500/20 blur-[100px] rounded-full transform translate-x-10 translate-y-10"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="py-24 bg-gray-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold text-gray-900 mb-4">모든 기능을 한곳에서</h2>
+                <p class="text-xl text-gray-600">학습에 필요한 모든 도구를 통합 플랫폼에서 제공합니다</p>
+            </div>
+
+            <!-- Grid -->
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Card 1: AI 챗봇 -->
+                <div class="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg transition-all hover:-translate-y-1 cursor-pointer group">
+                    <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <!-- Bot Icon -->
+                        <svg class="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1 .75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                    </div>
+                    <h3 class="font-bold text-lg mb-2 text-gray-900">AI 챗봇</h3>
+                    <p class="text-sm text-gray-500 leading-relaxed">24시간 언제나 질문에 답변하는 스마트 AI 어시스턴트</p>
+                </div>
+
+                <!-- Card 2: 마이페이지 -->
+                <div class="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg transition-all hover:-translate-y-1 cursor-pointer group">
+                    <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                         <svg class="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                    </div>
+                    <h3 class="font-bold text-lg mb-2 text-gray-900">마이페이지</h3>
+                    <p class="text-sm text-gray-500 leading-relaxed">개인화된 학습 대시보드와 프로필 관리</p>
+                </div>
+
+                <!-- Card 3: 출결관리 -->
+                <div class="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg transition-all hover:-translate-y-1 cursor-pointer group">
+                    <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <svg class="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    </div>
+                    <h3 class="font-bold text-lg mb-2 text-gray-900">출결관리</h3>
+                    <p class="text-sm text-gray-500 leading-relaxed">자동 출석 체크와 실시간 출결 현황 확인</p>
+                </div>
+
+                <!-- Card 4: 평가관리 -->
+                <div class="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg transition-all hover:-translate-y-1 cursor-pointer group">
+                    <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <svg class="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+                    </div>
+                    <h3 class="font-bold text-lg mb-2 text-gray-900">평가관리</h3>
+                    <p class="text-sm text-gray-500 leading-relaxed">성적 조회, 과제 제출 및 피드백 관리</p>
+                </div>
+
+                <!-- Card 5: 알고리즘 -->
+                <div class="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg transition-all hover:-translate-y-1 cursor-pointer group">
+                    <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <svg class="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg>
+                    </div>
+                    <h3 class="font-bold text-lg mb-2 text-gray-900">알고리즘</h3>
+                    <p class="text-sm text-gray-500 leading-relaxed">코딩 문제 풀이와 알고리즘 학습 도구</p>
+                </div>
+
+                <!-- Card 6: 일정관리 -->
+                <div class="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg transition-all hover:-translate-y-1 cursor-pointer group">
+                    <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <svg class="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    </div>
+                    <h3 class="font-bold text-lg mb-2 text-gray-900">일정관리</h3>
+                    <p class="text-sm text-gray-500 leading-relaxed">수업 일정, 과제 마감일을 한눈에 관리</p>
+                </div>
+
+                <!-- Card 7: 커뮤니티 -->
+                <div class="bg-white p-8 rounded-2xl border border-gray-100 shadow-sm hover:shadow-lg transition-all hover:-translate-y-1 cursor-pointer group">
+                    <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                        <svg class="w-6 h-6 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                    </div>
+                    <h3 class="font-bold text-lg mb-2 text-gray-900">커뮤니티</h3>
+                    <p class="text-sm text-gray-500 leading-relaxed">학생들과 소통하고 협업하는 공간</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+</body>
+</html>

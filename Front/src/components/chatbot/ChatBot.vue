@@ -1,167 +1,110 @@
 <script setup lang="ts">
-import { ref, onMounted, nextTick } from 'vue'
+import { ref, onMounted, nextTick, watch } from 'vue'
 import { useAuth } from '../../stores/auth'
+import { useChat } from '../../stores/chat'
 import api from '../../api'
-import { Send, Trash2, Plus, User } from 'lucide-vue-next'
-
-// ref / onMounted / nextTick	Vue 반응형 & DOM 업데이트 처리
-// useAuth()	로그인한 유저 정보 가져옴
-// api	Axios 기반 백엔드 API wrapper
-// 아이콘들	UI 표시용
-
+import { 
+  Send, Calendar, BarChart3, Users, Code, 
+  Menu, Plus, Settings, MessageSquare, 
+  PanelLeftClose, PanelLeftOpen, Trash2, PlusCircle
+} from 'lucide-vue-next'
 
 const props = defineProps<{
-  userData: {
+  userData?: {
     studentId: number | string
     name: string
   }
 }>()
-// 부모에서 전달하는 로그인된 학생 정보 -> 메시지 전송 및 프로필 아이콘에 사용
-
-
 
 const { currentUser } = useAuth()
+const { currentSessionId, sessions, fetchSessions, setSessionId, deleteSession } = useChat()
 
+const user = ref({
+  name: props.userData?.name || currentUser.value?.name || 'Guest',
+  studentId: props.userData?.studentId || currentUser.value?.studentId || ''
+})
+
+watch(() => [props.userData, currentUser.value], ([newProps, newAuth]) => {
+  if (newProps) {
+    user.value = { name: (newProps as any).name, studentId: (newProps as any).studentId }
+  } else if (newAuth) {
+    user.value = { name: (newAuth as any).name, studentId: (newAuth as any).studentId }
+  }
+}, { immediate: true, deep: true })
+
+const isSidebarOpen = ref(true)
 const messages = ref<any[]>([])
 const inputMessage = ref('')
 const isLoading = ref(false)
-const chatContainer = ref<HTMLElement | null>(null)
-const sessions = ref<any[]>([])
-const currentSessionId = ref<string>('')
+const scrollContainer = ref<HTMLElement | null>(null)
 const loadingMessage = ref('답변을 생성하고 있습니다...')
-
-// messages	채팅방 대화 내용
-// inputMessage	입력창 텍스트
-// isLoading	응답 대기 여부
-// chatContainer	채팅 스크롤 DOM
-// sessions	세션(기록) 리스트
-// currentSessionId	현재 대화 세션 ID
-// loadingMessage	로딩 문구 텍스트
-
-let loadingInterval: any = null
-
-// 로딩 메시지 변경을 주기적으로 실행하기 위한 타이머 ID를 저장하는 변수
-// 왜 null로 초기화? -> 아직 interval이 없다는 표시 -> 조건문에서 체크하기도 쉽고, 메모리 누수 방지 (쓰고 난 뒤 꼭 null로)
-// 타임이 any인 이유? -> setInterval 함수의 리턴 타입이 브라우저와 Node 환경에서 서로 다르기 때문
-
 
 const loadingMessages = [
   "답변을 생성하고 있습니다...",
   "정확한 정보를 찾고 있습니다...",
   "잠시만 기다려주세요...",
   "열심히 생각하고 있어요...",
-  "거의 다 됐습니다...",
-  "진짜 곧... 저 믿죠?...",
+  "거의 다 됐입니다...",
   "됐어요!!!"
 ]
-// 그리고 setInterval로 2초마다 문구 변경 -> 사용자 체감 속도 향상
-
-const generateSessionId = () => {
-  return 'session_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9)
-}
-// 고유한 세션 값 생성 -> (Date + 랜덤 문자열)
-
 
 const scrollToBottom = async () => {
   await nextTick()
-  if (chatContainer.value) {
-    chatContainer.value.scrollTop = chatContainer.value.scrollHeight
+  if (scrollContainer.value) {
+    scrollContainer.value.scrollTo({
+      top: scrollContainer.value.scrollHeight,
+      behavior: 'smooth'
+    })
   }
 }
-// 메시지 추가될 때마다 대화 끝으로 이동
 
-
-const loadSessions = async () => {
-  try {
-    const response = await api.get('/chat/history/')
-    sessions.value = response.data
-  } catch (error) {
-    console.error('Failed to load sessions:', error)
+const loadMessages = async (sessionId: string) => {
+  if (!sessionId) {
+    messages.value = []
+    return
   }
-}
-// 왼쪽 사이드바에 표시될 기록 목록 fetch (서버(백엔드)에 요청을 보내서 데이터를 가져옴)
-
-
-const deleteSession = async (sessionId: string) => {
-  if (!confirm('이 대화를 삭제하시겠습니까?')) return
   
   try {
-    await api.delete(`/chat/session/delete/${sessionId}/`)
-    sessions.value = sessions.value.filter(s => s.session_id !== sessionId)
-    if (currentSessionId.value === sessionId) {
-      startNewChat()
-    }
-  } catch (error) {
-    console.error('Failed to delete session:', error)
-  }
-}
-// UI에서도 즉시 필터링해 제거
-
-
-const selectSession = async (session: any) => {
-  try {
-    const response = await api.get(`/chat/session/${session.session_id}/`)
+    const response = await api.get(`/chat/session/${sessionId}/`)
     const history = response.data
-    
-    currentSessionId.value = session.session_id
-    messages.value = []
-    
+    const formatted = []
     for (const item of history) {
-      messages.value.push({
-        id: Date.now() + Math.random(),
-        text: item.query,
-        isUser: true
-      })
-      messages.value.push({
-        id: Date.now() + Math.random(),
-        text: item.response,
-        isUser: false
-      })
+      formatted.push({ id: Math.random(), text: item.query, isUser: true })
+      formatted.push({ id: Math.random(), text: item.response, isUser: false })
     }
-    
+    messages.value = formatted
     scrollToBottom()
   } catch (error) {
-    console.error('Failed to load session:', error)
+    console.error('Failed to load messages:', error)
   }
 }
-// DB 저장 구조가
-// query -> response -> 반복이므로
-// 메시지를 두 개씩 push
 
+watch(currentSessionId, (newId) => {
+  loadMessages(newId)
+}, { immediate: true })
 
-// 메시지 전송 & 챗봇 응답처리
-const startNewChat = () => {
-  currentSessionId.value = generateSessionId()
-  messages.value = []
-}
+onMounted(() => {
+  fetchSessions()
+})
 
 const handleSend = async () => {
   const text = inputMessage.value.trim()
   if (!text || isLoading.value) return
-
-  console.log('Sending message:', text)
   
-  // Clear input first
   inputMessage.value = ''
-
-  // Add user message
+  
   const userMsg = {
     id: 'user_' + Date.now(),
     text: text,
     isUser: true
   }
   messages.value = [...messages.value, userMsg]
-  console.log('User message added:', userMsg)
-  console.log('Current messages:', messages.value)
+  scrollToBottom()
   
-  scrollToBottom()
-  scrollToBottom()
   isLoading.value = true
-  
-  // Start loading message cycle
   let msgIndex = 0
   loadingMessage.value = loadingMessages[0]
-  loadingInterval = setInterval(() => {
+  const interval = setInterval(() => {
     msgIndex = (msgIndex + 1) % loadingMessages.length
     loadingMessage.value = loadingMessages[msgIndex]
   }, 2000)
@@ -169,23 +112,21 @@ const handleSend = async () => {
   try {
     const response = await api.post('/chatbot/', {
       query: text,
-      student_id: props.userData.studentId,
-      session_id: currentSessionId.value
+      student_id: user.value.studentId,
+      session_id: currentSessionId.value || `session_${Date.now()}`
     })
 
-    console.log('Bot response received:', response.data.response)
+    if (!currentSessionId.value && response.data.session_id) {
+        setSessionId(response.data.session_id)
+    }
 
-    // Add bot response
     const botMsg = {
       id: 'bot_' + Date.now(),
       text: response.data.response,
       isUser: false
     }
     messages.value = [...messages.value, botMsg]
-    console.log('Bot message added:', botMsg)
-    
-    await loadSessions()
-    
+    fetchSessions()
   } catch (error) {
     console.error('Chat error:', error)
     messages.value = [...messages.value, {
@@ -195,190 +136,257 @@ const handleSend = async () => {
     }]
   } finally {
     isLoading.value = false
-    if (loadingInterval) {
-      clearInterval(loadingInterval)
-      loadingInterval = null
-    }
+    clearInterval(interval)
     scrollToBottom()
   }
 }
-// 유저 메시지를 화면에 먼저 렌더링
-// 로딩 애니메이션 시작
-// Chatbot API 호출
-// 성공: Bot 메시지 추가
-// 실패: 에러 메시지 표시
-// 세션 목록 재로딩
-// 스크롤 다운
 
+const startNewChat = () => {
+  setSessionId('')
+  messages.value = []
+}
 
-onMounted(() => {
-  currentSessionId.value = generateSessionId()
-  loadSessions()
-  console.log('ChatBot mounted, sessionId:', currentSessionId.value)
-})
+const changeSession = (sessionId: string) => {
+  setSessionId(sessionId)
+}
+
+const handleDeleteSession = async (sessionId: string) => {
+  if (confirm('이 대화를 삭제하시겠습니까?')) {
+    await deleteSession(sessionId)
+  }
+}
+
 </script>
 
 <template>
-  <div class="flex gap-4 h-[700px] max-w-7xl mx-auto">
-    
-    <!-- Sidebar -->
-    <div class="w-64 bg-gradient-to-b from-gray-50 to-white rounded-xl shadow-lg border border-gray-200 flex flex-col">
-      <div class="p-4 border-b border-gray-200">
+  <div class="flex h-[calc(100vh-80px)] mt-[80px] bg-white overflow-hidden font-pretendard">
+    <!-- Sidebar (Toggleable & Animated) -->
+    <aside 
+      :class="[
+        'bg-[#F0F4F9] transition-all duration-300 ease-in-out flex flex-col z-30',
+        isSidebarOpen ? 'w-72' : 'w-20'
+      ]"
+    >
+      <div class="p-4 flex items-center justify-between">
         <button 
-          @click="startNewChat"
-          class="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-[#3396F4] text-white rounded-lg hover:bg-[#1976D2] transition-all shadow-md">
-          <Plus size="18" />
-          <span class="font-medium">새 대화</span>
+          @click="isSidebarOpen = !isSidebarOpen"
+          class="p-2 hover:bg-gray-200 rounded-full transition-colors"
+          title="사이드바 토글"
+        >
+          <Menu v-if="!isSidebarOpen" size="24" class="text-gray-600" />
+          <PanelLeftClose v-else size="24" class="text-gray-600" />
         </button>
       </div>
-      
-      <div class="flex-1 overflow-y-auto p-3">
-        <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2 px-2">대화 기록</h3>
-        <div v-if="sessions.length === 0" class="p-6 text-center text-gray-400 text-sm">
-          대화 기록이 없습니다
-        </div>
-        <div v-else class="flex flex-col">
-          <div 
-            v-for="session in sessions" 
-            :key="session.session_id"
-            @click="selectSession(session)"
-            class="p-4 bg-white rounded-xl cursor-pointer group relative border border-gray-200 hover:border-[#3396F4] hover:shadow-md transition-all mb-6 last:mb-0"
-          >
-            <p class="text-sm font-medium text-gray-800 truncate pr-6">{{ session.first_query }}</p>
-            <p class="text-xs text-gray-500 mt-1">{{ session.message_count }}개 메시지</p>
-            <button 
-              @click.stop="deleteSession(session.session_id)"
-              class="absolute right-2 top-2 p-1.5 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded opacity-0 group-hover:opacity-100 transition-all">
-              <Trash2 size="14" />
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
 
-    <!-- Chat Area -->
-    <div class="flex-1 bg-white rounded-xl shadow-lg border border-gray-200 flex flex-col overflow-hidden">
-      <!-- Header -->
-      <div class="px-6 py-4 bg-[#3396F4] text-white">
-        <h2 class="text-lg font-bold">💬 SSAFY AI 챗봇</h2>
-        <p class="text-xs text-blue-100 mt-0.5">SSAFY 생활에 관한 궁금한 점을 물어보세요</p>
-      </div>
-
-      <!-- Messages -->
-      <div 
-        ref="chatContainer"
-        class="flex-1 overflow-y-auto p-6 bg-gradient-to-b from-gray-50 to-white"
-      >
-        <!-- Welcome message -->
-        <div v-if="messages.length === 0" class="text-center mt-20">
-          <div class="w-10 h-10 mx-auto mb-4 flex items-center justify-center">
-            <img src="/logo.png" alt="AI Avatar" class="max-w-full max-h-full object-contain" />
-          </div>
-          <p class="text-gray-600 font-medium">안녕하세요!</p>
-          <p class="text-gray-400 text-sm mt-2">궁금한 점을 자유롭게 물어보세요</p>
-        </div>
-        
-        <!-- Messages -->
-        <div 
-          v-for="msg in messages" 
-          :key="msg.id" 
-          class="flex mb-8 last:mb-0"
-          :class="msg.isUser ? 'justify-end' : 'justify-start'"
+      <!-- New Chat Button (Sidebar) -->
+      <div class="px-3 mb-6">
+        <button 
+          @click="startNewChat"
+          :class="[
+            'flex items-center gap-3 bg-white hover:bg-gray-50 text-gray-700 py-3 rounded-2xl shadow-sm transition-all border border-gray-100 w-full',
+            isSidebarOpen ? 'px-4' : 'px-0 justify-center'
+          ]"
         >
-          <div class="flex items-start gap-2 max-w-[75%]">
-            <!-- Avatar for bot messages -->
-            <div v-if="!msg.isUser" class="rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center bg-white mt-1 border border-gray-100" style="width: 32px; height: 32px; min-width: 32px;">
-              <img src="/logo.png" alt="AI" class="w-full h-full object-contain p-0.5" />
-            </div>
-            
-            <!-- Message bubble -->
-            <div 
-              class="px-4 py-3 rounded-2xl shadow-sm"
-              :class="msg.isUser 
-                ? 'bg-[#3396F4] text-white rounded-br-none' 
-                : 'bg-white text-gray-800 border border-gray-200 rounded-bl-none'"
-            >
-              <p class="text-sm leading-relaxed whitespace-pre-wrap">{{ msg.text }}</p>
-            </div>
-            
-            <!-- Avatar for user messages -->
-            <div v-if="msg.isUser" class="rounded-full bg-[#3396F4] flex items-center justify-center text-white font-bold text-xs flex-shrink-0 mt-1 shadow-sm" style="width: 32px; height: 32px; min-width: 32px;">
-              <span v-if="props.userData.name">{{ props.userData.name[0] }}</span>
-              <User v-else size="18" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Typing Indicator -->
-        <div v-if="isLoading" class="flex justify-start">
-          <div class="flex items-start gap-2">
-            <div class="rounded-full overflow-hidden flex items-center justify-center bg-white mt-1 border border-gray-100" style="width: 32px; height: 32px; min-width: 32px;">
-              <img src="/logo.png" alt="AI" class="w-full h-full object-contain p-0.5" />
-            </div>
-            <div class="bg-white px-4 py-3 rounded-2xl rounded-bl-none border border-gray-200 shadow-sm flex items-center gap-2">
-              <div class="flex gap-1">
-                <span class="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></span>
-                <span class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.2s"></span>
-                <span class="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style="animation-delay: 0.4s"></span>
-              </div>
-              <span class="text-xs text-gray-500">{{ loadingMessage }}</span>
-            </div>
-          </div>
-        </div>
+          <Plus size="20" class="text-[var(--primary-blue)]" />
+          <span v-if="isSidebarOpen" class="font-semibold text-sm">새 대화</span>
+        </button>
       </div>
 
-      <!-- Input Area -->
-      <div class="p-4 bg-gray-50 border-t border-gray-200">
-        <form @submit.prevent="handleSend" class="flex gap-3">
-          <input 
-            v-model="inputMessage"
-            type="text" 
-            placeholder="메시지를 입력하세요..." 
-            class="flex-1 px-4 py-3 text-sm border-2 border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#3396F4] focus:border-[#3396F4] bg-white"
-            :disabled="isLoading"
-          />
+      <!-- Recent Chats -->
+      <div class="flex-1 overflow-y-auto px-3 space-y-1 custom-scrollbar">
+        <div v-if="isSidebarOpen" class="px-4 text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-2 mt-6">대화 기록</div>
+        
+        <div v-if="sessions.length === 0 && isSidebarOpen" class="px-4 py-8 text-center text-xs text-gray-400">
+          최근 대화가 없습니다
+        </div>
+
+        <div v-for="session in sessions" :key="session.session_id" class="group relative">
           <button 
-            type="submit" 
-            :disabled="!inputMessage.trim() || isLoading"
-            class="px-6 py-3 bg-[#3396F4] text-white rounded-xl hover:bg-[#1976D2] disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center gap-2 font-medium shadow-md transition-all"
+            @click="changeSession(session.session_id)"
+            :class="[
+              'w-full flex items-center gap-3 p-3 rounded-xl transition-all text-left',
+              currentSessionId === session.session_id 
+                ? 'bg-blue-50 text-[var(--primary-blue)]' 
+                : 'hover:bg-gray-200 text-gray-600'
+            ]"
           >
-            <Send size="18" />
-            <span>전송</span>
+            <MessageSquare size="18" class="flex-shrink-0" />
+            <span v-if="isSidebarOpen" class="text-sm truncate font-medium flex-1">
+              {{ session.last_query || '대화 내용 없음' }}
+            </span>
           </button>
-        </form>
+          
+          <button 
+            v-if="isSidebarOpen"
+            @click.stop="handleDeleteSession(session.session_id)"
+            class="absolute right-2 top-1/2 -translate-y-1/2 p-2 opacity-0 group-hover:opacity-100 hover:text-red-500 transition-all"
+          >
+            <Trash2 size="14" />
+          </button>
+        </div>
       </div>
-    </div>
+
+      <!-- Footer Settings -->
+      <div class="p-3 border-t border-gray-200">
+        <button 
+          class="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-gray-200 text-gray-600 transition-all"
+          :class="{ 'justify-center': !isSidebarOpen }"
+        >
+          <Settings size="20" />
+          <span v-if="isSidebarOpen" class="text-sm font-medium">설정</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Chat Area (Centered Content) -->
+    <main class="flex-1 flex flex-col bg-white overflow-hidden relative">
+      <!-- Central Container (Strict 720px limit) -->
+      <div class="w-full max-w-[720px] mx-auto h-full flex flex-col relative">
+        
+        <!-- Scrollable Messages Area -->
+        <div 
+          ref="scrollContainer"
+          class="flex-1 overflow-y-auto px-4 pt-8 pb-32 custom-scrollbar scroll-smooth"
+        >
+          <!-- State 1: New Chat (Messages = 0) -->
+          <!-- Goal: Text at ~60% height, Input directly below (conceptually) -->
+          <div v-if="messages.length === 0" class="flex-1 flex flex-col h-full animate-in fade-in slide-in-from-bottom duration-1000">
+            <!-- Spacer to push content down to ~55-60% -->
+            <!-- Using flex-grow with a high value on top spacer pushes content down -->
+            <div class="flex-grow-[3] basis-auto"></div>
+            
+            <div class="flex flex-col items-center w-full mb-10">
+                <!-- Text Area (No Robot Image) -->
+                <div class="text-center space-y-2">
+                  <h1 class="text-3xl font-bold text-gray-800">
+                    안녕하세요, {{ user.name }}님
+                  </h1>
+                  <p class="text-2xl font-medium text-gray-500">
+                    무엇을 도와드릴까요?
+                  </p>
+                </div>
+            </div>
+
+            <!-- Bottom Spacer to balance against the fixed input area -->
+            <!-- Input is absolute bottom-6 (approx 80px height including padding). -->
+            <!-- We leave some space so text doesn't overlap input -->
+            <div class="flex-grow-[1] basis-auto h-24"></div>
+          </div>
+
+          <!-- State 2: Active Chat (Messages >= 1) -->
+          <div v-else class="space-y-6 flex flex-col pb-4">
+            <div 
+              v-for="msg in messages" 
+              :key="msg.id" 
+              class="flex w-full animate-in fade-in duration-300"
+              :class="msg.isUser ? 'justify-end' : 'justify-start'"
+            >
+              <!-- Message Wrapper (No Avatar for Bot) -->
+              <div class="flex gap-3 max-w-[80%]" :class="msg.isUser ? 'flex-row-reverse' : 'flex-row'">
+                
+                <!-- Avatar (User Only) -->
+                <div v-if="msg.isUser" class="flex-shrink-0 mt-1">
+                  <div class="w-8 h-8 rounded-lg bg-[var(--primary-blue)] flex items-center justify-center text-white text-xs font-bold shadow-sm">
+                    {{ user.name[0] }}
+                  </div>
+                </div>
+
+                <!-- Bubble -->
+                <div 
+                  class="px-5 py-3 rounded-2xl text-[16px] leading-relaxed shadow-sm break-all"
+                  :class="msg.isUser 
+                    ? 'bg-[var(--primary-blue)] text-white rounded-tr-none' 
+                    : 'bg-white text-gray-800 border border-gray-100 rounded-tl-none shadow-sm'"
+                >
+                  <p class="whitespace-pre-wrap">{{ msg.text }}</p>
+                  <!-- Support for images from user or bot (Strict Size: 240px as requested) -->
+                  <div v-if="msg.text.includes('msg_image')" class="mt-2">
+                    <img src="https://via.placeholder.com/150" alt="content" class="rounded-lg border border-gray-200" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Loading Indicator (No Avatar) -->
+            <div v-if="isLoading" class="flex justify-start animate-in fade-in w-full">
+               <div class="bg-white px-4 py-2 rounded-2xl rounded-tl-none border border-gray-100 shadow-sm">
+                  <div class="flex gap-1.5 items-center h-6">
+                    <div class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce"></div>
+                    <div class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce delay-100"></div>
+                    <div class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce delay-200"></div>
+                  </div>
+               </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer Action Area (Strict Fixed Bottom of Central Area) -->
+        <div class="absolute bottom-6 left-0 right-0 px-4 z-20">
+             
+             <!-- Note: New Chat Floating Button Removed as per 'Text + Input' structure request -->
+
+             <!-- Input Box -->
+             <div class="bg-[#F0F4F9] rounded-[32px] p-2 pr-3 shadow-inner border border-transparent focus-within:bg-white focus-within:shadow-lg focus-within:border-blue-100 transition-all duration-300">
+               <form @submit.prevent="handleSend" class="flex items-end gap-2">
+                 <textarea 
+                   v-model="inputMessage"
+                   rows="1"
+                   @input="e => { (e.target as any).style.height = 'auto'; (e.target as any).style.height = (e.target as any).scrollHeight + 'px' }"
+                   @keydown.enter.prevent="handleSend"
+                   placeholder="Gemini 3에게 물어보기" 
+                   class="flex-1 bg-transparent border-none py-3 px-5 focus:ring-0 text-[15px] text-gray-700 placeholder-gray-400 resize-none max-h-32 overflow-y-auto custom-scrollbar leading-relaxed"
+                   :disabled="isLoading"
+                 ></textarea>
+                 <button 
+                   type="submit" 
+                   :disabled="!inputMessage.trim() || isLoading"
+                   class="w-10 h-10 mb-1 bg-transparent hover:bg-gray-200 text-gray-500 rounded-full transition-all flex items-center justify-center flex-shrink-0"
+                 >
+                   <Send size="20" :class="{ 'text-[var(--primary-blue)]': inputMessage.trim() }" />
+                 </button>
+               </form>
+             </div>
+             
+             <p class="text-[10px] text-gray-400 text-center font-medium mt-2">
+               SSAFY AI는 실수를 할 수 있습니다. 중요한 정보는 확인이 필요합니다.
+             </p>
+        </div>
+
+      </div>
+    </main>
   </div>
 </template>
 
 <style scoped>
-@keyframes bounce {
-  0%, 80%, 100% { 
-    transform: translateY(0);
-  }
-  40% { 
-    transform: translateY(-5px);
-  }
+.font-pretendard { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+
+.custom-scrollbar::-webkit-scrollbar { width: 6px; }
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: #E5E7EB; border-radius: 10px; }
+.custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #D1D5DB; }
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slide-in-from-bottom { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+.animate-in { animation: fade-in 0.4s ease-out; }
+.slide-in-from-bottom { animation: slide-in-from-bottom 0.6s cubic-bezier(0.16, 1, 0.3, 1); }
+
+.delay-100 { animation-delay: 100ms; }
+.delay-200 { animation-delay: 200ms; }
+
+/* Enforce max image size in chat */
+.chat-image-container img, 
+.whitespace-pre-wrap img { 
+  max-width: 150px !important; 
+  height: auto; 
+  border-radius: 8px; 
 }
 
-.animate-bounce {
-  animation: bounce 1s infinite;
-}
-
-::-webkit-scrollbar {
-  width: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #cbd5e0;
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #a0aec0;
+/* Strictly constrain avatar images to prevent them becoming huge if classes fail */
+.w-8 img, .w-6 img {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  object-fit: cover;
 }
 </style>

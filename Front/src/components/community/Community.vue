@@ -261,18 +261,18 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="h-full flex flex-col bg-gray-50 p-6">
+  <div class="h-full flex flex-col bg-[var(--bg-page)] p-6">
     <!-- 상단 헤더 (제목 + '글쓰기' / '목록으로' 버튼) -->
     <div class="flex justify-between items-center mb-6">
-      <h2 class="text-2xl font-bold text-gray-800 flex items-center gap-2">
-        📢 커뮤니티
+      <h2 class="saas-title text-2xl flex items-center gap-2">
+        커뮤니티
       </h2>
 
       <!-- 목록 화면일 때: '글쓰기' 버튼 -->
       <button 
         v-if="viewMode === 'list'"
         @click="viewMode = 'write'"
-        class="bg-[#3396F4] text-white px-4 py-2 rounded-lg hover:bg-[#1976D2] transition-colors flex items-center gap-2 font-medium shadow-sm"
+        class="btn-primary px-4 py-2 rounded-lg transition-colors flex items-center gap-2 font-medium shadow-sm"
       >
         <PenTool size="18" /> 글쓰기
       </button>
@@ -292,13 +292,13 @@ onMounted(() => {
       
       <!-- ░ Left: 게시판 탭 리스트 (list 모드에서만 보임) ░ -->
       <div v-if="viewMode === 'list'" class="w-64 flex-shrink-0">
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+        <div class="saas-card !p-0 overflow-hidden">
           <button
             v-for="tab in tabs"
             :key="tab.id"
             @click="currentTab = tab.id"
-            class="w-full text-left px-5 py-4 font-medium transition-all flex items-center justify-between group"
-            :class="currentTab === tab.id ? 'bg-blue-50 text-[#3396F4] border-r-4 border-[#3396F4]' : 'text-gray-600 hover:bg-gray-50'"
+            class="w-full text-left px-5 py-4 font-semibold transition-all flex items-center justify-between group border-b border-[var(--border-light)] last:border-0"
+            :class="currentTab === tab.id ? 'bg-blue-50 text-[var(--primary-blue)] border-r-4 border-[var(--primary-blue)]' : 'text-[var(--text-muted)] hover:bg-gray-50'"
           >
             {{ tab.label }}
           </button>
@@ -306,19 +306,19 @@ onMounted(() => {
       </div>
 
       <!-- ░ Right: 게시글 목록 화면 ░ -->
-      <div v-if="viewMode === 'list'" class="flex-1 bg-white rounded-xl shadow-sm border border-gray-200 flex flex-col overflow-hidden">
+      <div v-if="viewMode === 'list'" class="flex-1 saas-card !p-0 flex flex-col overflow-hidden">
         
         <!-- 목록 상단: 총 개수 + (UI전용) 검색창 -->
-        <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50">
-          <span class="text-sm text-gray-500 font-medium">총 {{ articles.length }}개의 글</span>
+        <div class="p-4 border-b border-[var(--border-light)] flex justify-between items-center bg-gray-50/50">
+          <span class="text-sm text-[var(--text-muted)] font-medium">총 {{ articles.length }}개의 글</span>
 
           <!-- 검색 입력 (현재 필터링 기능은 없음, UI용) -->
-          <div class="flex items-center bg-white border border-gray-200 rounded-lg px-3 py-2 w-64 focus-within:border-[#3396F4] focus-within:ring-1 focus-within:ring-[#3396F4] transition-all">
-            <Search class="text-gray-400 mr-2 flex-shrink-0" size="16" />
+          <div class="relative w-64 group">
+            <Search class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-[var(--primary-blue)] transition-colors" size="16" />
             <input 
               type="text" 
               placeholder="검색..." 
-              class="bg-transparent border-none outline-none text-sm w-full placeholder-gray-400"
+              class="saas-input pl-10 py-2 text-sm h-10"
             >
           </div>
         </div>
@@ -341,7 +341,7 @@ onMounted(() => {
               v-for="article in articles" 
               :key="article.id"
               @click="openArticle(article.id)"
-              class="p-5 border-b border-gray-100 hover:bg-blue-50 cursor-pointer transition-colors group"
+              class="p-6 border-b border-[var(--border-light)] hover:bg-gray-50/50 cursor-pointer transition-all group last:border-0"
             >
               <!-- 카테고리 / 작성일 -->
               <div class="flex justify-between items-start mb-2">
@@ -352,7 +352,7 @@ onMounted(() => {
               </div>
 
               <!-- 제목 -->
-              <h3 class="text-lg font-bold text-gray-800 mb-2 group-hover:text-[#3396F4] transition-colors">
+              <h3 class="text-lg font-bold text-[var(--text-title)] mb-2 group-hover:text-[var(--primary-blue)] transition-colors">
                 {{ article.title }}
               </h3>
 
@@ -371,7 +371,7 @@ onMounted(() => {
       </div>
 
       <!-- ░ 게시글 상세 화면 ░ -->
-      <div v-else-if="viewMode === 'detail' && currentArticle" class="flex-1 bg-white rounded-xl shadow-lg border border-gray-200 flex flex-col overflow-hidden max-w-4xl mx-auto w-full">
+      <div v-else-if="viewMode === 'detail' && currentArticle" class="flex-1 saas-card !p-0 flex flex-col overflow-hidden max-w-4xl mx-auto w-full">
         <div class="flex-1 overflow-y-auto p-8">
           <!-- 상세 상단: 카테고리 / 날짜 / 제목 / 작성자 -->
           <div class="mb-6 border-b border-gray-100 pb-6">
@@ -449,11 +449,11 @@ onMounted(() => {
                   @keyup.enter="submitComment"
                   type="text" 
                   placeholder="댓글을 입력하세요..." 
-                  class="flex-1 px-4 py-3 rounded-lg border border-gray-200 focus:outline-none focus:border-[#3396F4] text-sm"
+                  class="saas-input flex-1"
                 >
                 <button 
                   @click="submitComment"
-                  class="px-5 py-3 bg-[#3396F4] text-white rounded-lg hover:bg-[#1976D2] font-medium text-sm shadow-sm"
+                  class="px-5 py-3 btn-primary rounded-lg font-medium text-sm shadow-sm"
                 >
                   등록
                 </button>
@@ -462,7 +462,7 @@ onMounted(() => {
                 <input 
                   type="checkbox" 
                   v-model="commentUseNickname"
-                  class="w-3.5 h-3.5 text-[#3396F4] border-gray-300 rounded focus:ring-[#3396F4]"
+                  class="w-3.5 h-3.5 text-[var(--primary-blue)] border-gray-300 rounded focus:ring-[var(--primary-blue)]"
                 >
                 <span class="text-xs text-gray-500">닉네임으로 작성</span>
               </label>
@@ -498,13 +498,13 @@ onMounted(() => {
       </div>
 
       <!-- ░ 글쓰기 화면 ░ -->
-      <div v-else-if="viewMode === 'write'" class="flex-1 bg-white rounded-xl shadow-lg border border-gray-200 p-8 max-w-4xl mx-auto w-full flex flex-col">
+      <div v-else-if="viewMode === 'write'" class="flex-1 saas-card p-10 max-w-4xl mx-auto w-full flex flex-col">
         <h2 class="text-xl font-bold text-gray-800 mb-6">✏️ 새 글 작성하기</h2>
         <div class="flex flex-col gap-4 flex-1">
           <div class="flex gap-4">
             <select 
               v-model="writeForm.category"
-              class="w-40 px-4 py-3 rounded-lg border border-gray-200 focus:outline-none focus:border-[#3396F4] bg-white font-medium text-gray-600"
+              class="saas-input w-48"
             >
               <option value="free">🗣️ 자유게시판</option>
               <option value="info">💡 정보게시판</option>
@@ -513,7 +513,7 @@ onMounted(() => {
               v-model="writeForm.title"
               type="text" 
               placeholder="제목을 입력하세요" 
-              class="flex-1 px-4 py-3 rounded-lg border border-gray-200 focus:outline-none focus:border-[#3396F4] font-medium"
+              class="saas-input flex-1"
             >
           </div>
 
@@ -534,7 +534,7 @@ onMounted(() => {
           <textarea 
             v-model="writeForm.content"
             placeholder="내용을 입력하세요..." 
-            class="flex-1 p-4 rounded-lg border border-gray-200 focus:outline-none focus:border-[#3396F4] resize-none"
+            class="saas-input flex-1 resize-none !p-4"
           ></textarea>
 
           <!-- 닉네임 옵션 + 작성 버튼 -->
@@ -543,13 +543,13 @@ onMounted(() => {
               <input 
                 type="checkbox" 
                 v-model="writeForm.use_nickname"
-                class="w-4 h-4 text-[#3396F4] border-gray-300 rounded focus:ring-[#3396F4]"
+                class="w-4 h-4 text-[var(--primary-blue)] border-gray-300 rounded focus:ring-[var(--primary-blue)]"
               >
               <span class="text-sm text-gray-600">닉네임으로 작성</span>
             </label>
             <button 
               @click="submitArticle"
-              class="px-8 py-3 bg-[#3396F4] text-white rounded-lg hover:bg-[#1976D2] font-bold shadow-md transform hover:translate-y-[-1px] transition-all"
+              class="px-8 py-3 btn-primary rounded-lg font-bold shadow-md transform hover:translate-y-[-1px] transition-all"
             >
               작성 완료
             </button>
