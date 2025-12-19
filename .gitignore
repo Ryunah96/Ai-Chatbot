@@ -12,3 +12,6 @@ __pycache__/
 # Front
 node_modules/
 .vite/
+
+# Django media files
+Back/media/
