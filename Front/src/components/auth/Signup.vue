@@ -16,6 +16,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router' // 라우팅: 회원가입 성공 후 홈으로 이동
 import { useAuth } from '../../stores/auth' // Pinia Auth Store: signup API 사용
+import api from '../../api'
 
 // lucide 아이콘 (UI 입력창 좌측의 아이콘들)
 import {
@@ -25,7 +26,7 @@ import {
   Phone,
   Calendar,
   MapPin,
- Users
+  Users
 } from 'lucide-vue-next'
 import logo from '@/assets/logo.png' // 상단 로고 이미지
 
@@ -41,6 +42,7 @@ const formData = ref({
   region: '대전',
   class: '',
   name: '',
+  nickname: '',
   birth: '',
   phone: '',
   email: '',
@@ -72,6 +74,7 @@ const handleSubmit = async () => {
   // 백엔드 API 스펙에 맞추어 필드명을 변환한 signup 데이터
   const signupData = {
     name: formData.value.name,
+    nickname: formData.value.nickname,
     generation: 13,  // 기본 기수(필요 시 동적 변경 가능)
     region: formData.value.region,
     class_no: formData.value.class,
@@ -163,6 +166,44 @@ const updateEmail = () => {
     emailId.value && domain ? `${emailId.value}@${domain}` : '';
 };
 
+// 중복 확인 함수
+const checkEmail = async () => {
+  if (!formData.value.email) {
+    alert('이메일을 입력해주세요.')
+    return
+  }
+  try {
+    const response = await api.post('/auth/check-email/', { email: formData.value.email })
+    if (response.data.available) {
+      alert('사용 가능한 이메일입니다.')
+    } else {
+      alert('이미 사용 중인 이메일입니다.')
+    }
+  } catch (error) {
+    console.error(error)
+    alert('중복 확인 중 오류가 발생했습니다.')
+  }
+}
+
+const checkNickname = async () => {
+  if (!formData.value.nickname) {
+    alert('닉네임을 입력해주세요.')
+    return
+  }
+  try {
+    const response = await api.post('/auth/check-nickname/', { nickname: formData.value.nickname })
+    if (response.data.available) {
+      alert('사용 가능한 닉네임입니다.')
+    } else {
+      alert('이미 사용 중인 닉네임입니다.')
+    }
+  } catch (error) {
+    console.error(error)
+    alert('중복 확인 중 오류가 발생했습니다.')
+  }
+}
+
+
 
 </script>
 
@@ -206,6 +247,21 @@ const updateEmail = () => {
                 <User class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size="18"/>
                 <input v-model="formData.name" required placeholder="김싸피"
                   class="w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
+              </div>
+            </div>
+
+            <!-- Nickname(닉네임) -->
+            <div>
+              <label class="block text-sm text-gray-700 mb-2">Nickname</label>
+              <div class="flex gap-2">
+                <div class="relative flex-1">
+                  <User class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size="18"/>
+                  <input v-model="formData.nickname" required placeholder="닉네임 입력"
+                    class="w-full pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]" />
+                </div>
+                <button type="button" @click="checkNickname" class="px-3 py-2 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200 text-sm whitespace-nowrap">
+                  중복확인
+                </button>
               </div>
             </div>
 
@@ -263,35 +319,40 @@ const updateEmail = () => {
           <!-- 이메일 -->
           <div>
           <label class="block text-sm text-gray-700 mb-2">이메일</label>
-          <div class="relative flex gap-2 items-center">
+          <div class="flex gap-2">
+            <div class="relative flex gap-2 items-center flex-1">
 
-            <!-- 이메일 아이디 입력 -->
-            <input
-              v-model="emailId"
-              @input="updateEmail"
-              placeholder="example"
-              class="w-1/2 pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
-            />
-            <Mail class="absolute left-3 text-gray-400" size="18"/>
+              <!-- 이메일 아이디 입력 -->
+              <input
+                v-model="emailId"
+                @input="updateEmail"
+                placeholder="example"
+                class="w-1/2 pl-10 pr-4 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
+              />
+              <Mail class="absolute left-3 text-gray-400" size="18"/>
 
-            <!-- @ -->
-            <span class="text-gray-500 font-medium">@</span>
+              <!-- @ -->
+              <span class="text-gray-500 font-medium">@</span>
 
-            <!-- 이메일 도메인 선택 -->
-            <select
-              v-model="emailDomain"
-              @change="updateEmail"
-              class="w-1/2 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
-            >
-              <option disabled value="">도메인 선택</option>
-              <option
-                v-for="(domain, index) in emailDomains"
-                :key="index"
-                :value="domain"
+              <!-- 이메일 도메인 선택 -->
+              <select
+                v-model="emailDomain"
+                @change="updateEmail"
+                class="w-1/2 py-2.5 border rounded-lg focus:ring-2 focus:ring-[#3396F4]"
               >
-                {{ domain === 'custom' ? '직접 입력' : domain }}
-              </option>
-            </select>
+                <option disabled value="">도메인 선택</option>
+                <option
+                  v-for="(domain, index) in emailDomains"
+                  :key="index"
+                  :value="domain"
+                >
+                  {{ domain === 'custom' ? '직접 입력' : domain }}
+                </option>
+              </select>
+            </div>
+            <button type="button" @click="checkEmail" class="px-3 py-2 bg-gray-100 text-gray-600 rounded-lg hover:bg-gray-200 text-sm whitespace-nowrap">
+              중복확인
+            </button>
           </div>
 
           <!-- 직접입력: 사용자 도메인 입력 -->

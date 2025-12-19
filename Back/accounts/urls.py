@@ -5,6 +5,8 @@ urlpatterns = [
     # 🔐 Auth
     path('auth/signup/', views.signup_view),
     path('auth/login/', views.login_view),
+    path('auth/check-email/', views.check_email),
+    path('auth/check-nickname/', views.check_nickname),
     
     # 🧍 Student Basics
     path('students/', views.student_list),
