@@ -354,7 +354,7 @@ const streakMessage = computed(() => {
   }
 
   if (day === 1) {
-    return '🔥 1일째 연속 풀이중!\n시작은 반이 아니다. 시작은 시작이다 👍'
+    return '🔥 1일째 연속 풀이 중!\n시작은 반이 아니다. 시작은 시작이다 👍'
   }
 
   if (day >= 15 && day <= 29) {
