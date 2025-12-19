@@ -95,6 +95,38 @@ def login_view(request):
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def check_email(request):
+    """
+    Check if email already exists
+    """
+    email = request.data.get('email')
+    if not email:
+        return Response({'error': 'Email is required'}, status=status.HTTP_400_BAD_REQUEST)
+    
+    if Student.objects.filter(email=email).exists():
+        return Response({'available': False, 'message': '이미 사용 중인 이메일입니다.'}, status=status.HTTP_200_OK)
+    else:
+        return Response({'available': True, 'message': '사용 가능한 이메일입니다.'}, status=status.HTTP_200_OK)
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def check_nickname(request):
+    """
+    Check if nickname already exists
+    """
+    nickname = request.data.get('nickname')
+    if not nickname:
+        return Response({'error': 'Nickname is required'}, status=status.HTTP_400_BAD_REQUEST)
+    
+    if Student.objects.filter(nickname=nickname).exists():
+        return Response({'available': False, 'message': '이미 사용 중인 닉네임입니다.'}, status=status.HTTP_200_OK)
+    else:
+        return Response({'available': True, 'message': '사용 가능한 닉네임입니다.'}, status=status.HTTP_200_OK)
+
+
 # ========================================
 # 학생 기본 CRUD
 # ========================================

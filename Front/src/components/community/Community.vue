@@ -313,12 +313,12 @@ onMounted(() => {
           <span class="text-sm text-gray-500 font-medium">총 {{ articles.length }}개의 글</span>
 
           <!-- 검색 입력 (현재 필터링 기능은 없음, UI용) -->
-          <div class="relative">
-            <Search class="absolute left-3 top-2.5 text-gray-400" size="16" />
+          <div class="flex items-center bg-white border border-gray-200 rounded-lg px-3 py-2 w-64 focus-within:border-[#3396F4] focus-within:ring-1 focus-within:ring-[#3396F4] transition-all">
+            <Search class="text-gray-400 mr-2 flex-shrink-0" size="16" />
             <input 
               type="text" 
               placeholder="검색..." 
-              class="pl-9 pr-4 py-2 text-sm bg-white border border-gray-200 rounded-lg focus:outline-none focus:border-[#3396F4] w-64"
+              class="bg-transparent border-none outline-none text-sm w-full placeholder-gray-400"
             >
           </div>
         </div>
