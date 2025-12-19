@@ -11,11 +11,12 @@ import { Send, Trash2, Plus, User } from 'lucide-vue-next'
 
 
 const props = defineProps<{
-  userData: {
+  userData?: {
     studentId: number | string
     name: string
-  }
+  } | null
 }>()
+
 // 부모에서 전달하는 로그인된 학생 정보 -> 메시지 전송 및 프로필 아이콘에 사용
 
 
@@ -139,72 +140,72 @@ const startNewChat = () => {
 }
 
 const handleSend = async () => {
+  const user = currentUser.value
+  if (!user) return
+
+  if (!currentSessionId.value) {
+    currentSessionId.value = generateSessionId()
+  }
+
   const text = inputMessage.value.trim()
   if (!text || isLoading.value) return
 
-  console.log('Sending message:', text)
-  
-  // Clear input first
   inputMessage.value = ''
 
-  // Add user message
-  const userMsg = {
+  messages.value.push({
     id: 'user_' + Date.now(),
-    text: text,
+    text,
     isUser: true
-  }
-  messages.value = [...messages.value, userMsg]
-  console.log('User message added:', userMsg)
-  console.log('Current messages:', messages.value)
-  
-  scrollToBottom()
+  })
+
   scrollToBottom()
   isLoading.value = true
-  
-  // Start loading message cycle
+
+  // ✅ 여기부터 추가 -----------------
   let msgIndex = 0
   loadingMessage.value = loadingMessages[0]
+
   loadingInterval = setInterval(() => {
     msgIndex = (msgIndex + 1) % loadingMessages.length
     loadingMessage.value = loadingMessages[msgIndex]
   }, 2000)
+  // ✅ 여기까지 ---------------------
 
   try {
     const response = await api.post('/chatbot/', {
       query: text,
-      student_id: props.userData.studentId,
+      student_id: user.studentId ?? user.student_id,
       session_id: currentSessionId.value
     })
 
-    console.log('Bot response received:', response.data.response)
-
-    // Add bot response
-    const botMsg = {
+    messages.value.push({
       id: 'bot_' + Date.now(),
       text: response.data.response,
       isUser: false
-    }
-    messages.value = [...messages.value, botMsg]
-    console.log('Bot message added:', botMsg)
-    
+    })
+
     await loadSessions()
-    
   } catch (error) {
     console.error('Chat error:', error)
-    messages.value = [...messages.value, {
+    messages.value.push({
       id: 'error_' + Date.now(),
-      text: "죄송합니다. 오류가 발생했습니다.",
+      text: '죄송합니다. 오류가 발생했습니다.',
       isUser: false
-    }]
+    })
   } finally {
     isLoading.value = false
+
+    // ✅ interval 정리 (이거 안 하면 메모리 누수)
     if (loadingInterval) {
       clearInterval(loadingInterval)
       loadingInterval = null
     }
+
     scrollToBottom()
   }
 }
+
+
 // 유저 메시지를 화면에 먼저 렌더링
 // 로딩 애니메이션 시작
 // Chatbot API 호출
@@ -325,7 +326,9 @@ watch(
             
             <!-- Avatar for user messages -->
             <div v-if="msg.isUser" class="rounded-full bg-[#3396F4] flex items-center justify-center text-white font-bold text-xs flex-shrink-0 mt-1 shadow-sm" style="width: 32px; height: 32px; min-width: 32px;">
-              <span v-if="props.userData.name">{{ props.userData.name[0] }}</span>
+              <span v-if="props.userData?.name">
+                {{ props.userData.name[0] }}
+              </span>
               <User v-else size="18" />
             </div>
           </div>
