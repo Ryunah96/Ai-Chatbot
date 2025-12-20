@@ -121,9 +121,9 @@ watch(() => route.query.page, (newPage) => {
 </script>
 
 <template>
-  <div class="min-h-screen bg-gradient-to-b from-blue-50 to-white">
+  <div class="h-screen flex flex-col bg-gradient-to-b from-blue-50 to-white overflow-hidden">
     <!-- Show LandingPage regardless of login status if it's the requested page -->
-    <div v-if="renderPage === 'landing'" class="pt-20">
+    <div v-if="renderPage === 'landing'" class="flex-1 overflow-y-auto pt-20">
       <LandingPage 
           @navigate-login="currentPage = 'login'"
       />
@@ -131,7 +131,7 @@ watch(() => route.query.page, (newPage) => {
 
     <!-- Handle other pages based on login status -->
     <template v-else>
-    <div v-if="!isLoggedIn" class="pt-20">
+      <div v-if="!isLoggedIn" class="flex-1 flex flex-col items-center justify-center pt-20 overflow-y-auto">
         <Login
             v-if="renderPage === 'login'"
             @navigate-to-signup="currentPage = 'signup'"
@@ -146,23 +146,24 @@ watch(() => route.query.page, (newPage) => {
               Go to Student Registration (Admin)
             </button>
         </div>
-    </div>
+      </div>
 
-      <Layout
-        v-else
-        :current-page="currentPage"
-        :user-data="userData"
-        :on-navigate="(page: Page) => (currentPage = page)"
-        :on-logout="handleLogout"
-      >
-        <ChatBot v-if="renderPage === 'chatbot'" :user-data="userData" />
-        <Community v-else-if="renderPage === 'community'" :user-data="userData" />
-        <MyPage v-else-if="renderPage === 'mypage'" :user-data="userData" />
-        <Attendance v-else-if="renderPage === 'attendance'" :user-data="userData" />
-        <Evaluation v-else-if="renderPage === 'evaluation'" :user-data="userData" />
-        <Algorithm v-else-if="renderPage === 'algorithm'" :user-data="userData" />
-        <Schedule v-else-if="renderPage === 'schedule'" :user-data="userData" />
-      </Layout>
+      <div class="flex-1 flex flex-col pt-20 overflow-hidden">
+        <Layout
+          :current-page="currentPage"
+          :user-data="userData"
+          :on-navigate="(page: Page) => (currentPage = page)"
+          :on-logout="handleLogout"
+        >
+          <ChatBot v-if="renderPage === 'chatbot'" :user-data="userData" />
+          <Community v-else-if="renderPage === 'community'" :user-data="userData" />
+          <MyPage v-else-if="renderPage === 'mypage'" :user-data="userData" />
+          <Attendance v-else-if="renderPage === 'attendance'" :user-data="userData" />
+          <Evaluation v-else-if="renderPage === 'evaluation'" :user-data="userData" />
+          <Algorithm v-else-if="renderPage === 'algorithm'" :user-data="userData" />
+          <Schedule v-else-if="renderPage === 'schedule'" :user-data="userData" />
+        </Layout>
+      </div>
     </template>
   </div>
 </template>

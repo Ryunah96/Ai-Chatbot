@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, nextTick, onMounted } from 'vue'
+import { ref, watch, nextTick } from 'vue'
 import { Send } from 'lucide-vue-next'
 import api from '../../api'
 import { useChat } from '../../stores/chat'
@@ -11,7 +11,6 @@ const messages = ref<Message[]>([])
 const inputMessage = ref('')
 const isLoading = ref(false)
 const scrollContainer = ref<HTMLElement | null>(null)
-const textareaRef = ref<HTMLTextAreaElement | null>(null)
 
 const scrollToBottom = async () => {
   await nextTick()
@@ -61,7 +60,6 @@ const handleSend = async () => {
     if (!currentSessionId.value) setSessionId(res.data.session_id)
     messages.value.push({ role: 'assistant', content: res.data.response })
     
-    // layout.vue의 사이드바 기록 업데이트를 위해 호출
     await fetchSessions() 
   } finally {
     isLoading.value = false
@@ -78,76 +76,221 @@ const onKeydown = (e: KeyboardEvent) => {
 </script>
 
 <template>
-  <div class="flex flex-col w-full h-full bg-white relative overflow-hidden">
+  <!-- 전체 컨테이너 -->
+  <div class="chatbot-wrapper">
     
-    <div v-if="messages.length > 0" ref="scrollContainer" class="flex-1 overflow-y-auto px-4">
-      <div class="max-w-3xl mx-auto py-8 space-y-6">
-        <div v-for="(m, i) in messages" :key="i" class="flex" :class="m.role === 'user' ? 'justify-end' : 'justify-start'">
-          <div class="max-w-[80%] px-5 py-3 rounded-2xl text-sm leading-relaxed shadow-sm" 
-               :class="m.role === 'user' ? 'bg-blue-600 text-white rounded-tr-none' : 'bg-[#F0F4F9] text-gray-800 rounded-tl-none'">
+    <!-- 메시지 스크롤 영역 -->
+    <div ref="scrollContainer" class="messages-scroll-area">
+      
+      <!-- 초기 화면 -->
+      <div v-if="messages.length === 0" class="initial-screen">
+        <div class="initial-content">
+          <h1 class="text-4xl font-bold text-gray-800 mb-2">무엇을 도와드릴까요?</h1>
+          <p class="text-xl text-gray-400">SSAFY AI 챗봇</p>
+        </div>
+      </div>
+
+      <!-- 메시지 목록 -->
+      <div v-else class="messages-list">
+        <div v-for="(m, i) in messages" :key="i" class="message-item" :class="m.role">
+          <div class="message-bubble" :class="m.role">
             {{ m.content }}
           </div>
         </div>
       </div>
     </div>
 
-    <div v-else class="flex-1 flex flex-col items-center">
-      <div class="flex-[1.5]"></div> 
-      
-      <div class="w-full max-w-3xl mx-auto px-4 pb-[15vh]">
-        <div class="text-center mb-10">
-          <h1 class="text-4xl font-bold text-gray-800 mb-2">무엇을 도와드릴까요?</h1>
-          <p class="text-xl text-gray-400">SSAFY AI 챗봇</p>
-        </div>
-        
-        <div class="bg-[#F0F4F9] rounded-[28px] flex items-end px-5 py-3 shadow-sm border border-transparent focus-within:border-gray-300 transition-all">
+    <!-- 입력창 고정 -->
+    <div class="input-fixed-bottom">
+      <div class="input-container">
+        <div class="input-box">
           <textarea
-            ref="textareaRef"
             v-model="inputMessage"
             rows="1"
-            class="flex-1 bg-transparent py-2 text-lg outline-none custom-textarea"
+            class="input-textarea"
             placeholder="메시지를 입력하세요"
             @keydown="onKeydown"
             @input="e => autoResize(e.target as HTMLTextAreaElement)"
           />
-          <button @click="handleSend" :disabled="!inputMessage.trim() || isLoading" class="ml-2 p-2 text-blue-600">
-            <Send size="24" />
+          <button 
+            @click="handleSend" 
+            :disabled="!inputMessage.trim() || isLoading" 
+            class="send-button"
+          >
+            <Send :size="22" />
           </button>
         </div>
-        <p class="text-[11px] text-center text-gray-400 mt-4">중요한 정보는 한 번 더 확인하세요.</p>
+        <p class="disclaimer">SSAFY AI는 실수를 할 수 있습니다. 중요한 정보를 확인하세요.</p>
       </div>
     </div>
-
-    <div v-if="messages.length > 0" class="w-full pb-6 px-4">
-      <div class="max-w-3xl mx-auto">
-        <div class="bg-[#F0F4F9] rounded-[28px] flex items-end px-4 py-2 border border-transparent focus-within:border-gray-200 shadow-sm">
-          <textarea
-            v-model="inputMessage"
-            rows="1"
-            class="flex-1 bg-transparent py-3 px-2 text-base outline-none custom-textarea"
-            placeholder="메시지를 입력하세요"
-            @keydown="onKeydown"
-            @input="e => autoResize(e.target as HTMLTextAreaElement)"
-          />
-          <button @click="handleSend" :disabled="!inputMessage.trim() || isLoading" class="mb-1.5 p-2 text-blue-600">
-            <Send size="22" />
-          </button>
-        </div>
-      </div>
-    </div>
-
   </div>
 </template>
 
 <style scoped>
-/* 마우스 조절 핸들 완전히 제거 */
-.custom-textarea {
-  resize: none !important;
-  border: none;
-  box-shadow: none;
+/* 전체 컨테이너 */
+.chatbot-wrapper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background-color: white;
+  overflow: hidden;
 }
 
-/* 스크롤바 디자인 */
-.overflow-y-auto::-webkit-scrollbar { width: 5px; }
-.overflow-y-auto::-webkit-scrollbar-thumb { background: #E5E7EB; border-radius: 10px; }
+/* 메시지 스크롤 영역 */
+.messages-scroll-area {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 150px;
+  scroll-behavior: smooth;
+}
+
+.messages-scroll-area::-webkit-scrollbar {
+  width: 5px;
+}
+
+.messages-scroll-area::-webkit-scrollbar-thumb {
+  background: #E5E7EB;
+  border-radius: 10px;
+}
+
+/* 초기 화면 */
+.initial-screen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 300px);
+  padding: 2rem 1rem;
+}
+
+.initial-content {
+  text-align: center;
+  max-width: 850px;
+}
+
+/* 메시지 목록 */
+.messages-list {
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 2rem 1rem 2rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.message-item {
+  display: flex;
+  width: 100%;
+}
+
+.message-item.user {
+  justify-content: flex-end;
+}
+
+.message-item.assistant {
+  justify-content: flex-start;
+}
+
+.message-bubble {
+  max-width: 85%;
+  padding: 12px 24px;
+  border-radius: 24px;
+  font-size: 15px;
+  line-height: 1.6;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  word-wrap: break-word;
+  white-space: pre-wrap;
+}
+
+.message-bubble.user {
+  background-color: #3B82F6;
+  color: white;
+  border: 1px solid #2563EB;
+}
+
+.message-bubble.assistant {
+  background-color: #F3F4F6;
+  color: #1F2937;
+  border: 1px solid #E5E7EB;
+}
+
+/* 입력창 고정 영역 */
+.input-fixed-bottom {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: white;
+  border-top: 1px solid #F3F4F6;
+  box-shadow: 0 -4px 10px rgba(0, 0, 0, 0.03);
+  z-index: 10;
+}
+
+.input-container {
+  max-width: 850px;
+  margin: 0 auto;
+  padding: 1rem 1rem 1.5rem 1rem;
+}
+
+.input-box {
+  background-color: #F0F4F9;
+  border-radius: 28px;
+  display: flex;
+  align-items: flex-end;
+  padding: 0.5rem 1rem;
+  border: 1px solid transparent;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  transition: border-color 0.2s;
+}
+
+.input-box:focus-within {
+  border-color: #E5E7EB;
+}
+
+.input-textarea {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  padding: 0.75rem 0.5rem;
+  font-size: 15px;
+  line-height: 1.5;
+  resize: none !important;
+  max-height: 160px;
+  font-family: inherit;
+}
+
+.send-button {
+  flex-shrink: 0;
+  padding: 0.5rem;
+  margin-bottom: 0.375rem;
+  color: #3B82F6;
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s;
+}
+
+.send-button:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.send-button:not(:disabled):hover {
+  opacity: 0.8;
+}
+
+.disclaimer {
+  font-size: 10px;
+  text-align: center;
+  color: #9CA3AF;
+  margin-top: 0.75rem;
+}
 </style>

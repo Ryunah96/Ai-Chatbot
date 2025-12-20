@@ -86,7 +86,10 @@ const navItems = [
 */
 .header {
     font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
-    position: relative; /* Static positioning as requested */
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
     background-color: #ffffff;
     border-bottom: 1px solid #f3f4f6; /* gray-100 */
     height: 80px; /* h-20 */

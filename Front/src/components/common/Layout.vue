@@ -24,7 +24,6 @@ const { sessions, currentSessionId, fetchSessions, setSessionId, deleteSession }
 
 const isSidebarCollapsed = ref(false)
 
-// 초기 로드 시 세션 목록 가져오기
 onMounted(() => {
   fetchSessions()
 })
@@ -45,89 +44,383 @@ const selectSession = (sessionId: string) => {
 </script>
 
 <template>
-  <div class="flex h-screen overflow-hidden bg-white pt-[80px]">
-    
+  <div class="layout-container">
+    <!-- 사이드바: AI 챗봇 페이지에서만 표시 -->
     <aside 
-      class="bg-[#F9FAFB] border-r border-gray-100 transition-all duration-300 ease-in-out flex flex-col z-20 shrink-0"
-      :class="isSidebarCollapsed ? 'w-20' : 'w-72'"
+      v-if="props.currentPage === 'chatbot'"
+      class="sidebar"
+      :class="{ 'sidebar-collapsed': isSidebarCollapsed }"
     >
-      <div v-if="props.currentPage === 'chatbot' && !isSidebarCollapsed" class="p-4 animate-in fade-in duration-500">
-        <button 
-          @click="startNewChat"
-          class="w-full flex items-center gap-3 px-4 py-3 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-2xl transition-all shadow-sm group font-bold text-sm"
-        >
-          <Plus size="18" class="text-blue-600" />
-          <span>새 대화 시작</span>
-        </button>
-      </div>
+      <!-- 펼쳐진 상태 -->
+      <div v-if="!isSidebarCollapsed" class="sidebar-expanded">
+        <!-- 새 채팅 버튼 -->
+        <div class="new-chat-section">
+          <button 
+            @click="startNewChat"
+            class="new-chat-button"
+          >
+            <Plus :size="18" />
+            <span class="button-text">새 채팅</span>
+          </button>
+        </div>
 
-      <div v-if="props.currentPage === 'chatbot' && !isSidebarCollapsed" class="flex-1 flex flex-col min-h-0">
-        <div class="px-6 py-2">
-            <p class="text-[11px] font-bold text-gray-400 uppercase tracking-widest flex items-center gap-2">
-                <Clock size="12" /> 최근 대화 기록
+        <!-- 최근 대화 기록 헤더 -->
+        <div class="section-header">
+          <Clock :size="12" />
+          <span>최근 대화 기록</span>
+        </div>
+
+        <!-- 세션 목록 -->
+        <nav class="session-list">
+          <div 
+            v-for="session in sessions" 
+            :key="session.session_id"
+            @click="selectSession(session.session_id)"
+            class="session-item"
+            :class="{ 'session-active': currentSessionId === session.session_id }"
+          >
+            <MessageSquare :size="16" class="session-icon" />
+            <p class="session-title">
+              {{ session.last_query || session.first_query || '새 대화' }}
             </p>
-        </div>
-        <nav class="flex-1 overflow-y-auto px-3 py-1 scroll-hide">
-            <div 
-                v-for="session in sessions" 
-                :key="session.session_id"
-                @click="selectSession(session.session_id)"
-                class="flex items-center gap-3 px-4 py-2.5 rounded-xl cursor-pointer hover:bg-gray-200/50 group transition-all mb-1 relative"
-                :class="currentSessionId === session.session_id ? 'bg-blue-50 text-blue-600' : 'text-gray-600'"
+            <button 
+              @click.stop="deleteSession(session.session_id)"
+              class="delete-button"
             >
-                <MessageSquare size="16" class="flex-shrink-0 opacity-50" :class="currentSessionId === session.session_id ? 'text-blue-600 opacity-100' : ''" />
-                
-                <p class="flex-1 text-sm truncate font-medium">
-                  {{ session.last_query || session.first_query || '새 대화' }}
-                </p>
-
-                <button 
-                    @click.stop="deleteSession(session.session_id)"
-                    class="opacity-0 group-hover:opacity-100 p-1 text-gray-400 hover:text-red-500 transition-all"
-                >
-                    <Trash2 size="14" />
-                </button>
-            </div>
+              <Trash2 :size="14" />
+            </button>
+          </div>
         </nav>
+
+        <!-- 하단 프로필 -->
+        <div class="profile-section">
+          <div class="profile-info">
+            <div class="profile-avatar">
+              {{ props.userData.name ? props.userData.name[0] : 'U' }}
+            </div>
+            <div class="profile-name">
+              <p>{{ props.userData.name }}</p>
+            </div>
+          </div>
+          <button 
+            @click="isSidebarCollapsed = true"
+            class="collapse-button"
+          >
+            <ChevronLeft :size="20" />
+          </button>
+        </div>
       </div>
 
-      <div class="p-4 border-t border-gray-100 bg-[#F9FAFB] mt-auto">
-        <div v-if="!isSidebarCollapsed" class="flex items-center gap-3 px-2 mb-4 animate-in fade-in">
-          <div class="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center text-white font-bold shadow-sm">
-            {{ props.userData.name ? props.userData.name[0] : 'U' }}
-          </div>
-          <div class="flex-1 min-w-0">
-            <p class="text-sm font-bold text-gray-900 truncate">{{ props.userData.name }}</p>
-            <p class="text-xs text-gray-500 truncate">SSAFY Student</p>
-          </div>
-        </div>
-
+      <!-- 접힌 상태 -->
+      <div v-else class="sidebar-icon-mode">
         <button 
-          @click="isSidebarCollapsed = !isSidebarCollapsed"
-          class="w-full h-10 flex items-center justify-center text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-all"
+          @click="startNewChat" 
+          class="icon-button new-chat-icon"
+          title="새 대화 시작"
         >
-          <ChevronLeft v-if="!isSidebarCollapsed" size="20" />
-          <ChevronRight v-else size="20" />
+          <Plus :size="20" />
+        </button>
+        <div style="flex: 1;"></div>
+        <button 
+          @click="isSidebarCollapsed = false" 
+          class="icon-button expand-icon"
+        >
+          <ChevronRight :size="20" />
         </button>
       </div>
     </aside>
 
-    <main class="flex-1 overflow-hidden bg-white relative">
-      <div class="w-full h-full flex flex-col">
-         <slot />
+    <!-- 메인 컨텐츠 -->
+    <main 
+      class="main-content"
+      :class="{ 'main-chatbot': props.currentPage === 'chatbot' }"
+    >
+      <div 
+        class="content-wrapper"
+        :class="{ 'content-chatbot': props.currentPage === 'chatbot' }"
+      >
+        <slot />
       </div>
     </main>
   </div>
 </template>
 
 <style scoped>
-.scroll-hide::-webkit-scrollbar { display: none; }
-.scroll-hide { -ms-overflow-style: none; scrollbar-width: none; }
-
-@keyframes fade-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+/* 레이아웃 컨테이너 */
+.layout-container {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  background-color: white;
 }
-.animate-in { animation-fill-mode: both; }
-.fade-in { animation-name: fade-in; animation-duration: 0.5s; }
+
+/* ===== 사이드바 ===== */
+.sidebar {
+  background-color: #F9FAFB;
+  border-right: 1px solid #E5E7EB;
+  transition: width 0.3s ease-in-out;
+  display: flex;
+  flex-direction: column;
+  z-index: 20;
+  flex-shrink: 0;
+  width: 288px; /* w-72 = 18rem = 288px */
+}
+
+.sidebar-collapsed {
+  width: 80px; /* w-20 = 5rem = 80px */
+}
+
+/* 펼쳐진 사이드바 */
+.sidebar-expanded {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* 새 채팅 버튼 영역 */
+.new-chat-section {
+  padding: 1rem;
+  flex-shrink: 0;
+}
+
+.new-chat-button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background-color: #3B82F6;
+  color: white;
+  border: none;
+  border-radius: 0.75rem;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.new-chat-button:hover {
+  background-color: #2563EB;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.button-text {
+  white-space: nowrap;
+}
+
+/* 섹션 헤더 */
+.section-header {
+  padding: 0.5rem 1.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 11px;
+  font-weight: 700;
+  color: #9CA3AF;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+
+/* 세션 목록 */
+.session-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 0.25rem 0.75rem;
+  min-height: 0;
+}
+
+.session-list::-webkit-scrollbar {
+  display: none;
+}
+
+.session-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.625rem 1rem;
+  border-radius: 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-bottom: 0.25rem;
+  color: #4B5563;
+  position: relative;
+}
+
+.session-item:hover {
+  background-color: rgba(229, 231, 235, 0.5);
+}
+
+.session-active {
+  background-color: #EFF6FF;
+  color: #3B82F6;
+}
+
+.session-icon {
+  flex-shrink: 0;
+  opacity: 0.5;
+}
+
+.session-active .session-icon {
+  opacity: 1;
+}
+
+.session-title {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.delete-button {
+  opacity: 0;
+  padding: 0.25rem;
+  color: #9CA3AF;
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.session-item:hover .delete-button {
+  opacity: 1;
+}
+
+.delete-button:hover {
+  color: #EF4444;
+}
+
+/* 프로필 섹션 */
+.profile-section {
+  padding: 1rem;
+  border-top: 1px solid #E5E7EB;
+  background-color: #F9FAFB;
+  margin-top: auto;
+  flex-shrink: 0;
+}
+
+.profile-info {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.profile-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: #3B82F6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.profile-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-name p {
+  font-size: 14px;
+  font-weight: 700;
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.collapse-button {
+  width: 100%;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #9CA3AF;
+  background: none;
+  border: none;
+  border-radius: 0.5rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.collapse-button:hover {
+  color: #4B5563;
+  background-color: #F3F4F6;
+}
+
+/* 접힌 상태 아이콘 모드 */
+.sidebar-icon-mode {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  padding: 1.5rem 0;
+}
+
+.icon-button {
+  padding: 0.75rem;
+  border: none;
+  border-radius: 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.new-chat-icon {
+  background-color: #3B82F6;
+  color: white;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  margin-bottom: 1.5rem;
+}
+
+.new-chat-icon:hover {
+  background-color: #2563EB;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.expand-icon {
+  background: none;
+  color: #9CA3AF;
+}
+
+.expand-icon:hover {
+  color: #3B82F6;
+}
+
+/* ===== 메인 컨텐츠 ===== */
+.main-content {
+  flex: 1;
+  background-color: white;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.main-chatbot {
+  overflow: hidden;
+}
+
+.content-wrapper {
+  flex: 1;
+  padding: 1.5rem 2rem;
+}
+
+.content-chatbot {
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
 </style>

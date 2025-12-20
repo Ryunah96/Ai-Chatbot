@@ -4,10 +4,11 @@ import Login from '../components/auth/Login.vue'
 import Signup from '../components/auth/Signup.vue'
 import CodeView from '../views/CodeView.vue'
 
-
 import HomeView from '../views/HomeView.vue'
 
-import ChatBot from '../components/chatbot/ChatBot.vue'
+// ChatBot을 Layout으로 감싼 페이지로 변경
+import ChatBotPage from '../views/ChatBotPage.vue'
+
 import MyPage from '../components/common/MyPage.vue'
 import Attendance from '../components/academics/Attendance.vue'
 import Evaluation from '../components/academics/Evaluation.vue'
@@ -46,7 +47,7 @@ const router = createRouter({
         {
             path: '/chatbot',
             name: 'chatbot',
-            component: ChatBot
+            component: ChatBotPage  // ChatBot 대신 ChatBotPage 사용
         },
         {
             path: '/mypage',
