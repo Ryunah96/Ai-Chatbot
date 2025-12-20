@@ -6,6 +6,8 @@ class Attendance(models.Model):
     date = models.DateField()
     status = models.CharField(max_length=10)
     reason = models.TextField(blank=True, null=True)
+    check_in = models.TimeField(null=True, blank=True)
+    check_out = models.TimeField(null=True, blank=True)
 
     def __str__(self):
         return f"{self.student.name} - {self.date} ({self.status})"

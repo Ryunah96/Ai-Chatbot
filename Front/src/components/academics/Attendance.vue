@@ -68,8 +68,8 @@ const loadAttendanceData = async () => {
       id: r.attendance_id,
       date: r.date,
       status: r.status,
-      checkIn: r.check_in || '-', 
-      checkOut: r.check_out || '-',
+      checkIn: r.check_in ? r.check_in.substring(0, 5) : '-', 
+      checkOut: r.check_out ? r.check_out.substring(0, 5) : '-',
       reason: r.reason
     }))
 
