@@ -12,18 +12,27 @@ import Navbar from './components/layout/Navbar.vue'
 </template>
 
 <style>
+/* 전역 overflow 강제 해제 */
+html {
+  overflow-y: auto !important;
+}
+
+body {
+  overflow-y: auto !important;
+}
+
 .app-container {
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  overflow: hidden;
+  min-height: 100vh; /* height → min-height로 변경 */
+  overflow: visible; /* hidden → visible */
 }
 
 .main-content {
-  margin-top: 80px; /* Navbar 높이만큼 여백 */
+  margin-top: 80px;
   flex: 1;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  /* overflow 완전 제거 */
 }
 </style>

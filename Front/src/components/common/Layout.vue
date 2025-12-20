@@ -60,7 +60,7 @@ const selectSession = (sessionId: string) => {
             class="new-chat-button"
           >
             <Plus :size="18" />
-            <span class="button-text">새 채팅</span>
+            <span class="button-text">새 채팅 +</span>
           </button>
         </div>
 
@@ -113,17 +113,11 @@ const selectSession = (sessionId: string) => {
 
       <!-- 접힌 상태 -->
       <div v-else class="sidebar-icon-mode">
-        <button 
-          @click="startNewChat" 
-          class="icon-button new-chat-icon"
-          title="새 대화 시작"
-        >
-          <Plus :size="20" />
-        </button>
         <div style="flex: 1;"></div>
         <button 
           @click="isSidebarCollapsed = false" 
           class="icon-button expand-icon"
+          title="사이드바 열기"
         >
           <ChevronRight :size="20" />
         </button>
@@ -364,7 +358,7 @@ const selectSession = (sessionId: string) => {
   flex-direction: column;
   align-items: center;
   height: 100%;
-  padding: 1.5rem 0;
+  padding-bottom: 1rem;
 }
 
 .icon-button {
