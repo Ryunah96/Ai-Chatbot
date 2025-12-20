@@ -137,200 +137,369 @@ onMounted(() => {
 })
 </script>
 
-<!-- Template — 마이페이지 UI -->
+<!-- Template — 마이페이지 UI (ChatBot Style) -->
 <template>
-  <div class="max-w-5xl mx-auto pb-16 px-4">
-    <!-- 상단 제목 + 수정 버튼 -->
-    <div class="flex items-center justify-between mb-8">
-      <h2 class="saas-title text-3xl">마이페이지</h2>
-
-      <button
-        v-if="!isEditing"
-        @click="isEditing = true"
-        class="flex items-center gap-2 px-4 py-2 btn-primary rounded-lg transition"
-      >
-        <Edit2 size="18" />
-        정보 수정
-      </button>
-    </div>
-
-    <!-- 칭호 카드 -->
-    <div
-      class="relative rounded-2xl shadow-xl p-8 mb-10 overflow-hidden
-            bg-gradient-to-r from-[var(--primary-blue)] to-[var(--primary-blue-hover)]">
-
-      <div class="flex items-center gap-3 mb-3 relative z-10">
-        <Award size="32" class="text-white opacity-80" />
-        <h3 class="text-xl font-bold text-white opacity-90">
-          내 칭호
-        </h3>
+  <div class="mypage-wrapper">
+    <div class="content-container">
+      
+      <!-- 상단 헤더 (채팅방 헤더 느낌) -->
+      <div class="header-section">
+        <h2 class="text-2xl font-bold text-gray-800">마이페이지</h2>
+        <p class="text-sm text-gray-400 mt-1">SSAFY Student Profile System</p>
       </div>
 
-      <!-- 🔥 자동 칭호 출력 -->
-      <p class="relative z-10 text-4xl font-extrabold leading-tight text-white mb-2">
-        {{ title }}
-      </p>
-      <p class="relative z-10 text-blue-100 font-medium opacity-80">
-        자동 성실 지표 기반 칭호 🎉
-      </p>
-      <p class="relative z-10 mt-2 text-lg font-medium text-gray-500">
-        자동 성실 지표 기반 칭호 🎉
-      </p>
-    </div>
-
-
-    <!-- 🔹 대시보드 요약 정보 -->
-    <div v-if="dashboardData" class="saas-card mb-8">
-      <h3 class="saas-title text-lg mb-6">종합 통계</h3>
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="text-center p-4 rounded-xl bg-[var(--bg-page)]">
-          <p class="text-[var(--text-muted)] text-sm mb-1">총 평가</p>
-          <p class="text-2xl font-bold text-[var(--primary-blue)]">
-            {{ dashboardData.summary?.evaluation_summary?.total_evaluations || 0 }}
-          </p>
+      <!-- 1. 칭호 섹션 (시스템 메시지 스타일) -->
+      <div class="message-item assistant">
+        <div class="profile-icon">
+            <Award size="24" class="text-white" />
         </div>
-        <div class="text-center p-4 rounded-xl bg-[var(--bg-page)]">
-          <p class="text-[var(--text-muted)] text-sm mb-1">합격률</p>
-          <p class="text-2xl font-bold text-green-600">
-            {{ dashboardData.summary?.evaluation_summary?.pass_rate || 0 }}%
-          </p>
-        </div>
-        <div class="text-center p-4 rounded-xl bg-[var(--bg-page)]">
-          <p class="text-[var(--text-muted)] text-sm mb-1">이번달 출석</p>
-          <p class="text-2xl font-bold text-green-600">
-            {{ dashboardData.summary?.attendance_summary?.출석 || 0 }}
-          </p>
-        </div>
-        <div class="text-center p-4 rounded-xl bg-[var(--bg-page)]">
-          <p class="text-[var(--text-muted)] text-sm mb-1">이번달 결석</p>
-          <p class="text-2xl font-bold text-red-600">
-            {{ dashboardData.summary?.attendance_summary?.결석 || 0 }}
-          </p>
-        </div>
-      </div>
-    </div>
-
-    <!-- 개인 정보 카드 -->
-    <div class="saas-card">
-      <h3 class="saas-title text-lg mb-8">개인 정보</h3>
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-        <!-- 학번 -->
-        <div>
-          <label class="text-sm font-medium text-[var(--text-muted)]">학번</label>
-          <div class="mt-2 text-[var(--text-body)] bg-[var(--bg-page)] px-4 py-2.5 rounded-lg border border-[var(--border-light)] font-medium">
-            {{ currentUser?.student_number || props.userData.studentId }}
-          </div>
-        </div>
-
-        <!-- 이름 -->
-        <div>
-          <label class="text-sm font-medium text-[var(--text-muted)]">이름</label>
-          <input
-            v-if="isEditing"
-            v-model="formData.name"
-            type="text"
-            class="saas-input mt-2"
-          />
-          <div v-else class="mt-2 text-[var(--text-body)] bg-[var(--bg-page)] px-4 py-2.5 rounded-lg border border-[var(--border-light)] font-medium">
-            {{ currentUser?.name || props.userData.name }}
-          </div>
-        </div>
-
-        <!-- 지역 -->
-        <div>
-          <label class="text-sm font-medium text-[var(--text-muted)]">지역</label>
-          <select
-            v-if="isEditing"
-            v-model="formData.region"
-            class="saas-input mt-2"
-          >
-            <option>서울</option>
-            <option>대전</option>
-            <option>광주</option>
-            <option>구미</option>
-            <option>부울경</option>
-          </select>
-          <div v-else class="mt-2 text-[var(--text-body)] bg-[var(--bg-page)] px-4 py-2.5 rounded-lg border border-[var(--border-light)] font-medium">
-            {{ currentUser?.region || props.userData.region }}
-          </div>
-        </div>
-
-        <!-- 반 -->
-        <div>
-          <label class="text-sm font-medium text-[var(--text-muted)]">반</label>
-          <input
-            v-if="isEditing"
-            v-model="formData.class_no"
-            type="text"
-            class="saas-input mt-2"
-          />
-          <div v-else class="mt-2 text-[var(--text-body)] bg-[var(--bg-page)] px-4 py-2.5 rounded-lg border border-[var(--border-light)] font-medium">
-            {{ currentUser?.class_no || props.userData.class }}
-          </div>
-        </div>
-
-        <!-- 핸드폰 번호 -->
-        <div>
-          <label class="text-sm font-medium text-[var(--text-muted)]">핸드폰 번호</label>
-          <input
-            v-if="isEditing"
-            v-model="formData.phone"
-            type="tel"
-            class="saas-input mt-2"
-          />
-          <div v-else class="mt-2 text-[var(--text-body)] bg-[var(--bg-page)] px-4 py-2.5 rounded-lg border border-[var(--border-light)] font-medium">
-            {{ currentUser?.phone }}
-          </div>
-        </div>
-
-        <!-- 이메일 -->
-        <div>
-          <label class="text-sm font-medium text-[var(--text-muted)]">이메일</label>
-          <input
-            v-if="isEditing"
-            v-model="formData.email"
-            type="email"
-            class="saas-input mt-2"
-          />
-          <div v-else class="mt-2 text-[var(--text-body)] bg-[var(--bg-page)] px-4 py-2.5 rounded-lg border border-[var(--border-light)] font-medium">
-            {{ currentUser?.email }}
-          </div>
-        </div>
-
-        <!-- 닉네임 -->
-        <div>
-          <label class="text-sm font-medium text-[var(--text-muted)]">닉네임 (게시판용)</label>
-          <input
-            v-if="isEditing"
-            v-model="formData.nickname"
-            type="text"
-            placeholder="닉네임을 입력하세요"
-            class="saas-input mt-2"
-          />
-          <div v-else class="mt-2 text-[var(--text-body)] bg-[var(--bg-page)] px-4 py-2.5 rounded-lg border border-[var(--border-light)] font-medium">
-            {{ currentUser?.nickname || '(설정 안 됨)' }}
+        <div class="message-bubble assistant highlight-bubble">
+          <div class="flex flex-col gap-1">
+            <span class="text-xs font-bold text-blue-600 mb-1">SYSTEM</span>
+            <h3 class="text-lg font-bold text-gray-800">
+              현재 칭호: <span class="text-blue-600">{{ title }}</span>
+            </h3>
+            <p class="text-sm text-gray-600">
+              자동 성실 지표 기반 칭호입니다. 오늘도 화이팅하세요! 🎉
+            </p>
           </div>
         </div>
       </div>
 
-      <!-- 버튼 영역 -->
-      <div v-if="isEditing" class="flex gap-3 mt-6">
-        <button
-          @click="handleSave"
-          class="flex items-center gap-2 px-4 py-2 btn-primary rounded-lg transition"
-        >
-          <Save size="18" /> 저장
-        </button>
-
-        <button
-          @click="handleCancel"
-          class="flex items-center gap-2 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition"
-        >
-          <X size="18" /> 취소
-        </button>
+      <!-- 2. 종합 통계 (어시스턴트 메시지 스타일) -->
+      <div v-if="dashboardData" class="message-item assistant">
+        <div class="message-bubble assistant w-full">
+            <span class="text-xs font-bold text-gray-400 mb-2 block">DASHBOARD</span>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="stat-item">
+                    <p class="stat-label">총 평가</p>
+                    <p class="stat-value text-blue-600">
+                        {{ dashboardData.summary?.evaluation_summary?.total_evaluations || 0 }}
+                    </p>
+                </div>
+                <div class="stat-item">
+                    <p class="stat-label">합격률</p>
+                    <p class="stat-value text-green-600">
+                        {{ dashboardData.summary?.evaluation_summary?.pass_rate || 0 }}%
+                    </p>
+                </div>
+                <div class="stat-item">
+                    <p class="stat-label">이번달 출석</p>
+                    <p class="stat-value text-green-600">
+                        {{ dashboardData.summary?.attendance_summary?.출석 || 0 }}
+                    </p>
+                </div>
+                <div class="stat-item">
+                    <p class="stat-label">이번달 결석</p>
+                    <p class="stat-value text-red-500">
+                        {{ dashboardData.summary?.attendance_summary?.결석 || 0 }}
+                    </p>
+                </div>
+            </div>
+        </div>
       </div>
+
+      <!-- 3. 개인 정보 (입력 폼 스타일) -->
+      <div class="message-item assistant">
+        <div class="message-bubble assistant w-full">
+            <div class="flex justify-between items-center mb-4">
+                <span class="text-xs font-bold text-gray-400">PROFILE INFO</span>
+                <button
+                    v-if="!isEditing"
+                    @click="isEditing = true"
+                    class="text-xs text-blue-500 hover:text-blue-700 font-medium flex items-center gap-1"
+                >
+                    <Edit2 size="14" /> 수정하기
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-28">
+
+                <!-- 학번 (Read Only) -->
+                <div class="info-group">
+                    <label>학번</label>
+                    <div class="read-only-box">
+                        {{ currentUser?.student_number || props.userData.studentId }}
+                    </div>
+                </div>
+
+                <!-- 이름 -->
+                <div class="info-group">
+                    <label>이름</label>
+                    <input
+                        v-if="isEditing"
+                        v-model="formData.name"
+                        type="text"
+                        class="edit-input"
+                    />
+                    <div v-else class="read-only-box">
+                        {{ currentUser?.name || props.userData.name }}
+                    </div>
+                </div>
+
+                <!-- 지역 -->
+                <div class="info-group">
+                    <label>지역</label>
+                    <select
+                        v-if="isEditing"
+                        v-model="formData.region"
+                        class="edit-input"
+                    >
+                        <option>서울</option>
+                        <option>대전</option>
+                        <option>광주</option>
+                        <option>구미</option>
+                        <option>부울경</option>
+                    </select>
+                    <div v-else class="read-only-box">
+                        {{ currentUser?.region || props.userData.region }}
+                    </div>
+                </div>
+
+                <!-- 반 -->
+                <div class="info-group">
+                    <label>반</label>
+                    <input
+                        v-if="isEditing"
+                        v-model="formData.class_no"
+                        type="text"
+                        class="edit-input"
+                    />
+                    <div v-else class="read-only-box">
+                        {{ currentUser?.class_no || props.userData.class }}
+                    </div>
+                </div>
+
+                <!-- 핸드폰 -->
+                <div class="info-group">
+                    <label>핸드폰 번호</label>
+                    <input
+                        v-if="isEditing"
+                        v-model="formData.phone"
+                        type="tel"
+                        class="edit-input"
+                    />
+                    <div v-else class="read-only-box">
+                        {{ currentUser?.phone }}
+                    </div>
+                </div>
+
+                <!-- 이메일 -->
+                <div class="info-group">
+                    <label>이메일</label>
+                    <input
+                        v-if="isEditing"
+                        v-model="formData.email"
+                        type="email"
+                        class="edit-input"
+                    />
+                    <div v-else class="read-only-box">
+                        {{ currentUser?.email }}
+                    </div>
+                </div>
+
+                <!-- 닉네임 -->
+                <div class="info-group">
+                    <label>닉네임</label>
+                    <input
+                        v-if="isEditing"
+                        v-model="formData.nickname"
+                        type="text"
+                        placeholder="닉네임 입력"
+                        class="edit-input"
+                    />
+                    <div v-else class="read-only-box">
+                        {{ currentUser?.nickname || '(미설정)' }}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 저장/취소 버튼 (수정 모드일 때만 표시) -->
+            <div v-if="isEditing" class="flex justify-end gap-2 mt-6 pt-4 border-t border-gray-100">
+                <button
+                    @click="handleCancel"
+                    class="action-btn cancel"
+                >
+                    <X size="16" /> 취소
+                </button>
+                <button
+                    @click="handleSave"
+                    class="action-btn save"
+                >
+                    <Save size="16" /> 저장
+                </button>
+            </div>
+        </div>
+      </div>
+
     </div>
   </div>
 </template>
+
+<style scoped>
+/* 전체 래퍼: 챗봇 배경색과 동일하게 */
+.mypage-wrapper {
+  width: 100%;
+  min-height: 100%;
+  background-color: white;
+  display: flex;
+  justify-content: center;
+  padding-top: 2rem;
+  padding-bottom: 4rem;
+}
+
+/* 컨텐츠 컨테이너: 챗봇 메시지 영역 너비와 유사하게 */
+.content-container {
+  width: 100%;
+  max-width: 850px;
+  padding: 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* 헤더 섹션 */
+.header-section {
+  text-align: center;
+  margin-bottom: 1rem;
+}
+
+/* 메시지 아이템 공통 */
+.message-item {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+}
+
+.message-item.assistant {
+  justify-content: flex-start;
+}
+
+/* 프로필 아이콘 (시스템 메시지용) */
+.profile-icon {
+    width: 36px;
+    height: 36px;
+    background-color: #3B82F6;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 4px;
+}
+
+/* 말풍선 스타일 */
+.message-bubble {
+  padding: 20px 24px;
+  border-radius: 20px;
+  border-bottom-left-radius: 4px; /* 챗봇 스타일 */
+  font-size: 15px;
+  line-height: 1.6;
+  box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.05);
+  background-color: #F3F4F6;
+  color: #1F2937;
+  border: 1px solid #E5E7EB;
+}
+
+/* 강조 말풍선 (칭호) */
+.highlight-bubble {
+  background-color: #EFF6FF; /* 아주 연한 블루 */
+  border-color: #DBEAFE;
+}
+
+/* 통계 아이템 */
+.stat-item {
+    background-color: white;
+    padding: 12px;
+    border-radius: 12px;
+    text-align: center;
+    border: 1px solid #E5E7EB;
+}
+
+.stat-label {
+    font-size: 12px;
+    color: #6B7280;
+    margin-bottom: 4px;
+}
+
+.stat-value {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+/* 정보 그룹 */
+.info-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.info-group label {
+    font-size: 13px;
+    color: #6B7280;
+    font-weight: 500;
+    margin-left: 4px;
+    
+}
+
+/* 읽기 전용 박스 */
+.read-only-box {
+    padding: 16px 20px;
+    background-color: white;
+    border-radius: 16px;
+    color: #374151;
+    font-weight: 500;
+    border: 1px solid #E5E7EB; /* Add border like dashboard */
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); /* Subtle shadow */
+    margin-bottom: 12px;
+}
+
+/* 수정 입력창 (챗봇 입력창 스타일) */
+.edit-input {
+    width: 100%;
+    padding: 16px 20px;
+    background-color: white;
+    border: 1px solid #E5E7EB;
+    border-radius: 16px;
+    color: #1F2937;
+    font-size: 15px;
+    outline: none;
+    transition: all 0.2s;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.edit-input:focus {
+    border-color: #3B82F6;
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
+}
+
+/* 버튼 스타일 */
+.action-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.2s;
+}
+
+.action-btn.save {
+    background-color: #3B82F6;
+    color: white;
+}
+
+.action-btn.save:hover {
+    background-color: #2563EB;
+}
+
+.action-btn.cancel {
+    background-color: #E5E7EB;
+    color: #4B5563;
+}
+
+.action-btn.cancel:hover {
+    background-color: #D1D5DB;
+}
+</style>

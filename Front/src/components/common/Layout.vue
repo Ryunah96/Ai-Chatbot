@@ -400,7 +400,11 @@ const selectSession = (sessionId: string) => {
   position: relative;
   display: flex;
   flex-direction: column;
+
+  /* ✅ 헤더 높이만큼 아래로 밀기 */
+  padding-top: 64px;
 }
+
 
 .main-chatbot {
   overflow: hidden;

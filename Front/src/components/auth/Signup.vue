@@ -252,7 +252,7 @@ const checkNickname = async () => {
 
             <!-- Nickname(닉네임) -->
             <div>
-              <label class="block text-sm text-gray-700 mb-2">Nickname</label>
+              <label class="block text-sm text-gray-700 mb-2">닉네임</label>
               <div class="flex gap-2">
                 <div class="relative flex-1">
                   <User class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size="18"/>
