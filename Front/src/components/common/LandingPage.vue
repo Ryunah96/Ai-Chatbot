@@ -75,7 +75,7 @@ const features = shallowRef([
   {
     icon: CalendarCheck,
     title: '출결관리',
-    description: '자동 출석 체크와 실시간 출결 현황 확인',
+    description: '출석과 결석을 계산하고 관리해주는 서비스',
     gradient: 'from-blue-500 to-blue-600',
     route: '/attendance'
   },

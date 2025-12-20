@@ -22,6 +22,7 @@ def chatbot_view(request):
     
     query = request.data.get('query', '')
     student_id = request.data.get('student_id')
+    print(f"DEBUG: chatbot_view received query: {query}")
     
     if not query:
         return Response({

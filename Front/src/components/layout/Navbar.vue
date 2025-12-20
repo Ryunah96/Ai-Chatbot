@@ -57,7 +57,7 @@ const navItems = [
         <div class="container header-content">
             <!-- Logo -->
             <router-link to="/?page=landing" class="logo-wrapper">
-                <span class="logo-text">SSAFY AI</span>
+                <span class="logo-text">SSAFY ALPHA</span>
             </router-link>
 
             <!-- Navigation Menu (Restored for Top Nav) -->

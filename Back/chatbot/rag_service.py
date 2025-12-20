@@ -212,7 +212,7 @@ class RAGService:
                 f"{GMS_BASE_URL}/chat/completions",
                 headers=headers,
                 json=payload,
-                timeout=30  # 타임아웃 30초로 연장
+                timeout=45  # 타임아웃 45초로 연장
             )
             
             if response.status_code != 200:
