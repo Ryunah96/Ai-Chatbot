@@ -48,7 +48,9 @@ const editingId = ref(null) // editingId	수정할 데이터 ID
 const newRecord = ref({
   date: new Date().toISOString().split('T')[0],
   status: '출석',
-  reason: ''
+  reason: '',
+  checkIn: '',
+  checkOut: ''
 }) // newRecord	입력 폼 데이터
 
 
@@ -90,7 +92,9 @@ const openEditModal = (record: any) => {
   newRecord.value = {
     date: record.date,
     status: record.status,
-    reason: record.reason || ''
+    reason: record.reason || '',
+    checkIn: record.checkIn !== '-' ? record.checkIn : '',
+    checkOut: record.checkOut !== '-' ? record.checkOut : ''
   }
   showModal.value = true
 }
@@ -102,7 +106,9 @@ const openCreateModal = () => {
   newRecord.value = {
     date: new Date().toISOString().split('T')[0],
     status: '출석',
-    reason: ''
+    reason: '',
+    checkIn: '',
+    checkOut: ''
   }
   showModal.value = true
 }
@@ -114,22 +120,24 @@ const addAttendance = async () => {
   if (!currentUser.value?.student_id) return
   
   try {
+    const payload = {
+      date: newRecord.value.date,
+      status: newRecord.value.status,
+      reason: newRecord.value.reason || null,
+      check_in: newRecord.value.checkIn || null,
+      check_out: newRecord.value.checkOut || null
+    }
+
     if (isEditMode.value && editingId.value) {
       // Update existing record
       await api.put(`/attendance/${editingId.value}/`, {
-        date: newRecord.value.date,
-        status: newRecord.value.status,
-        reason: newRecord.value.reason || null,
+        ...payload,
         student: currentUser.value.student_id
       })
       alert('출결 기록이 수정되었습니다!')
     } else {
       // Create new record
-      await api.post(`/students/${currentUser.value.student_id}/attendance/`, {
-        date: newRecord.value.date,
-        status: newRecord.value.status,
-        reason: newRecord.value.reason || null
-      })
+      await api.post(`/students/${currentUser.value.student_id}/attendance/`, payload)
       alert('출결 기록이 추가되었습니다!')
     }
     
@@ -137,7 +145,9 @@ const addAttendance = async () => {
     newRecord.value = {
       date: new Date().toISOString().split('T')[0],
       status: '출석',
-      reason: ''
+      reason: '',
+      checkIn: '',
+      checkOut: ''
     }
     await loadAttendanceData()
   } catch (error) {
@@ -185,215 +195,321 @@ const statusColor = (s: string) =>
 
 
 <template>
-  <div class="max-w-6xl mx-auto pb-10">
+  <div class="page-wrapper">
+    <div class="content-container">
 
-    <!-- Header with Add Button -->
-    <div class="flex items-center justify-between mb-8">
-      <h2 class="saas-title text-2xl">출결 관리</h2>
-      <button 
-        @click="openCreateModal"
-        class="flex items-center gap-2 px-4 py-2 btn-primary rounded-lg transition">
-        <Plus size="18" />
-        출결 추가
-      </button>
-    </div>
+      <!-- Header Section -->
+      <div class="header-section">
+        <h2 class="text-2xl font-bold text-gray-800">출결 관리</h2>
+        <p class="text-sm text-gray-400 mt-1">Attendance Management System</p>
+      </div>
 
-  <!-- 상단 요약 카드 -->
-  <div class="max-w-6xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-
-    <!-- 출석률 -->
-    <div class="saas-card p-5 flex flex-col justify-center">
-      <div class="flex items-center justify-between mb-4">
-        <p class="text-[var(--text-muted)] text-sm font-medium">출석률</p>
-        <div class="p-2 bg-blue-50 rounded-lg">
-          <TrendingUp size="18" class="text-[var(--primary-blue)]" />
+      <!-- 1. Stats Dashboard (Assistant Bubble) -->
+      <div class="message-item assistant">
+        <div class="profile-icon">
+            <TrendingUp size="20" class="text-white" />
         </div>
-      </div>
-      <p class="text-3xl font-bold text-[var(--text-title)]">
-        {{ attendanceRate }}%
-      </p>
-    </div>
-
-    <!-- 출석 -->
-    <div class="saas-card p-5 flex flex-col justify-center">
-      <div class="flex justify-between items-center mb-4">
-        <p class="text-[var(--text-muted)] text-sm font-medium">출석</p>
-        <div class="p-2 bg-green-50 rounded-lg">
-          <CheckCircle size="18" class="text-green-500" />
-        </div>
-      </div>
-      <p class="text-3xl font-bold text-[var(--text-title)]">{{ summary.attendance }}회</p>
-    </div>
-
-    <!-- 지각 -->
-    <div class="saas-card p-5 flex flex-col justify-center">
-      <div class="flex justify-between items-center mb-4">
-        <p class="text-[var(--text-muted)] text-sm font-medium">지각/조퇴</p>
-        <div class="p-2 bg-yellow-50 rounded-lg">
-          <Clock size="18" class="text-yellow-500" />
-        </div>
-      </div>
-      <p class="text-3xl font-bold text-[var(--text-title)]">{{ summary.late }}회</p>
-    </div>
-
-    <!-- 결석 -->
-    <div class="saas-card p-5 flex flex-col justify-center">
-      <div class="flex justify-between items-center mb-4">
-        <p class="text-[var(--text-muted)] text-sm font-medium">결석</p>
-        <div class="p-2 bg-red-50 rounded-lg">
-          <XCircle size="18" class="text-red-500" />
-        </div>
-      </div>
-      <p class="text-3xl font-bold text-[var(--text-title)]">{{ summary.absent }}회</p>
-    </div>
-
-  </div>
-
-    <!-- Alert -->
-    <div v-if="summary.late > 5" class="bg-yellow-50 border border-yellow-200 rounded-md p-4 text-yellow-700 text-sm flex items-start gap-2 mb-6">
-      <AlertTriangle size="18" class="mt-0.5" />
-      지각/조퇴 {{ summary.late }}회 기록으로 근태 주의 대상입니다.
-    </div>
-
-    <!-- 규정 -->
-    <div class="bg-blue-50 border border-blue-200 rounded-xl px-6 py-6 mb-6 text-center">
-      <div class="flex items-center justify-center gap-2 mb-4 font-bold text-blue-700">
-        <Info size="20" class="opacity-80" />
-        <span class="text-lg">SSAFY 출결 규정</span>
-      </div>
-
-      <ul class="text-base text-blue-700 space-y-2 inline-block text-left">
-        <li>• 지각/조퇴/외출 3회 = 결석 1회</li>
-        <li>• 공가 3일, 사유결석 2일 포함 총 결석 5회 초과 시 수료 불가</li>
-        <li>• 08:30 ~ 09:00 입실 완료 필수</li>
-        <li>• 18:00 ~ 18:30 퇴실 완료 필수</li>
-      </ul>
-    </div>
-
-    <!-- 테이블 -->
-    <div class="saas-card !p-0 overflow-hidden">
-      <div class="p-4 bg-gray-50 border-b border-[var(--border-light)]">
-        <h3 class="saas-title text-sm">출결 기록 상세</h3>
-      </div>
-      <div v-if="loading" class="p-8 text-center text-gray-500">
-        Loading...
-      </div>
-      <div v-else-if="records.length === 0" class="p-8 text-center text-gray-500">
-        출결 기록이 없습니다
-      </div>
-      <table v-else class="w-full text-sm">
-        <thead class="bg-gray-50/50 border-b border-[var(--border-light)]">
-          <tr>
-            <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">날짜</th>
-            <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">상태</th>
-            <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">입실 시간</th>
-            <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">퇴실 시간</th>
-            <th class="px-6 py-4 text-center text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">관리</th>
-          </tr>
-        </thead>
-
-        <tbody>
-          <tr v-for="r in records" :key="r.date" class="hover:bg-gray-50">
-            <td class="px-6 py-3">{{ r.date }}</td>
-
-            <td class="px-6 py-3">
-              <div class="flex items-center gap-2">
-                <component :is="statusIcon(r.status)" size="18"
-                  :class="statusColor(r.status).split(' ')[1]" />
-
-                <span class="px-3 py-1 rounded-full font-medium"
-                  :class="statusColor(r.status)">
-                  {{ r.status }}
-                </span>
-              </div>
-            </td>
-
-            <td class="px-6 py-3">{{ r.checkIn }}</td>
-            <td class="px-6 py-3">{{ r.checkOut }}</td>
+        <div class="message-bubble assistant w-full">
+            <span class="text-xs font-bold text-gray-400 mb-3 block">ATTENDANCE DASHBOARD</span>
             
-            <td class="px-6 py-3 text-center">
-              <div class="flex items-center justify-center gap-2">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <!-- 출석률 -->
+                <div class="stat-item">
+                    <div class="flex items-center justify-center gap-2 mb-2">
+                        <span class="text-xs text-gray-500">출석률</span>
+                        <TrendingUp size="14" class="text-blue-500" />
+                    </div>
+                    <p class="text-xl font-bold text-gray-800">
+                        {{ attendanceRate }}%
+                    </p>
+                </div>
+
+                <!-- 출석 -->
+                <div class="stat-item">
+                    <div class="flex items-center justify-center gap-2 mb-2">
+                        <span class="text-xs text-gray-500">출석</span>
+                        <CheckCircle size="14" class="text-green-500" />
+                    </div>
+                    <p class="text-xl font-bold text-gray-800">
+                        {{ summary.attendance }}회
+                    </p>
+                </div>
+
+                <!-- 지각/조퇴 -->
+                <div class="stat-item">
+                    <div class="flex items-center justify-center gap-2 mb-2">
+                        <span class="text-xs text-gray-500">지각/조퇴</span>
+                        <Clock size="14" class="text-yellow-500" />
+                    </div>
+                    <p class="text-xl font-bold text-gray-800">
+                        {{ summary.late }}회
+                    </p>
+                </div>
+
+                <!-- 결석 -->
+                <div class="stat-item">
+                    <div class="flex items-center justify-center gap-2 mb-2">
+                        <span class="text-xs text-gray-500">결석</span>
+                        <XCircle size="14" class="text-red-500" />
+                    </div>
+                    <p class="text-xl font-bold text-gray-800">
+                        {{ summary.absent }}회
+                    </p>
+                </div>
+            </div>
+        </div>
+      </div>
+
+      <!-- 2. Alerts & Rules (System Bubble) -->
+      <div class="message-item assistant">
+        <div class="message-bubble assistant highlight-bubble w-full">
+            <div class="flex flex-col gap-3">
+                <!-- Warning Alert -->
+                <div v-if="summary.late > 5" class="flex items-start gap-2 text-yellow-700 bg-yellow-50/50 p-3 rounded-lg">
+                    <AlertTriangle size="16" class="mt-0.5 flex-shrink-0" />
+                    <span class="text-sm font-medium">지각/조퇴 {{ summary.late }}회 기록으로 근태 주의 대상입니다.</span>
+                </div>
+
+                <!-- Rules -->
+                <div class="flex flex-col gap-2">
+                    <div class="flex items-center gap-2 text-blue-700">
+                        <Info size="16" />
+                        <span class="text-sm font-bold">SSAFY 출결 규정 안내</span>
+                    </div>
+                    <ul class="text-xs text-blue-600/80 space-y-1 pl-6 list-disc">
+                        <li>지각/조퇴/외출 3회 = 결석 1회</li>
+                        <li>공가 3일, 사유결석 2일 포함 총 결석 5회 초과 시 수료 불가</li>
+                        <li>08:30 ~ 09:00 입실 완료 / 18:00 ~ 18:30 퇴실 완료 필수</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+      </div>
+
+      <!-- 3. Attendance Table (Assistant Bubble) -->
+      <div class="message-item assistant">
+        <div class="message-bubble assistant w-full !p-0 overflow-hidden">
+            <!-- Table Header Action -->
+            <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+                <span class="text-xs font-bold text-gray-400">HISTORY LOG</span>
                 <button 
-                  @click="openEditModal(r)"
-                  class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition"
-                  title="수정">
-                  <Edit size="16" />
+                    @click="openCreateModal"
+                    class="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-600 rounded-full text-xs font-bold hover:bg-blue-100 transition">
+                    <Plus size="14" />
+                    기록 추가
                 </button>
-                <button 
-                  @click="deleteAttendance(r.id)"
-                  class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition"
-                  title="삭제">
-                  <Trash2 size="16" />
-                </button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
+            </div>
+
+            <!-- Table Content -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="text-xs text-gray-500 uppercase bg-gray-50/30 border-b border-gray-100">
+                        <tr>
+                            <th class="px-6 py-3 font-medium">날짜</th>
+                            <th class="px-6 py-3 font-medium">상태</th>
+                            <th class="px-6 py-3 font-medium">입실</th>
+                            <th class="px-6 py-3 font-medium">퇴실</th>
+                            <th class="px-6 py-3 font-medium text-center">관리</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-if="loading">
+                            <td colspan="5" class="px-6 py-8 text-center text-gray-400">데이터를 불러오는 중...</td>
+                        </tr>
+                        <tr v-else-if="records.length === 0">
+                            <td colspan="5" class="px-6 py-8 text-center text-gray-400">출결 기록이 없습니다.</td>
+                        </tr>
+                        <tr v-else v-for="r in records" :key="r.date" class="border-b border-gray-50 hover:bg-gray-50/50 transition last:border-0">
+                            <td class="px-6 py-4 font-medium text-gray-700">{{ r.date }}</td>
+                            <td class="px-6 py-4">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
+                                    :class="statusColor(r.status)">
+                                    <component :is="statusIcon(r.status)" size="12" />
+                                    {{ r.status }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-gray-500">{{ r.checkIn }}</td>
+                            <td class="px-6 py-4 text-gray-500">{{ r.checkOut }}</td>
+                            <td class="px-6 py-4 text-center">
+                                <div class="flex items-center justify-center gap-2">
+                                    <button @click="openEditModal(r)" class="text-gray-400 hover:text-blue-500 transition">
+                                        <Edit size="14" />
+                                    </button>
+                                    <button @click="deleteAttendance(r.id)" class="text-gray-400 hover:text-red-500 transition">
+                                        <Trash2 size="14" />
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+      </div>
+
     </div>
 
-    <!-- Add/Edit Modal -->
-    <div v-if="showModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-xl font-semibold text-gray-800">{{ isEditMode ? '출결 수정' : '출결 추가' }}</h3>
-          <button @click="showModal = false" class="text-gray-500 hover:text-gray-700">
-            <X size="24" />
-          </button>
+    <!-- Modal (Styled) -->
+    <div v-if="showModal" class="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-fade-in-up">
+        <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+            <h3 class="font-bold text-gray-800">{{ isEditMode ? '기록 수정' : '새 기록 추가' }}</h3>
+            <button @click="showModal = false" class="text-gray-400 hover:text-gray-600">
+                <X size="20" />
+            </button>
         </div>
+        
+        <form @submit.prevent="addAttendance" class="p-6 space-y-5">
+            <div class="space-y-1.5">
+                <label class="text-xs font-bold text-gray-500 ml-1">날짜</label>
+                <input 
+                    v-model="newRecord.date" 
+                    type="date" 
+                    required
+                    class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm" />
+            </div>
 
-        <form @submit.prevent="addAttendance" class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">날짜</label>
-              <input 
-                v-model="newRecord.date" 
-                type="date" 
-                required
-                class="saas-input" />
-          </div>
+            <div class="space-y-1.5">
+                <label class="text-xs font-bold text-gray-500 ml-1">상태</label>
+                <select 
+                    v-model="newRecord.status"
+                    class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm appearance-none">
+                    <option>출석</option>
+                    <option>지각</option>
+                    <option>조퇴</option>
+                    <option>결석</option>
+                </select>
+            </div>
 
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">상태</label>
-              <select 
-                v-model="newRecord.status"
-                class="saas-input">
-              <option>출석</option>
-              <option>지각</option>
-              <option>조퇴</option>
-              <option>결석</option>
-            </select>
-          </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                    <label class="text-xs font-bold text-gray-500 ml-1">입실 시간 (선택)</label>
+                    <input 
+                        v-model="newRecord.checkIn" 
+                        type="time" 
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm" />
+                </div>
+                <div class="space-y-1.5">
+                    <label class="text-xs font-bold text-gray-500 ml-1">퇴실 시간 (선택)</label>
+                    <input 
+                        v-model="newRecord.checkOut" 
+                        type="time" 
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm" />
+                </div>
+            </div>
 
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">사유 (선택)</label>
-              <textarea 
-                v-model="newRecord.reason"
-                rows="3"
-                class="saas-input"
-                placeholder="결석 또는 지각 사유를 입력하세요"></textarea>
-          </div>
+            <div class="space-y-1.5">
+                <label class="text-xs font-bold text-gray-500 ml-1">사유 (선택)</label>
+                <textarea 
+                    v-model="newRecord.reason"
+                    rows="3"
+                    class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm resize-none"
+                    placeholder="사유를 입력해주세요"></textarea>
+            </div>
 
-          <div class="flex gap-3 mt-6">
-            <button 
-              type="submit"
-              class="flex-1 px-4 py-2 btn-primary rounded-lg transition">
-              {{ isEditMode ? '수정' : '추가' }}
-            </button>
-            <button 
-              type="button"
-              @click="showModal = false"
-              class="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
-              취소
-            </button>
-          </div>
+            <div class="flex gap-3 pt-2">
+                <button 
+                    type="button"
+                    @click="showModal = false"
+                    class="flex-1 px-4 py-3 bg-gray-100 text-gray-600 rounded-xl text-sm font-bold hover:bg-gray-200 transition">
+                    취소
+                </button>
+                <button 
+                    type="submit"
+                    class="flex-1 px-4 py-3 btn-primary rounded-xl text-sm font-bold shadow-lg shadow-blue-600/20">
+                    {{ isEditMode ? '수정하기' : '추가하기' }}
+                </button>
+            </div>
         </form>
       </div>
     </div>
 
-    <!-- Footer -->
-    <p class="text-xs text-gray-400 text-center mt-6">
-      © 2025 SSAFY AI 비서, Samsung SW Academy For Youth.
-    </p>
-
   </div>
 </template>
+
+<style scoped>
+/* Page Layout */
+.page-wrapper {
+  width: 100%;
+  min-height: 100%;
+  background-color: white;
+  display: flex;
+  justify-content: center;
+  padding-top: 2rem;
+  padding-bottom: 4rem;
+}
+
+.content-container {
+  width: 100%;
+  max-width: 850px;
+  padding: 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.header-section {
+  text-align: center;
+  margin-bottom: 1rem;
+}
+
+/* Chat Bubbles */
+.message-item {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+}
+
+.message-item.assistant {
+  justify-content: flex-start;
+}
+
+.profile-icon {
+    width: 36px;
+    height: 36px;
+    background-color: #3B82F6;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 4px;
+}
+
+.message-bubble {
+  padding: 20px 24px;
+  border-radius: 20px;
+  border-bottom-left-radius: 4px;
+  font-size: 15px;
+  line-height: 1.6;
+  box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.05);
+  background-color: #F3F4F6;
+  color: #1F2937;
+  border: 1px solid #E5E7EB;
+}
+
+.highlight-bubble {
+  background-color: #EFF6FF;
+  border-color: #DBEAFE;
+}
+
+/* Stats */
+.stat-item {
+    background-color: white;
+    padding: 16px;
+    border-radius: 16px;
+    text-align: center;
+    border: 1px solid #E5E7EB;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+/* Animation */
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in-up {
+    animation: fadeInUp 0.2s ease-out forwards;
+}
+</style>
