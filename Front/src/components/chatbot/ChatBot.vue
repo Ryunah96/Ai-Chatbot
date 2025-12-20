@@ -61,6 +61,7 @@ const scrollToBottom = async () => {
 const loadMessages = async (sessionId: string) => {
   if (!sessionId) {
     messages.value = []
+    inputPositionState.value = 'empty' // Reset state for new chat
     return
   }
   
@@ -73,6 +74,7 @@ const loadMessages = async (sessionId: string) => {
       formatted.push({ id: Math.random(), text: item.response, isUser: false })
     }
     messages.value = formatted
+    inputPositionState.value = 'active' // Set to active if loading existing session
     scrollToBottom()
   } catch (error) {
     console.error('Failed to load messages:', error)
@@ -91,14 +93,35 @@ const handleSend = async () => {
   const text = inputMessage.value.trim()
   if (!text || isLoading.value) return
   
+  // 1. Transition Logic
+  if (inputPositionState.value === 'empty') {
+    inputPositionState.value = 'animating'
+    
+    // Wait for animation frame or timeout to ensure 'active' state renders
+    // We wait for the animation (700ms) then switch to 'active'.
+    
+    setTimeout(() => {
+        inputPositionState.value = 'active'
+        scrollToBottom()
+        nextTick(() => inputTextArea.value?.focus())
+    }, 700) // Match CSS transition duration strictly
+  }
+
   inputMessage.value = ''
   
+  // Resize textarea reset
+  if (inputTextArea.value) {
+      inputTextArea.value.style.height = 'auto'
+  }
+
   const userMsg = {
     id: 'user_' + Date.now(),
     text: text,
     isUser: true
   }
   messages.value = [...messages.value, userMsg]
+  
+  // Scroll Logic
   scrollToBottom()
   
   isLoading.value = true
@@ -244,112 +267,102 @@ const handleDeleteSession = async (sessionId: string) => {
       <div class="w-full max-w-[720px] mx-auto h-full flex flex-col relative">
         
         <!-- Scrollable Messages Area -->
+        <!-- MESSAGES CONTAINER -->
         <div 
-          ref="scrollContainer"
-          class="flex-1 overflow-y-auto px-4 pt-8 pb-32 custom-scrollbar scroll-smooth"
+            ref="scrollContainer"
+            class="flex-1 overflow-y-auto px-4 custom-scrollbar scroll-smooth w-full"
         >
-          <!-- State 1: New Chat (Messages = 0) -->
-          <!-- Goal: Text at ~60% height, Input directly below (conceptually) -->
-          <div v-if="messages.length === 0" class="flex-1 flex flex-col h-full animate-in fade-in slide-in-from-bottom duration-1000">
-            <!-- Spacer to push content down to ~55-60% -->
-            <!-- Using flex-grow with a high value on top spacer pushes content down -->
-            <div class="flex-grow-[3] basis-auto"></div>
-            
-            <div class="flex flex-col items-center w-full mb-10">
-                <!-- Text Area (No Robot Image) -->
-                <div class="text-center space-y-2">
-                  <h1 class="text-3xl font-bold text-gray-800">
-                    안녕하세요, {{ user.name }}님
-                  </h1>
-                  <p class="text-2xl font-medium text-gray-500">
-                    무엇을 도와드릴까요?
-                  </p>
-                </div>
-            </div>
-
-            <!-- Bottom Spacer to balance against the fixed input area -->
-            <!-- Input is absolute bottom-6 (approx 80px height including padding). -->
-            <!-- We leave some space so text doesn't overlap input -->
-            <div class="flex-grow-[1] basis-auto h-24"></div>
-          </div>
-
-          <!-- State 2: Active Chat (Messages >= 1) -->
-          <div v-else class="space-y-6 flex flex-col pb-4">
-            <div 
-              v-for="msg in messages" 
-              :key="msg.id" 
-              class="flex w-full animate-in fade-in duration-300"
-              :class="msg.isUser ? 'justify-end' : 'justify-start'"
-            >
-              <!-- Message Wrapper (No Avatar for Bot) -->
-              <div class="flex gap-3 max-w-[80%]" :class="msg.isUser ? 'flex-row-reverse' : 'flex-row'">
+            <div class="max-w-3xl mx-auto w-full py-8 min-h-full flex flex-col">
                 
-                <!-- Avatar (User Only) -->
-                <div v-if="msg.isUser" class="flex-shrink-0 mt-1">
-                  <div class="w-8 h-8 rounded-lg bg-[var(--primary-blue)] flex items-center justify-center text-white text-xs font-bold shadow-sm">
-                    {{ user.name[0] }}
-                  </div>
+                <!-- Welcome Message (Only in Empty State) -->
+                <div v-if="messages.length === 0" class="flex-1 flex flex-col items-center justify-center -mt-20 select-none pointer-events-none">
+                    <div class="bg-white p-4 rounded-full mb-6 shadow-sm border border-gray-100">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center text-white">
+                           <span class="font-bold text-lg">AI</span>
+                        </div>
+                    </div>
+                    <div class="text-2xl font-bold text-gray-800 mb-2">무엇을 도와드릴까요?</div>
+                    <div class="text-gray-500">SSAFY AI 챗봇이 도와드립니다.</div>
                 </div>
 
-                <!-- Bubble -->
-                <div 
-                  class="px-5 py-3 rounded-2xl text-[16px] leading-relaxed shadow-sm break-all"
-                  :class="msg.isUser 
-                    ? 'bg-[var(--primary-blue)] text-white rounded-tr-none' 
-                    : 'bg-white text-gray-800 border border-gray-100 rounded-tl-none shadow-sm'"
-                >
-                  <p class="whitespace-pre-wrap">{{ msg.text }}</p>
-                  <!-- Support for images from user or bot (Strict Size: 240px as requested) -->
-                  <div v-if="msg.text.includes('msg_image')" class="mt-2">
-                    <img src="https://via.placeholder.com/150" alt="content" class="rounded-lg border border-gray-200" />
-                  </div>
-                </div>
-              </div>
-            </div>
+                <!-- Messages List -->
+                <div v-else class="space-y-6 pb-4">
+                    <div 
+                       v-for="msg in messages" 
+                       :key="msg.id"
+                       class="flex gap-4 w-full animate-in fade-in duration-300"
+                       :class="msg.isUser ? 'justify-end' : 'justify-start'"
+                    >
+                       <!-- Bot Avatar -->
+                       <div v-if="!msg.isUser" class="shrink-0 w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xs mt-1 shadow-sm">
+                           AI
+                       </div>
+                       
+                       <!-- Message Bubble -->
+                       <div 
+                         class="max-w-[75%] px-5 py-3.5 rounded-2xl text-[15px] leading-relaxed shadow-sm whitespace-pre-wrap break-words"
+                         :class="msg.isUser 
+                           ? 'bg-[var(--primary-blue)] text-white rounded-tr-sm' 
+                           : 'bg-white border border-gray-200 text-gray-800 rounded-tl-sm'"
+                       >
+                           {{ msg.text }}
+                           <!-- Image Support -->
+                           <div v-if="msg.text.includes('msg_image')" class="mt-2">
+                               <img src="https://via.placeholder.com/150" alt="content" class="rounded-lg border border-gray-200" />
+                           </div>
+                       </div>
+                    </div>
 
-            <!-- Loading Indicator (No Avatar) -->
-            <div v-if="isLoading" class="flex justify-start animate-in fade-in w-full">
-               <div class="bg-white px-4 py-2 rounded-2xl rounded-tl-none border border-gray-100 shadow-sm">
-                  <div class="flex gap-1.5 items-center h-6">
-                    <div class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce"></div>
-                    <div class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce delay-100"></div>
-                    <div class="w-1.5 h-1.5 rounded-full bg-gray-400 animate-bounce delay-200"></div>
-                  </div>
-               </div>
+                    <!-- Loading Indicator -->
+                    <div v-if="isLoading" class="flex gap-4 justify-start w-full animate-in fade-in">
+                        <div class="shrink-0 w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xs mt-1 shadow-sm">
+                           AI
+                        </div>
+                        <div class="bg-white border border-gray-200 px-4 py-3 rounded-2xl rounded-tl-sm shadow-sm flex items-center gap-1.5">
+                            <div class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce"></div>
+                            <div class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce delay-100"></div>
+                            <div class="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce delay-200"></div>
+                        </div>
+                    </div>
+                </div>
+
             </div>
-          </div>
         </div>
 
-        <!-- Footer Action Area (Strict Fixed Bottom of Central Area) -->
-        <div class="absolute bottom-6 left-0 right-0 px-4 z-20">
-             
-             <!-- Note: New Chat Floating Button Removed as per 'Text + Input' structure request -->
-
-             <!-- Input Box -->
-             <div class="bg-[#F0F4F9] rounded-[32px] p-2 pr-3 shadow-inner border border-transparent focus-within:bg-white focus-within:shadow-lg focus-within:border-blue-100 transition-all duration-300">
-               <form @submit.prevent="handleSend" class="flex items-end gap-2">
-                 <textarea 
+        <!-- INPUT AREA (Container) -->
+        <div 
+           :class="[
+             'w-full max-w-3xl mx-auto px-4 z-40',
+             inputPositionState === 'empty' ? 'absolute top-[55%] left-1/2 -translate-x-1/2' : '',
+             inputPositionState === 'animating' ? 'absolute top-[55%] left-1/2 -translate-x-1/2 transition-transform duration-700 ease-[cubic-bezier(0.25,1,0.5,1)] translate-y-[40vh]' : '',
+             inputPositionState === 'active' ? 'relative mb-6' : ''
+           ]"
+        >
+             <div class="relative bg-white rounded-[26px] shadow-[0_0_15px_rgba(0,0,0,0.08)] border border-gray-200 focus-within:shadow-xl focus-within:border-blue-300 transition-all duration-300 overflow-hidden">
+                 <textarea
+                   ref="inputTextArea"
                    v-model="inputMessage"
-                   rows="1"
-                   @input="e => { (e.target as any).style.height = 'auto'; (e.target as any).style.height = (e.target as any).scrollHeight + 'px' }"
-                   @keydown.enter.prevent="handleSend"
+                   @keydown="handleKeydown"
+                   @input="e => { (e.target as any).style.height = 'auto'; (e.target as any).style.height = Math.min((e.target as any).scrollHeight, 200) + 'px' }"
                    placeholder="Gemini 3에게 물어보기" 
-                   class="flex-1 bg-transparent border-none py-3 px-5 focus:ring-0 text-[15px] text-gray-700 placeholder-gray-400 resize-none max-h-32 overflow-y-auto custom-scrollbar leading-relaxed"
-                   :disabled="isLoading"
+                   rows="1"
+                   class="w-full max-h-[200px] py-4 pl-5 pr-12 resize-none outline-none text-gray-700 text-[15px] leading-relaxed custom-scrollbar placeholder:text-gray-400 bg-transparent"
                  ></textarea>
+                 
                  <button 
-                   type="submit" 
+                   @click="handleSend"
                    :disabled="!inputMessage.trim() || isLoading"
-                   class="w-10 h-10 mb-1 bg-transparent hover:bg-gray-200 text-gray-500 rounded-full transition-all flex items-center justify-center flex-shrink-0"
+                   class="absolute right-2 bottom-2 p-2 rounded-full transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+                   :class="inputMessage.trim() ? 'bg-[var(--primary-blue)] text-white hover:bg-blue-600' : 'bg-gray-100 text-gray-400'"
                  >
-                   <Send size="20" :class="{ 'text-[var(--primary-blue)]': inputMessage.trim() }" />
+                    <Send size="18" />
                  </button>
-               </form>
              </div>
              
-             <p class="text-[10px] text-gray-400 text-center font-medium mt-2">
-               SSAFY AI는 실수를 할 수 있습니다. 중요한 정보는 확인이 필요합니다.
-             </p>
+             <!-- Footer Info -->
+             <div class="text-center mt-3" :class="{'opacity-0': inputPositionState !== 'empty' && inputPositionState !== 'active'}">
+                <p class="text-[11px] text-gray-400">SSAFY AI는 실수를 할 수 있습니다.</p>
+             </div>
         </div>
 
       </div>
