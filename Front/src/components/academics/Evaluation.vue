@@ -29,7 +29,7 @@ const editingId = ref(null)  // 수정할 evaluation_id 저장
 // 신규 평가 입력 폼 기본값
 const newEvaluation = ref({
   subject: '',
-  evaluation_type: '월말 평가',
+  evaluation_type: '',
   date: new Date().toISOString().split('T')[0],
   score: null as number | null,
   passed: null as boolean | null
@@ -72,7 +72,7 @@ const openCreateModal = () => {
   editingId.value = null
   newEvaluation.value = {
     subject: '',
-    evaluation_type: '월말 평가',
+    evaluation_type: '',
     date: new Date().toISOString().split('T')[0],
     score: null,
     passed: null
@@ -159,203 +159,339 @@ const passRate = computed(() => {
 onMounted(() => {
   loadEvaluations()
 })
+
+// 점수에 따라 합격 여부 자동 설정
+// 60점 이상: 합격, 60점 미만: 불합격
+import { watch } from 'vue'
+watch(() => newEvaluation.value.score, (newScore) => {
+  if (newScore !== null && newScore !== undefined && newScore !== '') {
+    let scoreNum = Number(newScore)
+    
+    // 0~100 범위 제한
+    if (scoreNum < 0) {
+      scoreNum = 0
+      newEvaluation.value.score = 0
+    } else if (scoreNum > 100) {
+      scoreNum = 100
+      newEvaluation.value.score = 100
+    }
+
+    if (scoreNum >= 60) {
+      newEvaluation.value.passed = true
+    } else {
+      newEvaluation.value.passed = false
+    }
+  } else {
+    newEvaluation.value.passed = null
+  }
+})
 </script>
 
 <template>
-  <div class="max-w-6xl mx-auto pb-10">
-    <div class="flex items-center justify-between mb-8">
-      <h2 class="saas-title text-2xl">평가 결과</h2>
-      <button 
-        @click="openCreateModal"
-        class="flex items-center gap-2 px-4 py-2 btn-primary rounded-lg transition">
-        <Plus size="18" />
-        평가 추가
-      </button>
-    </div>
+  <div class="page-wrapper">
+    <div class="content-container">
 
-    <!-- Summary Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-      <div class="saas-card p-5">
-        <div class="flex items-center justify-between mb-4">
-          <p class="text-[var(--text-muted)] text-sm font-medium">전체 평가</p>
-          <div class="p-2 bg-blue-50 rounded-lg">
-            <Target size="18" class="text-[var(--primary-blue)]" />
-          </div>
+      <!-- Header Section -->
+      <div class="header-section">
+        <h2 class="text-2xl font-bold text-gray-800">평가 결과</h2>
+        <p class="text-sm text-gray-400 mt-1">Evaluation Results & Analysis</p>
+      </div>
+
+      <!-- 1. Stats Dashboard (Assistant Bubble) -->
+      <div class="message-item assistant">
+        <div class="profile-icon">
+            <Award size="20" class="text-white" />
         </div>
-        <p class="text-3xl font-bold text-[var(--text-title)]">{{ evaluations.length }}</p>
-      </div>
+        <div class="message-bubble assistant w-full">
+            <span class="text-xs font-bold text-gray-400 mb-3 block">EVALUATION DASHBOARD</span>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <!-- 전체 평가 -->
+                <div class="stat-item">
+                    <div class="flex items-center justify-center gap-2 mb-2">
+                        <span class="text-xs text-gray-500">전체 평가</span>
+                        <Target size="14" class="text-blue-500" />
+                    </div>
+                    <p class="text-xl font-bold text-gray-800">
+                        {{ evaluations.length }}
+                    </p>
+                </div>
 
-      <div class="saas-card p-5">
-        <div class="flex items-center justify-between mb-4">
-          <p class="text-[var(--text-muted)] text-sm font-medium">합격률</p>
-          <div class="p-2 bg-green-50 rounded-lg">
-            <TrendingUp size="18" class="text-green-500" />
-          </div>
+                <!-- 합격률 -->
+                <div class="stat-item">
+                    <div class="flex items-center justify-center gap-2 mb-2">
+                        <span class="text-xs text-gray-500">합격률</span>
+                        <TrendingUp size="14" class="text-green-500" />
+                    </div>
+                    <p class="text-xl font-bold text-gray-800">
+                        {{ passRate }}%
+                    </p>
+                </div>
+
+                <!-- 합격 -->
+                <div class="stat-item">
+                    <div class="flex items-center justify-center gap-2 mb-2">
+                        <span class="text-xs text-gray-500">합격</span>
+                        <CheckCircle2 size="14" class="text-green-500" />
+                    </div>
+                    <p class="text-xl font-bold text-gray-800">
+                        {{ passedCount }}
+                    </p>
+                </div>
+
+                <!-- 불합격 -->
+                <div class="stat-item">
+                    <div class="flex items-center justify-center gap-2 mb-2">
+                        <span class="text-xs text-gray-500">불합격</span>
+                        <XCircle size="14" class="text-red-500" />
+                    </div>
+                    <p class="text-xl font-bold text-gray-800">
+                        {{ failedCount }}
+                    </p>
+                </div>
+            </div>
         </div>
-        <p class="text-3xl font-bold text-[var(--text-title)]">{{ passRate }}%</p>
       </div>
 
-      <div class="saas-card p-5">
-        <div class="flex items-center justify-between mb-4">
-          <p class="text-[var(--text-muted)] text-sm font-medium">합격</p>
-          <div class="p-2 bg-green-50 rounded-lg">
-            <CheckCircle2 size="18" class="text-green-500" />
-          </div>
-        </div>
-        <p class="text-3xl font-bold text-[var(--text-title)]">{{ passedCount }}</p>
-      </div>
-
-      <div class="saas-card p-5">
-        <div class="flex items-center justify-between mb-4">
-          <p class="text-[var(--text-muted)] text-sm font-medium">불합격</p>
-          <div class="p-2 bg-red-50 rounded-lg">
-            <XCircle size="18" class="text-red-500" />
-          </div>
-        </div>
-        <p class="text-3xl font-bold text-[var(--text-title)]">{{ failedCount }}</p>
-      </div>
-    </div>
-
-    <!-- Table -->
-    <div class="saas-card !p-0 overflow-hidden">
-      <div class="p-4 bg-gray-50 border-b border-[var(--border-light)]">
-        <h3 class="saas-title text-sm">평가 기록 상세</h3>
-      </div>
-      <div v-if="loading" class="p-8 text-center text-gray-500">
-        Loading...
-      </div>
-      <div v-else-if="evaluations.length === 0" class="p-8 text-center text-gray-500">
-        평가 기록이 없습니다
-      </div>
-      <table v-else class="w-full text-sm">
-        <thead class="bg-gray-50/50 border-b border-[var(--border-light)]">
-          <tr>
-            <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">날짜</th>
-            <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">과목</th>
-            <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">유형</th>
-            <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">점수</th>
-            <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">합격 여부</th>
-            <th class="px-6 py-4 text-center text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">관리</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="evaluation in evaluations" :key="evaluation.evaluation_id" class="hover:bg-gray-50 border-b">
-            <td class="px-6 py-3">{{ evaluation.date }}</td>
-            <td class="px-6 py-3 font-medium">{{ evaluation.subject }}</td>
-            <td class="px-6 py-3">{{ evaluation.evaluation_type }}</td>
-            <td class="px-6 py-3">
-              <span v-if="evaluation.score !== null">{{ evaluation.score }}점</span>
-              <span v-else class="text-gray-400">미응시</span>
-            </td>
-            <td class="px-6 py-3">
-              <span v-if="evaluation.passed === true" class="px-3 py-1 bg-green-100 text-green-600 rounded-full font-medium">
-                합격
-              </span>
-              <span v-else-if="evaluation.passed === false" class="px-3 py-1 bg-red-100 text-red-600 rounded-full font-medium">
-                불합격
-              </span>
-              <span v-else class="px-3 py-1 bg-gray-100 text-gray-600 rounded-full font-medium">
-                -
-              </span>
-            </td>
-            <td class="px-6 py-3 text-center">
-              <div class="flex items-center justify-center gap-2">
+      <!-- 2. Evaluation Table (Assistant Bubble) -->
+      <div class="message-item assistant">
+        <div class="message-bubble assistant w-full !p-0 overflow-hidden">
+            <!-- Table Header Action -->
+            <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+                <span class="text-xs font-bold text-gray-400">HISTORY LOG</span>
                 <button 
-                  @click="openEditModal(evaluation)"
-                  class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition"
-                  title="수정">
-                  <Edit size="16" />
+                    @click="openCreateModal"
+                    class="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-600 rounded-full text-xs font-bold hover:bg-blue-100 transition">
+                    <Plus size="14" />
+                    평가 추가
+                </button>
+            </div>
+
+            <!-- Table Content -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="text-xs text-gray-500 uppercase bg-gray-50/30 border-b border-gray-100">
+                        <tr>
+                            <th class="px-6 py-3 font-medium">날짜</th>
+                            <th class="px-6 py-3 font-medium">과목</th>
+                            <th class="px-6 py-3 font-medium">유형</th>
+                            <th class="px-6 py-3 font-medium">점수</th>
+                            <th class="px-6 py-3 font-medium">결과</th>
+                            <th class="px-6 py-3 font-medium text-center">관리</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-if="loading">
+                            <td colspan="6" class="px-6 py-8 text-center text-gray-400">데이터를 불러오는 중...</td>
+                        </tr>
+                        <tr v-else-if="evaluations.length === 0">
+                            <td colspan="6" class="px-6 py-8 text-center text-gray-400">평가 기록이 없습니다.</td>
+                        </tr>
+                        <tr v-else v-for="evaluation in evaluations" :key="evaluation.evaluation_id" class="border-b border-gray-50 hover:bg-gray-50/50 transition last:border-0">
+                            <td class="px-6 py-4 font-medium text-gray-700">{{ evaluation.date }}</td>
+                            <td class="px-6 py-4 font-medium text-gray-800">{{ evaluation.subject }}</td>
+                            <td class="px-6 py-4 text-gray-500">{{ evaluation.evaluation_type }}</td>
+                            <td class="px-6 py-4">
+                                <span v-if="evaluation.score !== null" class="font-bold text-gray-700">{{ evaluation.score }}점</span>
+                                <span v-else class="text-gray-400 text-xs">미응시</span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span v-if="evaluation.passed === true" class="inline-flex items-center gap-1 px-2.5 py-1 bg-green-50 text-green-600 rounded-full text-xs font-medium">
+                                    <CheckCircle2 size="12" /> 합격
+                                </span>
+                                <span v-else-if="evaluation.passed === false" class="inline-flex items-center gap-1 px-2.5 py-1 bg-red-50 text-red-600 rounded-full text-xs font-medium">
+                                    <XCircle size="12" /> 불합격
+                                </span>
+                                <span v-else class="text-gray-400 text-xs">-</span>
+                            </td>
+                            <td class="px-6 py-4 text-center">
+                                <div class="flex items-center justify-center gap-2">
+                                    <button @click="openEditModal(evaluation)" class="text-gray-400 hover:text-blue-500 transition">
+                                        <Edit size="14" />
+                                    </button>
+                                    <button @click="deleteEvaluation(evaluation.evaluation_id)" class="text-gray-400 hover:text-red-500 transition">
+                                        <Trash2 size="14" />
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Modal (Styled) -->
+    <div v-if="showModal" class="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-fade-in-up">
+        <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+            <h3 class="font-bold text-gray-800">{{ isEditMode ? '평가 수정' : '평가 추가' }}</h3>
+            <button @click="showModal = false" class="text-gray-400 hover:text-gray-600">
+                <X size="20" />
+            </button>
+        </div>
+        
+        <form @submit.prevent="addEvaluation" class="p-6 space-y-5">
+            <div class="space-y-1.5">
+                <label class="text-xs font-bold text-gray-500 ml-1">과목</label>
+                <input 
+                    v-model="newEvaluation.subject" 
+                    type="text" 
+                    required
+                    placeholder="예: Python 기초"
+                    class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm" />
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="text-xs font-bold text-gray-500 ml-1">평가 유형</label>
+                <select 
+                    v-model="newEvaluation.evaluation_type"
+                    required
+                    :class="{'text-gray-400': newEvaluation.evaluation_type === ''}"
+                    class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm appearance-none">
+                    <option disabled value="">평가 유형을 선택해주세요</option>
+                    <option>월말 평가</option>
+                    <option>과목 평가</option>
+                </select>
+            </div>
+
+            <div class="space-y-1.5">
+                <label class="text-xs font-bold text-gray-500 ml-1">날짜</label>
+                <input 
+                    v-model="newEvaluation.date" 
+                    type="date" 
+                    required
+                    class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                    <label class="text-xs font-bold text-gray-500 ml-1">점수 (선택)</label>
+                    <input 
+                        v-model.number="newEvaluation.score" 
+                        type="number" 
+                        min="0"
+                        max="100"
+                        placeholder="0~100"
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm" />
+                </div>
+                <div class="space-y-1.5">
+                    <label class="text-xs font-bold text-gray-500 ml-1">합격 여부</label>
+                    <select 
+                        v-model="newEvaluation.passed"
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm appearance-none">
+                        <option :value="null">-</option>
+                        <option :value="true">합격</option>
+                        <option :value="false">불합격</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex gap-3 pt-2">
+                <button 
+                    type="button"
+                    @click="showModal = false"
+                    class="flex-1 px-4 py-3 bg-gray-100 text-gray-600 rounded-xl text-sm font-bold hover:bg-gray-200 transition">
+                    취소
                 </button>
                 <button 
-                  @click="deleteEvaluation(evaluation.evaluation_id)"
-                  class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition"
-                  title="삭제">
-                  <Trash2 size="16" />
+                    type="submit"
+                    class="flex-1 px-4 py-3 btn-primary rounded-xl text-sm font-bold shadow-lg shadow-blue-600/20">
+                    {{ isEditMode ? '수정하기' : '추가하기' }}
                 </button>
-              </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- Add/Edit Modal -->
-    <div v-if="showModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-xl font-semibold text-gray-800">{{ isEditMode ? '평가 수정' : '평가 추가' }}</h3>
-          <button @click="showModal = false" class="text-gray-500 hover:text-gray-700">
-            <X size="24" />
-          </button>
-        </div>
-
-        <form @submit.prevent="addEvaluation" class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">과목</label>
-            <input 
-              v-model="newEvaluation.subject" 
-              type="text" 
-              required
-              placeholder="예: Python 기초"
-              class="saas-input" />
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">평가 유형</label>
-            <select 
-              v-model="newEvaluation.evaluation_type"
-              class="saas-input">
-              <option>월말 평가</option>
-              <option>과목 평가</option>
-            </select>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">날짜</label>
-            <input 
-              v-model="newEvaluation.date" 
-              type="date" 
-              required
-              class="saas-input" />
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">점수 (선택)</label>
-            <input 
-              v-model.number="newEvaluation.score" 
-              type="number" 
-              min="0"
-              max="100"
-              placeholder="0-100"
-              class="saas-input" />
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">합격 여부</label>
-            <select 
-              v-model="newEvaluation.passed"
-              class="saas-input">
-              <option :value="null">-</option>
-              <option :value="true">합격</option>
-              <option :value="false">불합격</option>
-            </select>
-          </div>
-
-          <div class="flex gap-3 mt-6">
-            <button 
-              type="submit"
-              class="flex-1 px-4 py-2 btn-primary rounded-lg transition">
-              {{ isEditMode ? '수정' : '추가' }}
-            </button>
-            <button 
-              type="button"
-              @click="showModal = false"
-              class="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
-              취소
-            </button>
-          </div>
+            </div>
         </form>
       </div>
     </div>
+
   </div>
 </template>
+
+<style scoped>
+/* Page Layout */
+.page-wrapper {
+  width: 100%;
+  min-height: 100%;
+  background-color: white;
+  display: flex;
+  justify-content: center;
+  padding-top: 2rem;
+  padding-bottom: 4rem;
+}
+
+.content-container {
+  width: 100%;
+  max-width: 850px;
+  padding: 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.header-section {
+  text-align: center;
+  margin-bottom: 1rem;
+}
+
+/* Chat Bubbles */
+.message-item {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+}
+
+.message-item.assistant {
+  justify-content: flex-start;
+}
+
+.profile-icon {
+    width: 36px;
+    height: 36px;
+    background-color: #3B82F6;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 4px;
+}
+
+.message-bubble {
+  padding: 20px 24px;
+  border-radius: 20px;
+  border-bottom-left-radius: 4px;
+  font-size: 15px;
+  line-height: 1.6;
+  box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.05);
+  background-color: #F3F4F6;
+  color: #1F2937;
+  border: 1px solid #E5E7EB;
+}
+
+.highlight-bubble {
+  background-color: #EFF6FF;
+  border-color: #DBEAFE;
+}
+
+/* Stats */
+.stat-item {
+    background-color: white;
+    padding: 16px;
+    border-radius: 16px;
+    text-align: center;
+    border: 1px solid #E5E7EB;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+/* Animation */
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in-up {
+    animation: fadeInUp 0.2s ease-out forwards;
+}
+</style>
