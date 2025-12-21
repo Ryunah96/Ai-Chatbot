@@ -203,7 +203,7 @@ const onKeydown = (e: KeyboardEvent) => {
 .messages-list {
   max-width: 800px;
   margin: 0 auto;
-  padding: 0 1rem;
+  padding: 2rem 1rem 0 1rem; /* 상단 여백 추가 */
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
