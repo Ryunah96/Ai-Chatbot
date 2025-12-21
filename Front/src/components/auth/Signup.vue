@@ -14,11 +14,10 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
-import { useRouter } from 'vue-router' // 라우팅: 회원가입 성공 후 홈으로 이동
-import { useAuth } from '../../stores/auth' // Pinia Auth Store: signup API 사용
+import { useRouter } from 'vue-router'
+import { useAuth } from '../../stores/auth'
 import api from '../../api'
 
-// lucide 아이콘 (UI 입력창 좌측의 아이콘들)
 import {
   User,
   Mail,
@@ -28,15 +27,12 @@ import {
   MapPin,
   Users
 } from 'lucide-vue-next'
-import logo from '@/assets/logo.png' // 상단 로고 이미지
 
 const router = useRouter()
-const { signup } = useAuth() // Pinia signup 호출 함수
+const { signup } = useAuth()
 
-// 회원가입 이벤트를 부모에서 받을 수 있도록
 const emit = defineEmits(['signup', 'navigateLogin'])
 
-// 회원가입 입력 데이터(Form) -> 양방향 바인딩으로 UI와 연동됨
 const formData = ref({
   studentId: '',
   region: '대전',
@@ -50,18 +46,9 @@ const formData = ref({
   confirmPassword: '',
 })
 
-const errorMessage = ref('') // 회원가입 실패 시 표시되는 에러 메시지
-const loading = ref(false) // API 요청 로딩 상태
+const errorMessage = ref('')
+const loading = ref(false)
 
-
-// ---------------------------------------------------------
-// 📌 handleSubmit() — 회원가입 버튼 클릭 시 실행되는 핵심 함수
-//
-// - 비밀번호 일치 여부 검사
-// - API에 보낼 데이터(signupData) 형식 변환
-// - signup(signupData) 호출
-// - 성공/실패에 따른 UI 처리
-// ---------------------------------------------------------
 const handleSubmit = async () => {
   if (formData.value.password !== formData.value.confirmPassword) {
     alert('비밀번호가 일치하지 않습니다.')
@@ -71,11 +58,10 @@ const handleSubmit = async () => {
   loading.value = true
   errorMessage.value = ''
 
-  // 백엔드 API 스펙에 맞추어 필드명을 변환한 signup 데이터
   const signupData = {
     name: formData.value.name,
     nickname: formData.value.nickname,
-    generation: 13,  // 기본 기수(필요 시 동적 변경 가능)
+    generation: 13,
     region: formData.value.region,
     class_no: formData.value.class,
     email: formData.value.email,
@@ -93,7 +79,7 @@ const handleSubmit = async () => {
 
   if (result.success) {
     alert('회원가입 성공!')
-    router.push('/') // // 회원가입 성공 → 홈(로그인 후 챗봇 화면)
+    router.push('/')
   } else {
     errorMessage.value = typeof result.error === 'string' 
       ? result.error 
@@ -102,17 +88,9 @@ const handleSubmit = async () => {
   }
 }
 
-// 핸드폰 번호
-// ---------------------------------------------------------
-// 📌 전화번호 입력 자동 포맷터 (010-1234-5678 형태)
-//
-// - 숫자만 추출
-// - 3-4-4 포맷으로 자동 하이픈 삽입
-// ---------------------------------------------------------
 const formatPhone = () => {
-  let phone = formData.value.phone.replace(/\D/g, ''); // 숫자만 남기기
+  let phone = formData.value.phone.replace(/\D/g, '');
 
-  // 최대 길이 제한
   if (phone.length > 11) phone = phone.slice(0, 11);
 
   if (phone.length < 4) {
@@ -124,21 +102,10 @@ const formatPhone = () => {
   }
 };
 
-// 이메일
-
-// ---------------------------------------------------------
-// 📌 이메일 입력 분리 처리 (아이디 / 도메인 선택)
-//
-// - 이메일 아이디 입력부(emailId)
-// - 도메인 선택 select(emailDomain)
-// - custom 선택 시 직접입력(customDomain)
-// - 최종 email 은 emailId + '@' + domain 조합
-// ---------------------------------------------------------
 const emailId = ref('');
 const emailDomain = ref('');
 const customDomain = ref('');
 
-// 선택 가능한 이메일 도메인 목록
 const emailDomains = [
   'ssafy.com',
   'gmail.com',
@@ -152,10 +119,9 @@ const emailDomains = [
   'hotmail.com',
   'yahoo.com',
   'icloud.com',
-  'custom'  // 직접 입력 옵션
+  'custom'
 ];
 
-// emailId 또는 domain 변경 시 email 업데이트
 const updateEmail = () => {
   const domain =
     emailDomain.value === 'custom'
@@ -166,7 +132,6 @@ const updateEmail = () => {
     emailId.value && domain ? `${emailId.value}@${domain}` : '';
 };
 
-// 중복 확인 함수
 const checkEmail = async () => {
   if (!formData.value.email) {
     alert('이메일을 입력해주세요.')
@@ -202,29 +167,34 @@ const checkNickname = async () => {
     alert('중복 확인 중 오류가 발생했습니다.')
   }
 }
-
-
-
+const checkStudentId = async () => {
+  if (!formData.value.studentId) {
+    alert('학번을 입력해주세요.')
+    return
+  }
+  try {
+    const response = await api.post('/auth/check-student-number/', { student_number: formData.value.studentId })
+    if (response.data.available) {
+      alert('사용 가능한 학번입니다.')
+    } else {
+      alert('이미 등록된 학번입니다.')
+    }
+  } catch (error) {
+    console.error(error)
+    alert('중복 확인 중 오류가 발생했습니다.')
+  }
+}
 </script>
 
 <template>
   <div class="min-h-screen bg-[var(--bg-page)] flex items-center justify-center px-4 py-8">
     <div class="max-w-2xl w-full">
 
-      <!-- Logo -->
+      <!-- 타이틀만 남기고 로고 이미지 제거 -->
       <div class="flex flex-col items-center justify-center mb-8">
-        <div class="flex items-center justify-center w-16 h-16 mb-4">
-          <img
-            :src="logo"
-            alt="logo"
-            class="w-full h-full object-contain"
-          />
-        </div>
-        <h1 class="saas-title text-3xl font-bold">SSAFY AI 비서</h1>
+        <h1 class="saas-title text-3xl font-bold">Alpha SSAFY</h1>
         <p class="saas-subtitle mt-1">회원가입</p>
       </div>
-
-      
 
       <!-- Form Box -->
       <div class="saas-card">
@@ -233,10 +203,15 @@ const checkNickname = async () => {
             <!-- 학번 -->
             <div>
               <label class="block text-sm text-[var(--text-body)] mb-2">학번</label>
-              <div class="relative">
-                <User class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size="18"/>
-                <input v-model="formData.studentId" required placeholder="0123456"
-                  class="saas-input pl-10" />
+              <div class="flex gap-2">
+                <div class="relative flex-1">
+                  <User class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size="18"/>
+                  <input v-model="formData.studentId" required placeholder="0123456"
+                    class="saas-input pl-10" />
+                </div>
+                <button type="button" @click="checkStudentId" class="px-3 py-2 bg-gray-50 text-[var(--text-muted)] rounded-lg hover:bg-gray-100 text-sm whitespace-nowrap border border-[var(--border-light)] transition">
+                  중복확인
+                </button>
               </div>
             </div>
 
@@ -365,7 +340,6 @@ const checkNickname = async () => {
             />
           </div>
         </div>
-
 
           <!-- 비밀번호 -->
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">

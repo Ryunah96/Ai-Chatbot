@@ -7,6 +7,9 @@ urlpatterns = [
     path('auth/login/', views.login_view),
     path('auth/check-email/', views.check_email),
     path('auth/check-nickname/', views.check_nickname),
+    path('auth/check-student-number/', views.check_student_number),
+    path('auth/find-password/', views.find_password),
+    path('auth/change-password/', views.change_password),
     
     # 🧍 Student Basics
     path('students/', views.student_list),

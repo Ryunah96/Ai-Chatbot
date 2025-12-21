@@ -1,3 +1,4 @@
+import uuid
 from rest_framework.response import Response
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -22,7 +23,17 @@ def chatbot_view(request):
     
     query = request.data.get('query', '')
     student_id = request.data.get('student_id')
-    print(f"DEBUG: chatbot_view received query: {query}")
+    # session_id 처리 로직 개선
+    session_id = request.data.get('session_id')
+    
+    # 세션 ID가 없거나 'default'인 경우 새로운 UUID 생성
+    if not session_id or session_id == 'default':
+        session_id = str(uuid.uuid4())
+        is_new_session = True
+    else:
+        is_new_session = False
+        
+    print(f"DEBUG: chatbot_view received query: {query}, session_id: {session_id}")
     
     if not query:
         return Response({
@@ -79,7 +90,6 @@ def chatbot_view(request):
         response = rag_service.chat(query, user_context)
         
         # 대화 기록 저장
-        session_id = request.data.get('session_id', 'default')
         if student:
             try:
                 ChatHistory.objects.create(
@@ -92,7 +102,9 @@ def chatbot_view(request):
                 print(f"대화 기록 저장 실패: {e}")
 
         return Response({
-            'response': response
+            'response': response,
+            'session_id': session_id,  # 중요: 생성된(또는 기존) 세션 ID 반환
+            'is_new_session': is_new_session
         }, status=status.HTTP_200_OK)
     except Exception as e:
         return Response({
