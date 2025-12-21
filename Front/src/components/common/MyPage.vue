@@ -246,7 +246,7 @@ onMounted(() => {
       <!-- 2. 종합 통계 -->
       <div v-if="dashboardData" class="message-item assistant">
         <div class="message-bubble assistant w-full">
-            <span class="text-xs font-bold text-gray-400 mb-2 block">DASHBOARD</span>
+            <span class="text-xs font-bold text-gray-400 mb-2 block">MYPAGE DASHBOARD</span>
             <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div class="stat-item">
                     <p class="stat-label">총 평가</p>

@@ -323,7 +323,9 @@ const currentStreak = computed(() => {
 const today = new Date().toISOString().split('T')[0]
 
 const streakMessage = computed(() => {
-  if (currentStreak.value === 0) {
+  const day = Number(currentStreak.value)
+
+  if (day === 0) {
     return '늦었다고 생각했을 때가 진짜 늦었다.\n지금 당장 오늘의 첫 문제를 풀어보세요! 🚀'
   }
 
@@ -331,43 +333,41 @@ const streakMessage = computed(() => {
     (a: any) => a.uploaded_at?.split('T')[0] === today
   )
 
-  const day = currentStreak.value
-
   if (!solvedToday) {
-    return `🔥 어제까지 ${day}일 연속 풀이!\n오늘 안 풀면 다시 리셋이 돼...`
+    return `🔥 어제까지 ${day}일 연속 풀이!\n 오늘 안 풀면 다시 리셋이 돼...`
   }
 
+  if (day === 1) {
+    return '🔥 1일째 연속 풀이중! 시작은 반이 아니다. 시작은 시작이다 👍'
+  }
+  
+  if (day === 3) {
+  return '🔥 3일 연속 달성! 작심삼일 OUT 💥'
+}
+
+  
+  if (day === 7) {
+    return '🔥 7일 연속 달성!\n원수는 직장에서 만난다. 킵고잉 💪'
+  }
+  
+  if (day === 14) {
+    return '🔥🔥 14일 연속 달성!\n일찍 일어나는 새는 피곤하다. 그걸 견뎌낸 당신 👑'
+  }
+  
   if (day === 30) {
     return '🔥🔥🔥 30일 연속 달성!\n이건 그냥 존경입니다 🏆'
   }
 
-  if (day === 14) {
-    return '🔥🔥 14일 연속 달성!\n일찍 일어나는 새는 피곤하다.\n그걸 견뎌낸 당신 👑'
-  }
-
-  if (day === 7) {
-    return '🔥 7일 연속 달성!\n원수는 직장에서 만난다. 킵고잉 💪'
-  }
-
-  if (day === 3) {
-    return '🔥 3일 연속 달성!\n작심삼일 OUT 👍'
-  }
-
-  if (day === 1) {
-    return '🔥 1일째 연속 풀이중!\n시작은 반이 아니다. 시작은 시작이다 👍'
-  }
-
   if (day >= 15 && day <= 29) {
-  return `🔥🔥 ${day}일째 연속 풀이 달리는 중!`
-}
+    return `🔥🔥 ${day}일째 연속 풀이 달리는 중!`
+  }
 
   if (day > 30) {
     return `🔥🔥🔥 ${day}일째 연속 풀이 달리는 중!`
   }
 
-  // 2, 4–6, 8–13일
   return `🔥 ${day}일째 연속 풀이 달리는 중!`
-  })
+})
 
 
 
@@ -402,355 +402,400 @@ onMounted(() => {
 </script>
 
 <template>
+  <div class="page-wrapper">
+    <div class="content-container">
 
-  <div class="max-w-6xl mx-auto pb-10">
-    <div class="flex items-center justify-between mb-8">
-      <h2 class="saas-title text-2xl">알고리즘 관리</h2>
-      <button 
-        @click="openCreateModal"
-        class="flex items-center gap-2 px-4 py-2 btn-primary rounded-lg transition">
-        <Plus size="18" />
-        문제 추가
-      </button>
-    </div>
-    <!-- 가운데 정렬된 큰 컨테이너 안에 좌측은 섹션 제목, 우측은 “문제 추가” 버튼. -->
-
-
-    <!-- 통계 -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-      <!-- Streak Card -->
-      <div class="saas-card !p-5">
-        <p class="text-[var(--text-muted)] text-sm mb-2 font-medium">현재 연속 풀이</p>
-
-        <!-- 숫자 영역 -->
-        <div class="flex items-end gap-1 mb-4">
-          <span
-            :class="[
-              'text-4xl font-bold',
-              currentStreak > 0 ? 'text-orange-500' : 'text-gray-400'
-            ]"
-          >
-            {{ currentStreak }}
-          </span>
-          <span class="text-[var(--text-muted)] text-base font-medium mb-1">일</span>
-        </div>
-
-        <!-- 🔥 메시지 -->
-        <div class="bg-orange-50 p-3 rounded-lg border border-orange-100">
-          <p class="text-xs leading-relaxed">
-            <span class="font-bold text-orange-600 block mb-1">
-              {{ streakMessage.split('\n')[0] }}
-            </span>
-            <span class="text-orange-800 opacity-70">
-              {{ streakMessage.split('\n').slice(1).join('\n') }}
-            </span>
-          </p>
-        </div>
+      <!-- Header Section -->
+      <div class="header-section">
+        <h2 class="text-2xl font-bold text-gray-800">알고리즘 관리</h2>
+        <p class="text-sm text-gray-400 mt-1">Algorithm Problem Solving Tracker</p>
       </div>
 
-
-      <div class="saas-card p-5 bg-gradient-to-br from-[var(--primary-blue)] to-[var(--primary-blue-hover)] border-none">
-        <div class="flex items-center justify-between mb-4">
-          <p class="text-sm text-blue-50 font-medium opacity-80">총 문제 풀이</p>
-          <div class="p-2 bg-white/10 rounded-lg">
-            <Trophy size="18" class="text-white" />
-          </div>
-        </div>
-        <p class="text-3xl font-bold text-white mb-1">{{ algorithms.length }}문제</p>
-        <p class="text-xs text-blue-50 opacity-60">누적 문제 수</p>
-      </div>
-
-      <div class="saas-card p-5 bg-gradient-to-br from-green-500 to-green-600 border-none">
-        <div class="flex items-center justify-between mb-4">
-          <p class="text-sm text-green-50 font-medium opacity-80">백준</p>
-          <div class="p-2 bg-white/10 rounded-lg">
-            <Code2 size="18" class="text-white" />
-          </div>
-        </div>
-        <p class="text-3xl font-bold text-white mb-1">{{ platformCountMap['백준'] || 0 }}문제</p>
-        <p class="text-xs text-green-50 opacity-60">백준 풀이 수</p>
-      </div>
-
-      <div class="saas-card p-5 bg-gradient-to-br from-purple-500 to-purple-600 border-none">
-        <div class="flex items-center justify-between mb-4">
-          <p class="text-sm text-purple-50 font-medium opacity-80">SWEA</p>
-          <div class="p-2 bg-white/10 rounded-lg">
-            <Code2 size="18" class="text-white" />
-          </div>
-        </div>
-        <p class="text-3xl font-bold text-white mb-1">{{ platformCountMap['SWEA'] || 0 }}문제</p>
-        <p class="text-xs text-purple-50 opacity-60">SWEA 풀이 수</p>
-      </div>
-    </div>
-
-    <!-- 난이도별 통계 -->
-    <div class="saas-card mb-8">
-      <p class="text-sm font-semibold text-[var(--text-title)] mb-4">난이도별 풀이 통계</p>
-
-      <div class="flex flex-wrap gap-2">
-        <span
-          v-for="(count, diff) in difficultyStats"
-          :key="diff"
-          class="px-3 py-1 rounded-full text-sm"
-          :class="getDifficultyBadgeClass(String(diff))"
-        >
-          {{ diff }} · {{ count }}문제
-        </span>
-
-        <span v-if="Object.keys(difficultyStats).length === 0" class="text-sm text-gray-400">
-          아직 기록이 없어요
-        </span>
-      </div>
-    </div>
+      <!-- 1. Stats Dashboard (Assistant Bubble) -->
+      <div class="message-item assistant">
+        <div class="message-bubble assistant w-full">
+            <span class="text-xs font-bold text-gray-400 mb-3 block">ALGORITHM DASHBOARD</span>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Streak Card (Custom Style) -->
+                <div class="stat-item !p-5 !text-center flex flex-col justify-between items-center h-full bg-orange-50 border-orange-100">
+                    <p class="text-[10px] font-bold text-orange-400 uppercase tracking-wider">CURRENT STREAK</p>
+                    
+                    <div class="flex justify-center my-2">
+                      <div class="flex items-end gap-1 leading-none">
+                        <span class="text-6xl font-bold text-orange-600 leading-none">
+                          {{ currentStreak }}
+                        </span>
+                        <span class="text-2xl font-bold text-orange-400 mb-[6px] leading-none">
+                          일
+                        </span>
+                      </div>
+                    </div>
 
 
-    <!-- 검색 -->
-    <div class="mb-6">
-      <div class="relative">
-        <Search class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size="20" />
-        <input
-          v-model="searchQuery"
-          type="text"
-          placeholder="문제 제목이나 플랫폼으로 검색..."
-          class="saas-input pl-12 h-12"
-        />
-      </div>
-    </div>
 
-    <!-- 리스트 -->
-    <div class="saas-card !p-0 overflow-hidden">
-      <div class="p-4 bg-gray-50 border-b border-[var(--border-light)]">
-        <h3 class="saas-title text-sm">알고리즘 풀이 기록</h3>
-      </div>
-      <div v-if="loading" class="p-8 text-center text-gray-500">
-        Loading...
-      </div>
-      <div v-else-if="algorithms.length === 0" class="p-8 text-center text-gray-500">
-        알고리즘 풀이 기록이 없습니다
-      </div>
-      <div v-else class="overflow-x-auto">
-        <table class="w-full">
-          <thead class="bg-gray-50/50 border-b border-[var(--border-light)]">
-            <tr>
-              <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">문제</th>
-              <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">사이트</th>
-              <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">언어</th>
-              <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">난이도</th>
-              <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">코드</th>
-              <th class="px-6 py-4 text-left text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">날짜</th>
-              <th class="px-6 py-4 text-center text-xs font-semibold text-[var(--text-muted)] uppercase tracking-wider">관리</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-gray-200">
-            <tr
-              v-for="algo in filteredAlgorithms"
-              :key="algo.algo_id"
-              class="hover:bg-gray-50 transition-colors"
-            >
-              <td class="px-6 py-4">
-                <p class="text-gray-800">{{ algo.problem_title }}</p>
-              </td>
-              <td class="px-6 py-4">
-                <span class="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm">
-                  {{ algo.platform }}
-                </span>
-              </td>
-              <td class="px-6 py-4 text-gray-600">{{ algo.language }}</td>
-              <td class="px-6 py-4">
-                <span
-                  class="px-3 py-1 rounded-full text-sm"
-                  :class="getDifficultyBadgeClass(algo.difficulty)"
-                >
-                  {{ algo.difficulty }}
-                </span>
-
-
-              </td>
-              <td class="px-6 py-4">
-                <button 
-                  v-if="algo.code" 
-                  @click="openCodePage(algo)"
-                  class="flex items-center gap-1 text-green-600 hover:text-green-800 transition px-2 py-1 rounded hover:bg-green-50" 
-                  title="코드 보기">
-                  <FileText size="16" />
-                  <span class="text-xs font-medium">보기</span>
-                </button>
-                <span v-else class="text-gray-400 text-xs">-</span>
-              </td>
-              <td class="px-6 py-4 text-gray-600 text-sm">{{ algo.uploaded_at?.split('T')[0] }}</td>
-              <td class="px-6 py-4 text-center">
-                <div class="flex items-center justify-center gap-2">
-                  <button 
-                    @click="openEditModal(algo)"
-                    class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg transition"
-                    title="수정">
-                    <Edit size="16" />
-                  </button>
-                  <button 
-                    @click="deleteAlgorithm(algo.algo_id)"
-                    class="p-1.5 text-red-600 hover:bg-red-50 rounded-lg transition"
-                    title="삭제">
-                    <Trash2 size="16" />
-                  </button>
+                    
+                    <p class="text-xs text-orange-700 leading-relaxed whitespace-pre-wrap font-medium">
+                        {{ streakMessage }}
+                    </p>
                 </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+
+                <!-- Other Stats Grid -->
+                <div class="grid grid-cols-2 gap-3">
+                    <!-- Total -->
+                    <div class="stat-item flex flex-col justify-center items-center">
+                        <div class="flex items-center gap-1 mb-1">
+                            <span class="text-xs text-gray-500">총 문제</span>
+                            <Trophy size="12" class="text-blue-500" />
+                        </div>
+                        <p class="text-lg font-bold text-gray-800">{{ algorithms.length }}</p>
+                    </div>
+
+                    <!-- Difficulty Count (Total types) -->
+                     <div class="stat-item flex flex-col justify-center items-center">
+                        <div class="flex items-center gap-1 mb-1">
+                            <span class="text-xs text-gray-500">난이도</span>
+                            <Flame size="12" class="text-red-500" />
+                        </div>
+                        <p class="text-lg font-bold text-gray-800">{{ Object.keys(difficultyStats).length }}종</p>
+                    </div>
+
+                    <!-- SWEA -->
+                    <div class="stat-item flex flex-col justify-center items-center">
+                        <div class="flex items-center gap-1 mb-1">
+                            <span class="text-xs text-gray-500">SWEA</span>
+                            <Code2 size="12" class="text-purple-500" />
+                        </div>
+                        <p class="text-lg font-bold text-gray-800">{{ platformCountMap['SWEA'] || 0 }}</p>
+                    </div>
+                    
+                    <!-- BOJ -->
+                    <div class="stat-item flex flex-col justify-center items-center">
+                        <div class="flex items-center gap-1 mb-1">
+                            <span class="text-xs text-gray-500">백준</span>
+                            <Code2 size="12" class="text-green-500" />
+                        </div>
+                        <p class="text-lg font-bold text-gray-800">{{ platformCountMap['백준'] || 0 }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
       </div>
+
+      <!-- 2. Difficulty Stats (Assistant Bubble) -->
+      <div class="message-item assistant">
+        <div class="message-bubble assistant highlight-bubble w-full">
+            <span class="text-xs font-bold text-blue-400 mb-2 block">DIFFICULTY BREAKDOWN</span>
+             <div class="flex flex-wrap gap-2">
+                <span
+                  v-for="(count, diff) in difficultyStats"
+                  :key="diff"
+                  class="px-3 py-1 rounded-full text-xs font-medium border"
+                  :class="[getDifficultyBadgeClass(String(diff)), 'border-transparent shadow-sm']"
+                >
+                  {{ diff }} <span class="opacity-60 ml-1">{{ count }}</span>
+                </span>
+
+                <span v-if="Object.keys(difficultyStats).length === 0" class="text-xs text-gray-400">
+                  아직 기록이 없어요
+                </span>
+              </div>
+        </div>
+      </div>
+
+      <!-- 3. Search & Table (Assistant Bubble) -->
+      <div class="message-item assistant">
+        <div class="message-bubble assistant w-full !p-0 overflow-hidden">
+            <!-- Header & Search -->
+            <div class="p-4 border-b border-gray-100 flex flex-col md:flex-row justify-between items-center gap-3 bg-gray-50/50">
+                <div class="relative w-full md:max-w-md flex-1">
+                    <Search class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size="16" />
+                    <input
+                      v-model="searchQuery"
+                      type="text"
+                      placeholder="문제 제목, 플랫폼 검색..."
+                      class="w-full pl-10 pr-4 py-2 bg-white border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm"
+                    />
+                </div>
+                <button 
+                    @click="openCreateModal"
+                    class="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-600 rounded-full text-xs font-bold hover:bg-blue-100 transition whitespace-nowrap">
+                    <Plus size="14" />
+                    문제 추가
+                </button>
+            </div>
+
+            <!-- Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="text-xs text-gray-500 uppercase bg-gray-50/30 border-b border-gray-100">
+                        <tr>
+                            <th class="px-6 py-3 font-medium">문제</th>
+                            <th class="px-6 py-3 font-medium">플랫폼</th>
+                            <th class="px-6 py-3 font-medium">언어</th>
+                            <th class="px-6 py-3 font-medium">난이도</th>
+                            <th class="px-6 py-3 font-medium">코드</th>
+                            <th class="px-6 py-3 font-medium">날짜</th>
+                            <th class="px-6 py-3 font-medium text-center">관리</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr v-if="loading">
+                            <td colspan="7" class="px-6 py-8 text-center text-gray-400">데이터를 불러오는 중...</td>
+                        </tr>
+                        <tr v-else-if="algorithms.length === 0">
+                            <td colspan="7" class="px-6 py-8 text-center text-gray-400">기록이 없습니다.</td>
+                        </tr>
+                        <tr v-else v-for="algo in filteredAlgorithms" :key="algo.algo_id" class="border-b border-gray-50 hover:bg-gray-50/50 transition last:border-0">
+                            <td class="px-6 py-4 font-medium text-gray-800 whitespace-pre-wrap">{{ algo.problem_title }}</td>
+                            <td class="px-6 py-4">
+                                <span class="px-2.5 py-1 bg-blue-50 text-blue-600 rounded-full text-xs font-medium">
+                                  {{ algo.platform }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4 text-gray-500">{{ algo.language }}</td>
+                            <td class="px-6 py-4">
+                                <span class="text-xs font-medium" :class="getDifficultyBadgeClass(algo.difficulty)">
+                                  {{ algo.difficulty }}
+                                </span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <button 
+                                  v-if="algo.code" 
+                                  @click="openCodePage(algo)"
+                                  class="flex items-center gap-1 text-gray-400 hover:text-blue-500 transition" 
+                                  title="코드 보기">
+                                  <FileText size="14" />
+                                </button>
+                                <span v-else class="text-gray-300">-</span>
+                            </td>
+                            <td class="px-6 py-4 text-gray-400 text-xs">{{ algo.uploaded_at?.split('T')[0] }}</td>
+                            <td class="px-6 py-4 text-center">
+                                <div class="flex items-center justify-center gap-2">
+                                    <button @click="openEditModal(algo)" class="text-gray-400 hover:text-blue-500 transition">
+                                        <Edit size="14" />
+                                    </button>
+                                    <button @click="deleteAlgorithm(algo.algo_id)" class="text-gray-400 hover:text-red-500 transition">
+                                        <Trash2 size="14" />
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+      </div>
+
     </div>
 
-    <!-- Add/Edit Modal -->
-    <div v-if="showModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        <div class="flex items-center justify-between mb-4">
-          <h3 class="text-xl font-semibold text-gray-800">{{ isEditMode ? '알고리즘 문제 수정' : '알고리즘 문제 추가' }}</h3>
-          <button @click="showModal = false" class="text-gray-500 hover:text-gray-700">
-            <X size="24" />
-          </button>
+    <!-- Modal -->
+    <div v-if="showModal" class="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto animate-fade-in-up">
+        <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+            <h3 class="font-bold text-gray-800">{{ isEditMode ? '문제 수정' : '문제 추가' }}</h3>
+            <button @click="showModal = false" class="text-gray-400 hover:text-gray-600">
+                <X size="20" />
+            </button>
         </div>
 
-        <form @submit.prevent="addAlgorithm" class="space-y-4">
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">문제 제목</label>
-            <input 
-              v-model="newAlgorithm.problem_title" 
-              type="text" 
-              required
-              placeholder="예: 백준 1753 - 최단경로"
-              class="saas-input" />
-          </div>
+        <form @submit.prevent="addAlgorithm" class="p-6 space-y-5">
+            <!-- Form Content (Same logic, better styling) -->
+             <div class="space-y-1.5">
+                <label class="text-xs font-bold text-gray-500 ml-1">문제 제목</label>
+                <textarea 
+                  v-model="newAlgorithm.problem_title" 
+                  required
+                  rows="2"
+                  placeholder="예: 백준 1753 - 최단경로"
+                  class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm resize-none"
+                ></textarea>
+            </div>
 
-          <div class="grid grid-cols-2 gap-4">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">플랫폼</label>
+            <div class="grid grid-cols-2 gap-4">
+                <div class="space-y-1.5">
+                    <label class="text-xs font-bold text-gray-500 ml-1">플랫폼</label>
+                    <select
+                        v-model="newAlgorithm.platform"
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm appearance-none"
+                    >
+                        <option disabled value="">플랫폼 선택</option>
+                        <option value="백준">백준</option>
+                        <option value="SWEA">SWEA</option>
+                        <option value="custom">직접 입력</option>
+                    </select>
+                    <input
+                      v-if="newAlgorithm.platform === 'custom'"
+                      v-model="customPlatform"
+                      type="text"
+                      placeholder="플랫폼 이름 (예: LeetCode)"
+                      class="mt-2 w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm"
+                    />
+                </div>
 
-              <select
-                v-model="newAlgorithm.platform"
-                class="saas-input"
-              >
-                <option disabled value="">플랫폼 선택</option>
-                <option value="백준">백준</option>
-                <option value="SWEA">SWEA</option>
-                <option value="custom">직접 입력</option>
-              </select>
+                <div class="space-y-1.5">
+                    <label class="text-xs font-bold text-gray-500 ml-1">언어</label>
+                    <select 
+                        v-model="newAlgorithm.language"
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm appearance-none">
+                        <option>Python</option>
+                        <option>Java</option>
+                        <option>C++</option>
+                        <option>JavaScript</option>
+                        <option>C</option>
+                    </select>
+                </div>
+            </div>
 
-              <div v-if="newAlgorithm.platform === 'custom'" class="mt-2">
+            <div class="space-y-1.5">
+                <label class="text-xs font-bold text-gray-500 ml-1">난이도</label>
+                <!-- BOJ -->
+                <div v-if="isBOJ" class="grid grid-cols-2 gap-3">
+                    <select
+                        v-model="bojTier"
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm appearance-none"
+                    >
+                        <option disabled value="">티어 선택</option>
+                        <option v-for="tier in bojTiers" :key="tier" :value="tier">{{ tier }}</option>
+                    </select>
+                    <select
+                        v-model="bojLevel"
+                        :disabled="!bojTier"
+                        class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm appearance-none"
+                    >
+                        <option disabled value="">레벨</option>
+                        <option v-for="level in bojLevels" :key="level" :value="level">{{ level }}</option>
+                    </select>
+                </div>
+                <!-- SWEA -->
+                <select
+                  v-else-if="isSWEA"
+                  v-model="newAlgorithm.difficulty"
+                  class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm appearance-none"
+                >
+                  <option disabled value="">난이도 선택</option>
+                  <option v-for="d in sweaDifficulties" :key="d" :value="d">{{ d }}</option>
+                </select>
+                <!-- Custom -->
                 <input
-                  v-model="customPlatform"
+                  v-else
+                  v-model="newAlgorithm.difficulty"
                   type="text"
-                  placeholder="플랫폼 이름을 입력하세요 (예: LeetCode)"
-                  class="saas-input"
+                  placeholder="난이도 직접 입력"
+                  class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm"
                 />
-              </div>
             </div>
 
-
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">언어</label>
-              <select 
-                v-model="newAlgorithm.language"
-                class="saas-input">
-                <option>Python</option>
-                <option>Java</option>
-                <option>C++</option>
-                <option>JavaScript</option>
-                <option>C</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">난이도</label>
-
-            <!-- 백준 -->
-            <div v-if="isBOJ" class="grid grid-cols-2 gap-3">
-              <!-- 티어 -->
-              <select
-                v-model="bojTier"
-                class="saas-input"
-              >
-                <option disabled value="">티어 선택</option>
-                <option v-for="tier in bojTiers" :key="tier" :value="tier">
-                  {{ tier }}
-                </option>
-              </select>
-
-              <!-- 레벨 -->
-              <select
-                v-model="bojLevel"
-                :disabled="!bojTier"
-                class="saas-input"
-              >
-                <option disabled value="">레벨</option>
-                <option v-for="level in bojLevels" :key="level" :value="level">
-                  {{ level }}
-                </option>
-              </select>
+            <div class="space-y-1.5">
+                <label class="text-xs font-bold text-gray-500 ml-1">코드 파일</label>
+                <div class="flex items-center gap-3">
+                    <label class="flex items-center gap-2 px-4 py-3 bg-gray-50 text-gray-600 rounded-xl cursor-pointer hover:bg-gray-100 transition border border-gray-200 w-full justify-center">
+                        <Upload size="18" />
+                        <span class="text-sm font-medium">파일 선택 (.py, .java, .cpp, .js)</span>
+                        <input 
+                          type="file" 
+                          accept=".py,.java,.cpp,.js" 
+                          @change="handleFileUpload" 
+                          class="hidden" />
+                    </label>
+                </div>
+                <p v-if="fileName" class="text-sm text-green-600 flex items-center gap-1 font-medium mt-2 ml-1">
+                    <CheckCircle2 size="14" />
+                    {{ fileName }}
+                </p>
             </div>
 
-            <!-- SWEA -->
-            <select
-              v-else-if="isSWEA"
-              v-model="newAlgorithm.difficulty"
-              class="saas-input"
-            >
-              <option disabled value="">난이도 선택</option>
-              <option v-for="d in sweaDifficulties" :key="d" :value="d">
-                {{ d }}
-              </option>
-            </select>
-
-            <!-- 기타 플랫폼 -->
-            <input
-              v-else
-              v-model="newAlgorithm.difficulty"
-              type="text"
-              placeholder="난이도를 직접 입력하세요"
-              class="saas-input"
-            />
-          </div>
-
-
-          <div>
-            <label class="block text-sm font-medium text-gray-700 mb-1">코드 파일</label>
-            <div class="flex items-center gap-3">
-              <label class="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg cursor-pointer hover:bg-gray-200 transition border border-gray-300">
-                <Upload size="18" />
-                파일 선택
-                <input 
-                  type="file" 
-                  accept=".py,.java,.cpp,.js" 
-                  @change="handleFileUpload" 
-                  class="hidden" />
-              </label>
-              <span v-if="fileName" class="text-sm text-green-600 flex items-center gap-1 font-medium">
-                <CheckCircle2 size="16" />
-                {{ fileName }}
-              </span>
-              <span v-else class="text-sm text-gray-400">선택된 파일 없음</span>
+            <div class="flex gap-3 pt-2">
+                <button 
+                    type="button"
+                    @click="showModal = false"
+                    class="flex-1 px-4 py-3 bg-gray-100 text-gray-600 rounded-xl text-sm font-bold hover:bg-gray-200 transition">
+                    취소
+                </button>
+                <button 
+                    type="submit"
+                    class="flex-1 px-4 py-3 btn-primary rounded-xl text-sm font-bold shadow-lg shadow-blue-600/20">
+                    {{ isEditMode ? '수정하기' : '추가하기' }}
+                </button>
             </div>
-            <p class="text-xs text-gray-500 mt-1 ml-1">
-              * Python(.py), Java(.java), C++(.cpp), JavaScript(.js) 파일 업로드 가능
-            </p>
-          </div>
-
-
-          <div class="flex gap-3 mt-6">
-            <button 
-              type="submit"
-              class="flex-1 px-4 py-2 btn-primary rounded-lg transition">
-              {{ isEditMode ? '수정' : '추가' }}
-            </button>
-            <button 
-              type="button"
-              @click="showModal = false"
-              class="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
-              취소
-            </button>
-          </div>
         </form>
       </div>
     </div>
+
   </div>
 </template>
+
+<style scoped>
+/* Page Layout */
+.page-wrapper {
+  width: 100%;
+  min-height: 100%;
+  background-color: white;
+  display: flex;
+  justify-content: center;
+  padding-top: 2rem;
+  padding-bottom: 4rem;
+}
+
+.content-container {
+  width: 100%;
+  max-width: 850px;
+  padding: 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.header-section {
+  text-align: center;
+  margin-bottom: 1rem;
+}
+
+/* Chat Bubbles */
+.message-item {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+}
+
+.message-item.assistant {
+  justify-content: flex-start;
+}
+
+.message-bubble {
+  padding: 20px 24px;
+  border-radius: 20px;
+  border-bottom-left-radius: 4px;
+  font-size: 15px;
+  line-height: 1.6;
+  box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.05);
+  background-color: #F3F4F6;
+  color: #1F2937;
+  border: 1px solid #E5E7EB;
+}
+
+.highlight-bubble {
+  background-color: #EFF6FF;
+  border-color: #DBEAFE;
+}
+
+/* Stats */
+.stat-item {
+    background-color: white;
+    padding: 16px;
+    border-radius: 16px;
+    text-align: center;
+    border: 1px solid #E5E7EB;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+/* Animation */
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in-up {
+    animation: fadeInUp 0.2s ease-out forwards;
+}
+</style>

@@ -206,9 +206,6 @@ const statusColor = (s: string) =>
 
       <!-- 1. Stats Dashboard (Assistant Bubble) -->
       <div class="message-item assistant">
-        <div class="profile-icon">
-            <TrendingUp size="20" class="text-white" />
-        </div>
         <div class="message-bubble assistant w-full">
             <span class="text-xs font-bold text-gray-400 mb-3 block">ATTENDANCE DASHBOARD</span>
             

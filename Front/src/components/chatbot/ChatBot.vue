@@ -89,7 +89,8 @@ const handleSend = async () => {
 }
 
 const onKeydown = (e: KeyboardEvent) => {
-  if (e.key === 'Enter' && !e.shiftKey) {
+  // Cmd+Enter (Mac) or Ctrl+Enter (Windows/Linux) to send
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
     e.preventDefault()
     handleSend()
   }
@@ -136,7 +137,7 @@ const onKeydown = (e: KeyboardEvent) => {
             v-model="inputMessage"
             rows="1"
             class="input-textarea"
-            placeholder="메시지를 입력하세요"
+            placeholder="메시지를 입력하세요 (전송: Cmd+Enter)"
             @keydown="onKeydown"
             @input="e => autoResize(e.target as HTMLTextAreaElement)"
           />
