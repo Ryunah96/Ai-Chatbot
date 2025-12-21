@@ -9,7 +9,7 @@ checkAuth()
 <template>
   <div class="app-container">
     <Navbar />
-    <div class="main-content">
+    <div class="app-main">
       <router-view />
     </div>
   </div>
@@ -32,7 +32,7 @@ body {
   overflow: visible; /* hidden → visible */
 }
 
-.main-content {
+.app-main {
   margin-top: 80px;
   flex: 1;
   display: flex;

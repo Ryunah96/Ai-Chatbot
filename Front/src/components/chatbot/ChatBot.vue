@@ -21,7 +21,7 @@ const scrollToBottom = async () => {
 
 const autoResize = (el: HTMLTextAreaElement) => {
   el.style.height = 'auto'
-  el.style.height = Math.min(el.scrollHeight, 160) + 'px'
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px'
 }
 
 const loadMessages = async (sessionId: string) => {
@@ -47,32 +47,41 @@ const handleSend = async () => {
   const text = inputMessage.value.trim()
   if (!text || isLoading.value) return
 
-  // 1. 사용자 메시지 즉시 추가
   messages.value.push({ role: 'user', content: text })
   inputMessage.value = ''
   isLoading.value = true
   scrollToBottom()
 
   try {
-    // 2. API 호출
     const res = await api.post('/chatbot/', {
       query: text,
       session_id: currentSessionId.value || undefined,
     })
     
-    // 세션 ID가 새로 생성된 경우 업데이트
-    if (!currentSessionId.value && res.data.session_id) {
-      setSessionId(res.data.session_id)
-    }
-
-    // 3. 답변 추가
-    messages.value.push({ role: 'assistant', content: res.data.response })
+    if (!currentSessionId.value) setSessionId(res.data.session_id)
     
-    // 사이드바 목록 갱신을 위해 호출
+    // 타이핑 효과 구현
+    // 만약 " - " 패턴이 있으면 가독성을 위해 줄바꿈을 추가함
+    const fullContent = res.data.response.replace(/ - /g, '\n- ')
+    const assistantMessage = ref({ role: 'assistant', content: '' })
+    messages.value.push(assistantMessage.value)
+    
+    const targetIdx = messages.value.length - 1
+    let charIdx = 0
+    
+    const typingTimer = setInterval(() => {
+      if (charIdx < fullContent.length) {
+        messages.value[targetIdx].content += fullContent[charIdx]
+        charIdx++
+        // 매 글자마다 스크롤을 내리면 부자연스러우므로 가끔씩 혹은 글자 길이에 따라
+        if (charIdx % 5 === 0) scrollToBottom()
+      } else {
+        clearInterval(typingTimer)
+        scrollToBottom()
+      }
+    }, 15) // 속도 조절 15ms
+
     await fetchSessions() 
-  } catch (err) {
-    console.error("챗봇 응답 에러:", err)
-    messages.value.push({ role: 'assistant', content: "죄송합니다. 응답을 생성하는 중 오류가 발생했습니다." })
   } finally {
     isLoading.value = false
     scrollToBottom()
@@ -89,26 +98,22 @@ const onKeydown = (e: KeyboardEvent) => {
 
 <template>
   <div class="chatbot-wrapper">
-    <!-- 메시지 스크롤 영역 -->
     <div ref="scrollContainer" class="messages-scroll-area">
-      
-      <!-- 초기 화면 -->
       <div v-if="messages.length === 0" class="initial-screen">
         <div class="initial-content">
           <h1 class="text-4xl font-bold text-gray-800 mb-2">무엇을 도와드릴까요?</h1>
-          <p class="text-xl text-gray-400">SSAFY ALPHA AI 챗봇</p>
+          <p class="text-xl text-gray-400">SSAFY AI 챗봇</p>
         </div>
       </div>
 
-      <!-- 메시지 목록 -->
       <div v-else class="messages-list">
         <div v-for="(m, i) in messages" :key="i" class="message-item" :class="m.role">
           <div class="message-bubble" :class="m.role">
             {{ m.content }}
           </div>
         </div>
-        
-        <!-- 타이핑 인디케이터 (로딩 중일 때 표시) -->
+
+        <!-- 타이핑 인디케이터 -->
         <div v-if="isLoading" class="message-item assistant">
           <div class="typing-indicator-wrapper">
             <div class="typing-indicator-bubble">
@@ -124,7 +129,6 @@ const onKeydown = (e: KeyboardEvent) => {
       </div>
     </div>
 
-    <!-- 입력창 고정 영역 -->
     <div class="input-fixed-bottom">
       <div class="input-container">
         <div class="input-box">
@@ -140,9 +144,8 @@ const onKeydown = (e: KeyboardEvent) => {
             @click="handleSend" 
             :disabled="!inputMessage.trim() || isLoading" 
             class="send-button"
-            title="보내기"
           >
-            <Send :size="22" />
+            <Send :size="20" />
           </button>
         </div>
         <p class="disclaimer">SSAFY AI는 실수를 할 수 있습니다. 중요한 정보를 확인하세요.</p>
@@ -153,27 +156,30 @@ const onKeydown = (e: KeyboardEvent) => {
 
 <style scoped>
 .chatbot-wrapper {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  background-color: white;
-  overflow: hidden;
-}
-
-.messages-scroll-area {
+  display: flex;
+  flex-direction: column;
+  /* Layout.vue 내부에서 올바르게 위치하도록 absolute 사용 */
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
+  background-color: white;
+  overflow: hidden;
+  z-index: 1;
+}
+
+.messages-scroll-area {
+  flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
-  padding-bottom: 160px; /* 입력창과 여유 공간 */
+  padding: 0;
+  padding-bottom: 120px;
   scroll-behavior: smooth;
 }
 
 .messages-scroll-area::-webkit-scrollbar {
-  width: 6px;
+  width: 5px;
 }
 
 .messages-scroll-area::-webkit-scrollbar-thumb {
@@ -185,8 +191,8 @@ const onKeydown = (e: KeyboardEvent) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: calc(100vh - 300px);
-  padding: 2rem 1rem;
+  min-height: calc(100vh - 280px);
+  padding: 0 1rem;
 }
 
 .initial-content {
@@ -195,9 +201,9 @@ const onKeydown = (e: KeyboardEvent) => {
 }
 
 .messages-list {
-  max-width: 850px;
+  max-width: 800px;
   margin: 0 auto;
-  padding: 2.5rem 1rem;
+  padding: 0 1rem;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
@@ -218,36 +224,32 @@ const onKeydown = (e: KeyboardEvent) => {
 
 .message-bubble {
   max-width: 85%;
-  padding: 14px 22px;
+  padding: 12px 20px;
   border-radius: 20px;
   font-size: 15px;
   line-height: 1.6;
-  box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.05);
-  word-wrap: break-word;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+  /* 줄바꿈 및 긴 단어 처리 추가 */
   white-space: pre-wrap;
+  word-break: break-all;
 }
 
 .message-bubble.user {
   background-color: #3B82F6;
   color: white;
-  border-bottom-right-radius: 4px;
 }
 
 .message-bubble.assistant {
   background-color: #F3F4F6;
   color: #1F2937;
-  border-bottom-left-radius: 4px;
-  border: 1px solid #E5E7EB;
 }
 
 /* Typing Indicator Styling */
 .typing-indicator-bubble {
   background-color: #F3F4F6;
-  padding: 14px 22px;
+  padding: 12px 20px;
   border-radius: 20px;
-  border-bottom-left-radius: 4px;
-  border: 1px solid #E5E7EB;
-  box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
 }
 
 .typing-indicator {
@@ -282,7 +284,7 @@ const onKeydown = (e: KeyboardEvent) => {
 }
 
 .typing-status-text {
-  font-size: 12px;
+  font-size: 11px;
   color: #9CA3AF;
   margin-left: 4px;
   animation: pulse 2s infinite ease-in-out;
@@ -294,37 +296,34 @@ const onKeydown = (e: KeyboardEvent) => {
 }
 
 .input-fixed-bottom {
-  position: absolute;
+  position: fixed;
   bottom: 0;
-  left: 0;
+  /* Layout.vue의 사이드바 너비를 고려한 left 설정 */
+  left: 288px; 
   right: 0;
   background: white;
-  border-top: 1px solid #F3F4F6;
-  box-shadow: 0 -4px 15px rgba(0, 0, 0, 0.03);
   z-index: 10;
 }
 
 .input-container {
-  max-width: 850px;
+  max-width: 800px;
   margin: 0 auto;
-  padding: 1.25rem 1rem 2rem 1rem;
+  padding: 1rem;
 }
 
 .input-box {
-  background-color: #F0F4F9;
-  border-radius: 28px;
+  background-color: #F3F4F6;
+  border-radius: 24px;
   display: flex;
   align-items: flex-end;
-  padding: 0.6rem 1.25rem;
+  padding: 0.5rem 0.75rem;
   border: 1px solid #E5E7EB;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
   transition: all 0.2s;
 }
 
 .input-box:focus-within {
   border-color: #3B82F6;
-  background-color: white;
-  box-shadow: 0 4px 15px rgba(59, 130, 246, 0.1);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 
 .input-textarea {
@@ -332,18 +331,16 @@ const onKeydown = (e: KeyboardEvent) => {
   background: transparent;
   border: none;
   outline: none;
-  padding: 0.6rem 0.5rem;
+  padding: 0.5rem;
   font-size: 15px;
   line-height: 1.5;
-  resize: none !important;
-  max-height: 160px;
-  font-family: inherit;
+  resize: none;
+  max-height: 120px;
 }
 
 .send-button {
   flex-shrink: 0;
-  padding: 0.6rem;
-  margin-bottom: 0.2rem;
+  padding: 0.5rem;
   color: #3B82F6;
   background: none;
   border: none;
@@ -351,22 +348,23 @@ const onKeydown = (e: KeyboardEvent) => {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s;
+  transition: opacity 0.2s;
+  border-radius: 50%;
+}
+
+.send-button:hover:not(:disabled) {
+  background-color: rgba(59, 130, 246, 0.1);
 }
 
 .send-button:disabled {
-  color: #D1D5DB;
+  opacity: 0.3;
   cursor: not-allowed;
 }
 
-.send-button:not(:disabled):hover {
-  transform: scale(1.1);
-}
-
 .disclaimer {
-  font-size: 10px;
+  font-size: 11px;
   text-align: center;
   color: #9CA3AF;
-  margin-top: 0.75rem;
+  margin-top: 0.5rem;
 }
 </style>

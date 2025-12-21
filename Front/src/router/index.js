@@ -8,7 +8,7 @@ import CodeView from '../views/CodeView.vue'
 import HomeView from '../views/HomeView.vue'
 
 // ChatBot을 Layout으로 감싼 페이지로 변경
-import ChatBotPage from '../views/ChatBotPage.vue'
+import ChatBotView from '../views/ChatBotView.vue'
 
 import MyPage from '../components/common/MyPage.vue'
 import Attendance from '../components/academics/Attendance.vue'
@@ -53,7 +53,7 @@ const router = createRouter({
         {
             path: '/chatbot',
             name: 'chatbot',
-            component: ChatBotPage  // ChatBot 대신 ChatBotPage 사용
+            component: ChatBotView  // ChatBot 대신 ChatBotView 사용
         },
         {
             path: '/mypage',

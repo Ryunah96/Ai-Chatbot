@@ -60,7 +60,7 @@ const selectSession = (sessionId: string) => {
             class="new-chat-button"
           >
             <Plus :size="18" />
-            <span class="button-text">새 채팅 +</span>
+            <span class="button-text">새 채팅</span>
           </button>
         </div>
 
@@ -126,7 +126,7 @@ const selectSession = (sessionId: string) => {
 
     <!-- 메인 컨텐츠 -->
     <main 
-      class="main-content"
+      class="layout-main"
       :class="{ 'main-chatbot': props.currentPage === 'chatbot' }"
     >
       <div 
@@ -170,6 +170,7 @@ const selectSession = (sessionId: string) => {
   flex-direction: column;
   height: 100%;
   overflow: hidden;
+  padding-top: 1rem;
 }
 
 /* 새 채팅 버튼 영역 */
@@ -394,7 +395,7 @@ const selectSession = (sessionId: string) => {
 }
 
 /* ===== 메인 컨텐츠 ===== */
-.main-content {
+.layout-main {
   flex: 1;
   background-color: white;
   position: relative;
