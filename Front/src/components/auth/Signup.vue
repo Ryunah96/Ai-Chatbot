@@ -167,6 +167,23 @@ const checkNickname = async () => {
     alert('중복 확인 중 오류가 발생했습니다.')
   }
 }
+const checkStudentId = async () => {
+  if (!formData.value.studentId) {
+    alert('학번을 입력해주세요.')
+    return
+  }
+  try {
+    const response = await api.post('/auth/check-student-number/', { student_number: formData.value.studentId })
+    if (response.data.available) {
+      alert('사용 가능한 학번입니다.')
+    } else {
+      alert('이미 등록된 학번입니다.')
+    }
+  } catch (error) {
+    console.error(error)
+    alert('중복 확인 중 오류가 발생했습니다.')
+  }
+}
 </script>
 
 <template>
@@ -186,10 +203,15 @@ const checkNickname = async () => {
             <!-- 학번 -->
             <div>
               <label class="block text-sm text-[var(--text-body)] mb-2">학번</label>
-              <div class="relative">
-                <User class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size="18"/>
-                <input v-model="formData.studentId" required placeholder="0123456"
-                  class="saas-input pl-10" />
+              <div class="flex gap-2">
+                <div class="relative flex-1">
+                  <User class="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]" size="18"/>
+                  <input v-model="formData.studentId" required placeholder="0123456"
+                    class="saas-input pl-10" />
+                </div>
+                <button type="button" @click="checkStudentId" class="px-3 py-2 bg-gray-50 text-[var(--text-muted)] rounded-lg hover:bg-gray-100 text-sm whitespace-nowrap border border-[var(--border-light)] transition">
+                  중복확인
+                </button>
               </div>
             </div>
 

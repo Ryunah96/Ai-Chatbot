@@ -127,6 +127,22 @@ def check_nickname(request):
         return Response({'available': True, 'message': '사용 가능한 닉네임입니다.'}, status=status.HTTP_200_OK)
 
 
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def check_student_number(request):
+    """
+    Check if student_number already exists
+    """
+    student_number = request.data.get('student_number')
+    if not student_number:
+        return Response({'error': 'Student number is required'}, status=status.HTTP_400_BAD_REQUEST)
+    
+    if Student.objects.filter(student_number=student_number).exists():
+        return Response({'available': False, 'message': '이미 등록된 학번입니다.'}, status=status.HTTP_200_OK)
+    else:
+        return Response({'available': True, 'message': '사용 가능한 학번입니다.'}, status=status.HTTP_200_OK)
+
+
 # ========================================
 # 학생 기본 CRUD
 # ========================================
