@@ -1,4 +1,4 @@
-<!-- // ---------------------------------------------------------
+ <!-- // ---------------------------------------------------------
 // 📌 Schedule.vue — SSAFY 학생 일정 관리 컴포넌트
 //
 // 기능 요약:
@@ -48,11 +48,61 @@ const editingId = ref<number | null>(null) // 수정할 일정 ID 저장
 const newSchedule = ref<Partial<ScheduleItem>>({
   title: "",
   description: "",
-  category: "수업",
+  category: "",
   start_date: "",
   end_date: "",
   reminder: false,
 })
+
+// 직접 입력 카테고리 상태
+const customCategory = ref('')
+const defaultCategories = ['수업', '발표', '상담', '회의', '평가', '과제', '일정']
+const userCategories = ref<string[]>([])
+const showCategoryManager = ref(false)
+const newCategoryInput = ref('')
+
+// 로컬 스토리지 키 (학생별 구분)
+const getStorageKey = () => `ssafy_categories_${currentUser.value?.student_id || 'guest'}`
+
+// 카테고리 로드/저장
+const loadUserCategories = () => {
+  const saved = localStorage.getItem(getStorageKey())
+  if (saved) {
+    try {
+      userCategories.value = JSON.parse(saved)
+    } catch (e) {
+      console.error('Failed to parse categories', e)
+    }
+  } else {
+    // 초기값 설정
+    userCategories.value = [...defaultCategories]
+  }
+}
+
+const saveUserCategories = () => {
+  localStorage.setItem(getStorageKey(), JSON.stringify(userCategories.value))
+}
+
+// 전체 카테고리 목록 (사용자 정의 목록 + 현재 데이터에 존재하는 것)
+const allCategories = computed(() => {
+  const fromSchedules = schedules.value.map(s => s.category)
+  const combined = [...userCategories.value, ...fromSchedules]
+  return [...new Set(combined)].filter(Boolean)
+})
+
+// 카테고리 추가/삭제
+const addUserCategory = (cat: string) => {
+  const trimmed = cat.trim()
+  if (trimmed && !allCategories.value.includes(trimmed)) {
+    userCategories.value.push(trimmed)
+    saveUserCategories()
+  }
+}
+
+const removeUserCategory = (cat: string) => {
+  userCategories.value = userCategories.value.filter(c => c !== cat)
+  saveUserCategories()
+}
 
 // 일정 목록 로드 불러오기 (GET) -> /students/{id}/schedules/ 요청하여 일정 전체 가져오기 (로그인된 학생의 일정 전체를 가져오는 함수)
 const loadSchedules = async () => {
@@ -76,10 +126,18 @@ const openEditModal = (schedule: ScheduleItem) => {
   editingId.value = schedule.schedule_id!
 
   // 기존 데이터를 newSchedule에 할당 -> 수정 폼에 자동으로 반영됨
+  if (allCategories.value.includes(schedule.category)) {
+    newSchedule.value.category = schedule.category
+    customCategory.value = ''
+  } else {
+    newSchedule.value.category = 'custom'
+    customCategory.value = schedule.category
+  }
+
   newSchedule.value = {
+    ...newSchedule.value,
     title: schedule.title,
     description: schedule.description || '',
-    category: schedule.category,
     start_date: schedule.start_date.split('T')[0], // 날짜만 추출
     end_date: schedule.end_date.split('T')[0],
     reminder: schedule.reminder,
@@ -97,11 +155,12 @@ const openCreateModal = () => {
   newSchedule.value = {
     title: "",
     description: "",
-    category: "수업",
+    category: "",
     start_date: "",
     end_date: "",
     reminder: false,
   }
+  customCategory.value = ''
   showModal.value = true
 }
 
@@ -117,12 +176,26 @@ const handleAddSchedule = async () => {
   if (!currentUser.value?.student_id) return
 
   try {
+    const finalCategory = newSchedule.value.category === 'custom' 
+      ? customCategory.value.trim() 
+      : newSchedule.value.category
+
+    if (!finalCategory) {
+      alert("카테고리를 선택하거나 입력해주세요.")
+      return
+    }
+
+    // 직접 입력한 경우 사용자 카테고리에 추가
+    if (newSchedule.value.category === 'custom') {
+      addUserCategory(finalCategory)
+    }
+
     if (isEditMode.value && editingId.value) {
       // --- 일정 수정 ---
       await api.put(`/schedules/${editingId.value}/`, {
         title: newSchedule.value.title,
         description: newSchedule.value.description || '',
-        category: newSchedule.value.category,
+        category: finalCategory,
         start_date: newSchedule.value.start_date + 'T09:00:00',
         end_date: newSchedule.value.end_date + 'T18:00:00',
         reminder: !!newSchedule.value.reminder,
@@ -134,7 +207,7 @@ const handleAddSchedule = async () => {
       await api.post(`/students/${currentUser.value.student_id}/schedules/`, {
         title: newSchedule.value.title,
         description: newSchedule.value.description || '',
-        category: newSchedule.value.category,
+        category: finalCategory,
         start_date: newSchedule.value.start_date + 'T09:00:00',
         end_date: newSchedule.value.end_date + 'T18:00:00',
         reminder: !!newSchedule.value.reminder,
@@ -145,7 +218,8 @@ const handleAddSchedule = async () => {
 
     // 저장 후 폼 리셋 + 재로딩
     showModal.value = false
-    newSchedule.value = { title: "", description: "", category: "수업", start_date: "", end_date: "", reminder: false }
+    newSchedule.value = { title: "", description: "", category: "", start_date: "", end_date: "", reminder: false }
+    customCategory.value = ''
     await loadSchedules()
   } catch (error) {
     console.error('Failed to save schedule:', error)
@@ -178,7 +252,8 @@ const getCategoryColor = (category: string) => {
     회의: "bg-yellow-100 text-yellow-700",
     평가: "bg-red-100 text-red-700",
     과제: "bg-orange-100 text-orange-700",
-  }[category] || "bg-gray-100 text-gray-700"
+    일정: "bg-indigo-100 text-indigo-700",
+  }[category] || "bg-gray-100 text-gray-700 border-gray-200"
 }
 
 
@@ -248,166 +323,344 @@ const calendarDays = computed(() => {
 // 컴포넌트 로드 시 일정 목록 자동 불러오기
 onMounted(() => {
   loadSchedules()
+  loadUserCategories()
 })
 </script>
 
 <template>
-  <div class="max-w-6xl mx-auto pb-10">
-    <div class="flex items-center justify-between mb-8">
-      <h2 class="saas-title text-2xl">일정 관리</h2>
-      <button class="flex items-center gap-2 px-4 py-2 btn-primary rounded-lg"
-        @click="openCreateModal">
-        <Plus size="20" /> 일정 추가
-      </button>
-    </div>
+  <div class="page-wrapper">
+    <div class="content-container">
+      
+      <!-- Header Section -->
+      <div class="header-section">
+        <h2 class="text-2xl font-bold text-gray-800">일정 관리</h2>
+        <p class="text-sm text-gray-400 mt-1">SSAFY Student Schedule Tracker</p>
+      </div>
 
-    <!-- 달력 -->
-    <div class="saas-card mb-8">
-      <div class="flex items-center gap-3 mb-6">
-        <CalendarIcon class="text-[var(--primary-blue)]" size="24" />
-        <div class="flex items-center gap-2">
-          <button @click="prevMonth" class="p-1 hover:bg-gray-100 rounded-full transition-colors">
-            <ChevronLeft size="20" class="text-gray-600" />
-          </button>
-          <h3 class="saas-title text-lg min-w-[140px] text-center">
-            {{ currentYear }}년 {{ currentMonth + 1 }}월
-          </h3>
-          <button @click="nextMonth" class="p-1 hover:bg-gray-100 rounded-full transition-colors">
-            <ChevronRight size="20" class="text-gray-600" />
-          </button>
+      <!-- 1. Calendar Dashboard (Assistant Bubble) -->
+      <div class="message-item assistant">
+        <div class="message-bubble assistant w-full">
+          <div class="flex items-center justify-between mb-4">
+            <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">SCHEDULE CALENDAR</span>
+            <button 
+              @click="openCreateModal"
+              class="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-600 rounded-full text-xs font-bold hover:bg-blue-100 transition whitespace-nowrap">
+              <Plus size="14" />
+              일정 추가
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-gray-100 p-4 shadow-sm">
+            <div class="flex items-center justify-center gap-6 mb-6">
+              <button @click="prevMonth" class="p-2 hover:bg-gray-50 rounded-xl transition text-gray-400 hover:text-blue-500">
+                <ChevronLeft size="20" />
+              </button>
+              <h3 class="text-lg font-bold text-gray-800 min-w-[140px] text-center">
+                {{ currentYear }}년 {{ currentMonth + 1 }}월
+              </h3>
+              <button @click="nextMonth" class="p-2 hover:bg-gray-50 rounded-xl transition text-gray-400 hover:text-blue-500">
+                <ChevronRight size="20" />
+              </button>
+            </div>
+
+            <div class="grid grid-cols-7 gap-2">
+              <div v-for="d in ['일','월','화','수','목','금','토']" :key="d" 
+                class="text-[10px] font-bold text-gray-400 uppercase tracking-tighter pb-2 text-center">
+                {{ d }}
+              </div>
+
+              <div
+                v-for="(d,i) in calendarDays"
+                :key="i"
+                class="aspect-square rounded-xl border flex flex-col items-start justify-start p-1.5 text-[10px] transition-all relative group"
+                :class="[
+                  d.valid ? 'bg-white border-gray-100 hover:border-blue-200 hover:shadow-md hover:-translate-y-0.5' : 'bg-gray-50/30 border-transparent opacity-30',
+                  d.schedules && d.schedules.length > 0 && d.valid && 'bg-blue-50/20'
+                ]"
+              >
+                <span v-if="d.valid" class="font-bold" :class="[
+                  (i % 7 === 0) ? 'text-red-400' : (i % 7 === 6) ? 'text-blue-400' : 'text-gray-400'
+                ]">{{ d.number }}</span>
+                
+                <div v-if="d.valid && d.schedules" class="w-full space-y-0.5 mt-1 overflow-hidden">
+                  <div 
+                    v-for="schedule in d.schedules.slice(0, 2)" 
+                    :key="schedule.schedule_id"
+                    class="w-full truncate px-1.5 py-0.5 rounded-md text-[9px] font-medium leading-tight shadow-sm"
+                    :class="getCategoryColor(schedule.category)"
+                  >
+                    {{ schedule.title }}
+                  </div>
+                  <div v-if="d.schedules.length > 2" class="text-[8px] text-gray-300 font-bold pl-1">
+                    +{{ d.schedules.length - 2 }}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="grid grid-cols-7 gap-3 text-center">
-        <div class="text-sm text-gray-600" v-for="d in ['일','월','화','수','목','금','토']" :key="d">{{ d }}</div>
-
-        <div
-          v-for="(d,i) in calendarDays"
-          :key="i"
-          class="aspect-square rounded-lg border flex flex-col items-start justify-start p-1 text-xs overflow-hidden"
-          :class="[
-            d.valid ? 'bg-white border-[var(--border-light)] hover:bg-gray-50' : 'bg-gray-50/50 border-[var(--border-light)] opacity-40',
-            d.schedules && d.schedules.length > 0 && d.valid && 'bg-blue-50/30'
-          ]"
-        >
-          <span v-if="d.valid" class="text-gray-700 font-medium ml-1 mt-1 mb-1">{{ d.number }}</span>
+      <!-- 2. Schedule List (Assistant Bubble) -->
+      <div class="message-item assistant">
+        <div class="message-bubble assistant highlight-bubble w-full">
+          <span class="text-xs font-bold text-blue-400 mb-4 block uppercase tracking-wider">UPCOMING SCHEDULES</span>
           
-          <div v-if="d.valid && d.schedules" class="w-full space-y-0.5 px-0.5">
-            <div 
-              v-for="schedule in d.schedules.slice(0, 3)" 
-              :key="schedule.schedule_id"
-              class="w-full truncate px-1 py-0.5 rounded text-[10px] leading-tight"
-              :class="getCategoryColor(schedule.category)"
-            >
-              {{ schedule.title }}
-            </div>
-            <div v-if="d.schedules.length > 3" class="text-[10px] text-gray-400 pl-1">
-              +{{ d.schedules.length - 3 }}
+          <div v-if="loading" class="py-10 text-center">
+            <div class="inline-block animate-spin rounded-full h-6 w-6 border-2 border-blue-500 border-t-transparent"></div>
+            <p class="text-xs text-gray-400 mt-2">일정을 불러오는 중...</p>
+          </div>
+          
+          <div v-else-if="schedules.length === 0" class="py-10 text-center bg-white/50 rounded-2xl border border-blue-100/50">
+            <CalendarIcon size="32" class="mx-auto text-blue-200 mb-2" />
+            <p class="text-sm text-gray-400">등록된 일정이 없습니다.</p>
+          </div>
+
+          <div v-else class="space-y-3">
+            <div v-for="item in schedules" :key="item.schedule_id" 
+              class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all group">
+              <div class="flex items-start justify-between">
+                <div class="flex-1">
+                  <div class="flex items-center gap-2 mb-1.5">
+                    <span :class="'px-2 py-0.5 rounded-full text-[10px] font-bold ' + getCategoryColor(item.category)">
+                      {{ item.category }}
+                    </span>
+                    <h4 class="font-bold text-gray-800">{{ item.title }}</h4>
+                    <Bell v-if="item.reminder" size="14" class="text-orange-400 animate-pulse" />
+                  </div>
+                  
+                  <p v-if="item.description" class="text-xs text-gray-500 mb-3 line-clamp-2 leading-relaxed">
+                    {{ item.description }}
+                  </p>
+                  
+                  <div class="flex items-center gap-3 text-[10px] text-gray-400 font-medium">
+                    <div class="flex items-center gap-1">
+                      <CalendarIcon size="12" />
+                      {{ item.start_date?.split('T')[0] }} 
+                      <span v-if="item.end_date?.split('T')[0] !== item.start_date?.split('T')[0]">
+                        ~ {{ item.end_date?.split('T')[0] }}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button 
+                    @click="openEditModal(item)"
+                    class="p-2 text-gray-400 hover:text-blue-500 hover:bg-blue-50 rounded-xl transition">
+                    <Edit size="16" />
+                  </button>
+                  <button 
+                    @click="handleDeleteSchedule(item.schedule_id!)"
+                    class="p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition">
+                    <Trash2 size="16" />
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </div>
+
     </div>
 
-    <!-- 일정 목록 -->
-    <div class="saas-card !p-0 overflow-hidden">
-      <div class="p-4 bg-gray-50 border-b border-[var(--border-light)]">
-        <h3 class="saas-title text-sm">일정 목록</h3>
-      </div>
-
-      <div v-if="loading" class="p-8 text-center text-gray-500">
-        Loading...
-      </div>
-      <div v-else-if="schedules.length === 0" class="p-8 text-center text-gray-500">
-        일정이 없습니다
-      </div>
-      <div v-else class="divide-y">
-        <div v-for="item in schedules" :key="item.schedule_id" class="p-4 hover:bg-gray-50">
-          <div class="flex items-start justify-between">
-            <div>
-              <div class="flex items-center gap-2 mb-1">
-                <p class="font-semibold text-gray-700">{{ item.title }}</p>
-                <Bell v-if="item.reminder" size="16" class="text-yellow-500" />
-              </div>
-              <p v-if="item.description" class="text-sm text-gray-600 mb-2">{{ item.description }}</p>
-              <div class="flex gap-2 text-sm">
-                <span :class="'px-2 py-1 rounded-full text-xs ' + getCategoryColor(item.category)">
-                  {{ item.category }}
-                </span>
-                <span class="flex items-center gap-1 text-gray-600">
-                  <CalendarIcon size="14" />
-                  {{ item.start_date?.split('T')[0] }} 
-                  <span v-if="item.end_date?.split('T')[0] !== item.start_date?.split('T')[0]">
-                    ~ {{ item.end_date?.split('T')[0] }}
-                  </span>
-                </span>
-              </div>
-            </div>
-
-            <div class="flex gap-2">
-              <button 
-                @click="openEditModal(item)"
-                class="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition"
-                title="수정">
-                <Edit size="16" />
-              </button>
-              <button class="p-2 hover:bg-red-100 rounded-lg" @click="handleDeleteSchedule(item.schedule_id!)">
-                <Trash2 size="16" class="text-red-500" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 일정 추가/수정 모달 -->
-    <div v-if="showModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div class="bg-white rounded-xl shadow-lg p-6 max-w-md w-full">
-        <div class="flex justify-between mb-4">
-          <h3 class="text-lg font-semibold">{{ isEditMode ? '일정 수정' : '일정 추가' }}</h3>
-          <button class="p-1 hover:bg-gray-100 rounded" @click="showModal = false">
+    <!-- Modal -->
+    <div v-if="showModal" class="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-2xl shadow-xl w-full max-w-md animate-fade-in-up overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+          <h3 class="font-bold text-gray-800">{{ isEditMode ? '일정 수정' : '일정 추가' }}</h3>
+          <button @click="showModal = false" class="text-gray-400 hover:text-gray-600">
             <X size="20" />
           </button>
         </div>
-
-        <div class="space-y-5">
-          <input v-model="newSchedule.title" placeholder="일정 제목"
-            class="saas-input" />
-
-          <textarea v-model="newSchedule.description" placeholder="설명 (선택)"
-            rows="3"
-            class="saas-input"></textarea>
-
-          <select v-model="newSchedule.category" class="saas-input">
-            <option value="수업">수업</option>
-            <option value="발표">발표</option>
-            <option value="상담">상담</option>
-            <option value="회의">회의</option>
-            <option value="평가">평가</option>
-            <option value="과제">과제</option>
-          </select>
-
-          <div>
-            <label class="block text-sm text-gray-600 mb-1">시작일</label>
-            <input type="date" v-model="newSchedule.start_date" class="saas-input" />
+        <!-- Modal Body -->
+        <div class="p-8 space-y-10">
+          <div class="space-y-4">
+            <label class="text-xs font-bold text-gray-500 ml-1">일정 제목</label>
+            <input 
+              v-model="newSchedule.title" 
+              type="text" 
+              placeholder="무엇을 해야 하나요?"
+              class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm"
+            />
           </div>
 
-          <div>
-            <label class="block text-sm text-gray-600 mb-1">종료일</label>
-            <input type="date" v-model="newSchedule.end_date" class="saas-input" />
+          <div class="space-y-4">
+            <label class="text-xs font-bold text-gray-500 ml-1">설명 (선택)</label>
+            <textarea 
+              v-model="newSchedule.description" 
+              placeholder="상세 내용을 입력하세요"
+              rows="3"
+              class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm resize-none"
+            ></textarea>
           </div>
 
-          <label class="flex items-center gap-2 text-sm text-gray-600">
-            <input type="checkbox" v-model="newSchedule.reminder" class="w-4 h-4" />
-            리마인더 설정
-          </label>
+          <div class="space-y-4">
+            <div class="flex items-center justify-between ml-1">
+              <label class="text-xs font-bold text-gray-500">카테고리</label>
+              <button 
+                @click="showCategoryManager = !showCategoryManager"
+                class="text-xs font-bold text-blue-500 hover:text-blue-600 transition-colors">
+                {{ showCategoryManager ? '닫기' : '카테고리 관리' }}
+              </button>
+            </div>
 
-          <button @click="handleAddSchedule"
-            class="w-full btn-primary py-3 rounded-lg">
-            {{ isEditMode ? '수정' : '추가' }}
-          </button>
+            <!-- Category Manager UI -->
+            <div v-if="showCategoryManager" class="my-4 bg-gray-50/50 p-4 rounded-2xl border border-gray-200 space-y-4 animate-fade-in-up shadow-inner">
+              <div class="flex flex-wrap gap-2.5">
+                <div v-for="cat in allCategories" :key="cat" 
+                  class="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-100 rounded-xl text-xs font-bold text-gray-600 shadow-sm hover:shadow-md transition-all group">
+                  {{ cat }}
+                  <button 
+                    @click="removeUserCategory(cat)"
+                    class="text-gray-300 hover:text-red-500 transition-colors">
+                    <X size="12" />
+                  </button>
+                </div>
+              </div>
+              <div class="flex gap-3 items-stretch">
+                <input v-model="newCategoryInput" 
+                  @keyup.enter="() => { addUserCategory(newCategoryInput); newCategoryInput = '' }"
+                  placeholder="새 카테고리 추가"
+                  class="w-[65%] px-4 py-3 bg-white border border-gray-200 rounded-xl text-xs focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm" />
+                <button @click="() => { addUserCategory(newCategoryInput); newCategoryInput = '' }"
+                  class="flex-1 rounded-xl text-xs font-bold transition-all shadow-lg active:scale-95 flex items-center justify-center whitespace-nowrap px-6"
+                  style="background-color: #3b82f6; color: white; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);">
+                  추가
+                </button>
+              </div>
+            </div>
+
+            <select v-model="newSchedule.category" 
+              class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm appearance-none"
+              :class="{ 'text-gray-400': !newSchedule.category }">
+              <option disabled value="">카테고리를 선택해주세요</option>
+              <option v-for="cat in allCategories" :key="cat" :value="cat">{{ cat }}</option>
+              <option value="custom">직접 입력</option>
+            </select>
+            <input
+              v-if="newSchedule.category === 'custom'"
+              v-model="customCategory"
+              type="text"
+              placeholder="카테고리 이름 입력"
+              class="mt-8 w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-6">
+            <div class="space-y-4">
+              <label class="text-xs font-bold text-gray-500 ml-1">시작일</label>
+              <input 
+                v-model="newSchedule.start_date" 
+                type="date" 
+                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm"
+              />
+            </div>
+            <div class="space-y-4">
+              <label class="text-xs font-bold text-gray-500 ml-1">종료일</label>
+              <input 
+                v-model="newSchedule.end_date" 
+                type="date" 
+                class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm"
+              />
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 ml-1 pt-2">
+            <label class="flex items-center gap-2 text-sm font-medium text-gray-600 cursor-pointer">
+              <input type="checkbox" v-model="newSchedule.reminder" 
+                class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+              리마인더 설정
+            </label>
+          </div>
+
+          <div class="flex gap-3 pt-2">
+            <button 
+              @click="showModal = false"
+              class="flex-1 px-4 py-3 bg-gray-100 text-gray-600 rounded-xl text-sm font-bold hover:bg-gray-200 transition">
+              취소
+            </button>
+            <button 
+              @click="handleAddSchedule"
+              class="flex-1 px-4 py-3 btn-primary rounded-xl text-sm font-bold shadow-lg shadow-blue-600/20">
+              {{ isEditMode ? '수정하기' : '추가하기' }}
+            </button>
+          </div>
         </div>
       </div>
     </div>
   </div>
 </template>
+
+<style scoped>
+/* Page Layout */
+.page-wrapper {
+  width: 100%;
+  min-height: 100%;
+  background-color: white;
+  display: flex;
+  justify-content: center;
+  padding-top: 2rem;
+  padding-bottom: 4rem;
+}
+
+.content-container {
+  width: 100%;
+  max-width: 850px;
+  padding: 0 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.header-section {
+  text-align: center;
+  margin-bottom: 1rem;
+}
+
+/* Chat Bubbles */
+.message-item {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+}
+
+.message-item.assistant {
+  justify-content: flex-start;
+}
+
+.message-bubble {
+  padding: 20px 24px;
+  border-radius: 20px;
+  border-bottom-left-radius: 4px;
+  font-size: 15px;
+  line-height: 1.6;
+  box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.05);
+  background-color: #F3F4F6;
+  color: #1F2937;
+  border: 1px solid #E5E7EB;
+}
+
+.highlight-bubble {
+  background-color: #EFF6FF;
+  border-color: #DBEAFE;
+}
+
+/* Animation */
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in-up {
+    animation: fadeInUp 0.2s ease-out forwards;
+}
+
+/* Custom Scrollbar for list line-clamp */
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+</style>
