@@ -193,15 +193,12 @@ watch(() => newEvaluation.value.score, (newScore) => {
 
       <!-- Header Section -->
       <div class="header-section">
-        <h2 class="text-2xl font-bold text-gray-800">평가 결과</h2>
+        <h2 class="text-2xl font-bold text-gray-800">평가 관리</h2>
         <p class="text-sm text-gray-400 mt-1">Evaluation Results & Analysis</p>
       </div>
 
       <!-- 1. Stats Dashboard (Assistant Bubble) -->
       <div class="message-item assistant">
-        <div class="profile-icon">
-            <Award size="20" class="text-white" />
-        </div>
         <div class="message-bubble assistant w-full">
             <span class="text-xs font-bold text-gray-400 mb-3 block">EVALUATION DASHBOARD</span>
             
