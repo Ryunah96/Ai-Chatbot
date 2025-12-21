@@ -145,3 +145,5 @@ REST_FRAMEWORK = {
     # ]
 }
 
+# Email Configuration (Console Backend for Development)
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'

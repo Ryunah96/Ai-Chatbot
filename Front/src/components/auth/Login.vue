@@ -103,15 +103,27 @@ const handleSubmit = async (e: Event) => {
         </form>
         
         <!-- 회원가입 페이지로 이동 -->
-        <div class="mt-4 text-center text-sm text-gray-500">
-          아직 계정이 없으신가요?
-          <button
-            type="button"
-            class="text-[var(--primary-blue)] font-medium hover:underline"
-            @click="router.push('/signup')"
-          >
-            회원가입
-          </button>
+        <!-- 회원가입 & 비밀번호 찾기 -->
+        <div class="mt-6 flex flex-col gap-2 items-center text-sm text-gray-500">
+          <div>
+            아직 계정이 없으신가요?
+            <button
+              type="button"
+              class="text-[var(--primary-blue)] font-medium hover:underline ml-1"
+              @click="router.push('/signup')"
+            >
+              회원가입
+            </button>
+          </div>
+          <div>
+            <button
+              type="button"
+              class="text-[var(--text-muted)] hover:text-[var(--text-body)] hover:underline"
+              @click="router.push('/find-password')"
+            >
+              비밀번호 찾기
+            </button>
+          </div>
         </div>
       </div>
 

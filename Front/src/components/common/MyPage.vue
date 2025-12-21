@@ -16,7 +16,7 @@
 import { ref, computed, onMounted } from "vue"
 import { useAuth } from '../../stores/auth' // Pinia Store — 현재 로그인 학생 정보 사용
 import api from '../../api' // Axios Wrapper — 백엔드 API 요청
-import { Edit2, Save, X, Award } from "lucide-vue-next" // UI 아이콘
+import { Edit2, Save, X, Award, KeyRound } from "lucide-vue-next" // UI 아이콘
 
 
 // Props — 부모(MainLayout 또는 App.vue)에서 전달되는 사용자 기본 정보 -> (현재는 currentUser로 overwrite되므로 fallback용으로 사용됨)
@@ -131,6 +131,40 @@ const handleCancel = () => {
   isEditing.value = false
 }
 
+// 비밀번호 변경 관련 상태
+const isPasswordChanging = ref(false)
+const passwordForm = ref({
+  oldPassword: '',
+  newPassword: '',
+  confirmPassword: ''
+})
+
+const handlePasswordChange = async () => {
+    if (!passwordForm.value.oldPassword || !passwordForm.value.newPassword || !passwordForm.value.confirmPassword) {
+        alert('모든 필드를 입력해주세요.')
+        return
+    }
+
+    if (passwordForm.value.newPassword !== passwordForm.value.confirmPassword) {
+        alert('새 비밀번호가 일치하지 않습니다.')
+        return
+    }
+
+    try {
+        await api.post('/auth/change-password/', {
+            old_password: passwordForm.value.oldPassword,
+            new_password: passwordForm.value.newPassword
+        })
+        
+        alert('비밀번호가 성공적으로 변경되었습니다.')
+        isPasswordChanging.value = false
+        passwordForm.value = { oldPassword: '', newPassword: '', confirmPassword: '' }
+    } catch (error: any) {
+        console.error(error)
+        alert(error.response?.data?.error || '비밀번호 변경에 실패했습니다.')
+    }
+}
+
 // 컴포넌트 로드시 대시보드 정보 로드
 onMounted(() => {
   loadDashboard()
@@ -204,6 +238,13 @@ onMounted(() => {
         <div class="message-bubble assistant w-full">
             <div class="flex justify-between items-center mb-4">
                 <span class="text-xs font-bold text-gray-400">PROFILE INFO</span>
+                <button
+                    v-if="!isEditing"
+                    @click="isPasswordChanging = true"
+                    class="text-xs text-[var(--text-muted)] hover:text-[var(--text-body)] font-medium flex items-center gap-1 mr-3"
+                >
+                    <KeyRound size="14" /> 비밀번호 변경
+                </button>
                 <button
                     v-if="!isEditing"
                     @click="isEditing = true"
@@ -314,6 +355,7 @@ onMounted(() => {
                 </div>
             </div>
 
+          
             <!-- 저장/취소 버튼 (수정 모드일 때만 표시) -->
             <div v-if="isEditing" class="flex justify-end gap-2 mt-6 pt-4 border-t border-gray-100">
                 <button
@@ -327,6 +369,66 @@ onMounted(() => {
                     class="action-btn save"
                 >
                     <Save size="16" /> 저장
+                </button>
+            </div>
+        </div>
+      </div>
+
+      <!-- 비밀번호 변경 모달 -->
+      <div v-if="isPasswordChanging" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl p-6 shadow-2xl transform transition-all">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+                    <KeyRound size="20" class="text-blue-500"/>
+                    비밀번호 변경
+                </h3>
+                <button @click="isPasswordChanging = false" class="text-gray-400 hover:text-gray-600">
+                    <X size="20"/>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">현재 비밀번호</label>
+                    <input 
+                        v-model="passwordForm.oldPassword" 
+                        type="password" 
+                        placeholder="현재 비밀번호 입력"
+                        class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
+                    />
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">새 비밀번호</label>
+                    <input 
+                        v-model="passwordForm.newPassword" 
+                        type="password" 
+                        placeholder="새 비밀번호 입력"
+                        class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
+                    />
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-600 mb-1">새 비밀번호 확인</label>
+                    <input 
+                        v-model="passwordForm.confirmPassword" 
+                        type="password" 
+                        placeholder="새 비밀번호 다시 입력"
+                        class="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none transition-all"
+                    />
+                </div>
+            </div>
+
+            <div class="flex gap-3 mt-8 pb-2">
+                <button 
+                    @click="isPasswordChanging = false" 
+                    class="flex-1 py-3 rounded-xl bg-gray-100 text-gray-600 font-medium hover:bg-gray-200 transition-colors"
+                >
+                    취소
+                </button>
+                <button 
+                    @click="handlePasswordChange" 
+                    class="flex-1 py-3 rounded-xl btn-primary text-white font-medium hover:bg-blue-700 transition-colors shadow-lg shadow-blue-200"
+                >
+                    변경하기
                 </button>
             </div>
         </div>
