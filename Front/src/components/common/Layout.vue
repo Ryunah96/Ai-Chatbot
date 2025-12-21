@@ -126,8 +126,8 @@ const selectSession = (sessionId: string) => {
 
     <!-- 메인 컨텐츠 -->
     <main 
-      class="main-content"
-      :class="{ 'main-chatbot': props.currentPage === 'chatbot' }"
+      class="layout-main-content"
+      :class="{ 'layout-main-chatbot': props.currentPage === 'chatbot' }"
     >
       <div 
         class="content-wrapper"
@@ -394,25 +394,25 @@ const selectSession = (sessionId: string) => {
 }
 
 /* ===== 메인 컨텐츠 ===== */
-.main-content {
+.layout-main-content {
   flex: 1;
   background-color: white;
   position: relative;
   display: flex;
   flex-direction: column;
 
-  /* ✅ 헤더 높이만큼 아래로 밀기 */
-  padding-top: 64px;
+  /* ✅ 헤더 높이만큼 아래로 밀기 - App.vue에서 처리하므로 제거 */
+  /* padding-top: 64px; */
 }
 
 
-.main-chatbot {
+.layout-main-chatbot {
   overflow: hidden;
 }
 
 .content-wrapper {
   flex: 1;
-  padding: 1.5rem 2rem;
+  padding: 0 2rem 1.5rem 2rem;
 }
 
 .content-chatbot {
