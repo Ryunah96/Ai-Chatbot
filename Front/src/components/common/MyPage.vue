@@ -14,12 +14,10 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from "vue"
-import { useAuth } from '../../stores/auth' // Pinia Store — 현재 로그인 학생 정보 사용
-import api from '../../api' // Axios Wrapper — 백엔드 API 요청
-import { Edit2, Save, X, Award, KeyRound } from "lucide-vue-next" // UI 아이콘
+import { useAuth } from '../../stores/auth'
+import api from '../../api'
+import { Edit2, Save, X, Award, KeyRound } from "lucide-vue-next"
 
-
-// Props — 부모(MainLayout 또는 App.vue)에서 전달되는 사용자 기본 정보 -> (현재는 currentUser로 overwrite되므로 fallback용으로 사용됨)
 const props = defineProps<{
   userData: {
     studentId: string | number
@@ -31,13 +29,10 @@ const props = defineProps<{
   }
 }>()
 
-// Pinia Auth Store — 로그인한 사용자 정보 접근
 const { currentUser } = useAuth()
 
-// 개인정보 수정 모드 여부
 const isEditing = ref(false)
 
-// formData — input v-model로 바운딩되는 데이터 (수정 시 사용) -> 초기값은 currentUser 기준으로 설정
 const formData = ref({
   name: currentUser.value?.name || '',
   region: currentUser.value?.region || '',
@@ -47,11 +42,62 @@ const formData = ref({
   nickname: currentUser.value?.nickname || ''
 })
 
-// 대시보드 정보 (출결/알고리즘/평가 요약 데이터)
+// 닉네임 중복 확인 관련 상태
+const isNicknameChecked = ref(true) // 초기값은 본인 닉네임이므로 true
+const nicknameMessage = ref('')
+const isNicknameAvailable = ref(true)
+
+// 닉네임이 변경되면 중복 확인 상태 초기화
+const handleNicknameChange = () => {
+  if (formData.value.nickname === currentUser.value?.nickname) {
+    isNicknameChecked.value = true
+    nicknameMessage.value = ''
+    isNicknameAvailable.value = true
+  } else {
+    isNicknameChecked.value = false
+    nicknameMessage.value = ''
+    isNicknameAvailable.value = false
+  }
+}
+
+// 닉네임 중복 확인
+const checkNickname = async () => {
+    if (!formData.value.nickname) {
+        alert('닉네임을 입력해주세요.')
+        return
+    }
+
+    // 본인 닉네임이면 통과
+    if (formData.value.nickname === currentUser.value?.nickname) {
+        isNicknameChecked.value = true
+        isNicknameAvailable.value = true
+        nicknameMessage.value = '현재 사용 중인 닉네임입니다.'
+        return
+    }
+
+    try {
+        const response = await api.post('/auth/check-nickname/', {
+            nickname: formData.value.nickname
+        })
+
+        if (response.data.available) {
+            isNicknameChecked.value = true
+            isNicknameAvailable.value = true
+            nicknameMessage.value = '사용 가능한 닉네임입니다.'
+        } else {
+            isNicknameChecked.value = true
+            isNicknameAvailable.value = false
+            nicknameMessage.value = '이미 사용 중인 닉네임입니다.'
+        }
+    } catch (error) {
+        console.error(error)
+        alert('중복 확인 중 오류가 발생했습니다.')
+    }
+}
+
 const dashboardData = ref<any>(null)
 const loading = ref(false)
 
-// 🔥 자동 칭호 계산 로직 -> 대시보드 출석/알고리즘 활동 기반 칭호 자동 생성
 const title = computed(() => {
   if (!dashboardData.value) return '칭호 준비중...'
 
@@ -64,7 +110,6 @@ const title = computed(() => {
   const algoWeekly = algorithm?.weekly_solve_count || 0
   const algoDaily = algorithm?.daily_solve_count || 0
 
-  // 출석 기반 칭호
   if (monthlyAbsent === 0 && lateOrEarlyLeave === 0) {
     return '이정도면 집이 싸피!'
   } else if (lateOrEarlyLeave <= 2) {
@@ -73,7 +118,6 @@ const title = computed(() => {
     return '출석 위험 주의!'
   }
 
-  // 알고리즘 기반 칭호
   if (algoDaily >= 30) {
     return '알고리즘 철인'
   } else if (algoWeekly >= 3) {
@@ -83,7 +127,6 @@ const title = computed(() => {
   return '열심히 준비 중!'
 })
 
-// loadDashboard() -> 로그인한 학생의 대시보드 요약 데이터 API 요청
 const loadDashboard = async () => {
   if (!currentUser.value?.student_id) return
   
@@ -98,14 +141,18 @@ const loadDashboard = async () => {
   }
 }
 
-// 수정된 개인정보를 서버로 PATCH 요청 → 저장 후 UI 업데이트
 const handleSave = async () => {
   if (!currentUser.value?.student_id) return
   
+  // 닉네임 중복 확인 여부 체크
+  if (formData.value.nickname !== currentUser.value?.nickname && (!isNicknameChecked.value || !isNicknameAvailable.value)) {
+    alert('닉네임 중복 확인이 필요합니다.')
+    return
+  }
+
   try {
     const response = await api.patch(`/students/${currentUser.value.student_id}/`, formData.value)
     
-    // currentUser 정보 갱신
     currentUser.value = response.data
     localStorage.setItem('currentUser', JSON.stringify(response.data))
     
@@ -118,7 +165,6 @@ const handleSave = async () => {
   }
 }
 
-// 수정 취소 → 원래 값 다시 세팅 + 수정모드 종료
 const handleCancel = () => {
   formData.value = {
     name: currentUser.value?.name || '',
@@ -131,7 +177,6 @@ const handleCancel = () => {
   isEditing.value = false
 }
 
-// 비밀번호 변경 관련 상태
 const isPasswordChanging = ref(false)
 const passwordForm = ref({
   oldPassword: '',
@@ -165,24 +210,22 @@ const handlePasswordChange = async () => {
     }
 }
 
-// 컴포넌트 로드시 대시보드 정보 로드
 onMounted(() => {
   loadDashboard()
 })
 </script>
 
-<!-- Template — 마이페이지 UI (ChatBot Style) -->
 <template>
   <div class="mypage-wrapper">
     <div class="content-container">
       
-      <!-- 상단 헤더 (채팅방 헤더 느낌) -->
+      <!-- 상단 헤더 -->
       <div class="header-section">
         <h2 class="text-2xl font-bold text-gray-800">마이페이지</h2>
         <p class="text-sm text-gray-400 mt-1">SSAFY Student Profile System</p>
       </div>
 
-      <!-- 1. 칭호 섹션 (시스템 메시지 스타일) -->
+      <!-- 1. 칭호 섹션 -->
       <div class="message-item assistant">
         <div class="profile-icon">
             <Award size="24" class="text-white" />
@@ -200,7 +243,7 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- 2. 종합 통계 (어시스턴트 메시지 스타일) -->
+      <!-- 2. 종합 통계 -->
       <div v-if="dashboardData" class="message-item assistant">
         <div class="message-bubble assistant w-full">
             <span class="text-xs font-bold text-gray-400 mb-2 block">DASHBOARD</span>
@@ -233,30 +276,23 @@ onMounted(() => {
         </div>
       </div>
 
-      <!-- 3. 개인 정보 (입력 폼 스타일) -->
+      <!-- 3. 개인 정보 -->
       <div class="message-item assistant">
         <div class="message-bubble assistant w-full">
-            <div class="flex justify-between items-center mb-4">
+            <div class="flex justify-between items-center mb-6">
                 <span class="text-xs font-bold text-gray-400">PROFILE INFO</span>
                 <button
                     v-if="!isEditing"
-                    @click="isPasswordChanging = true"
-                    class="text-xs text-[var(--text-muted)] hover:text-[var(--text-body)] font-medium flex items-center gap-1 mr-3"
-                >
-                    <KeyRound size="14" /> 비밀번호 변경
-                </button>
-                <button
-                    v-if="!isEditing"
                     @click="isEditing = true"
-                    class="text-xs text-blue-500 hover:text-blue-700 font-medium flex items-center gap-1"
+                    class="edit-profile-btn"
                 >
                     <Edit2 size="14" /> 수정하기
                 </button>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-28">
+            <div class="info-grid">
 
-                <!-- 학번 (Read Only) -->
+                <!-- 학번 -->
                 <div class="info-group">
                     <label>학번</label>
                     <div class="read-only-box">
@@ -342,21 +378,34 @@ onMounted(() => {
                 <!-- 닉네임 -->
                 <div class="info-group">
                     <label>닉네임</label>
-                    <input
-                        v-if="isEditing"
-                        v-model="formData.nickname"
-                        type="text"
-                        placeholder="닉네임 입력"
-                        class="edit-input"
-                    />
+                    <div v-if="isEditing" class="flex flex-col gap-2">
+                        <div class="flex gap-2">
+                            <input
+                                v-model="formData.nickname"
+                                type="text"
+                                placeholder="닉네임 입력"
+                                class="edit-input flex-1"
+                                @input="handleNicknameChange"
+                            />
+                            <button 
+                                @click="checkNickname"
+                                class="px-4 py-2 bg-gray-100 text-gray-600 rounded-full text-xs font-bold hover:bg-gray-200 transition-colors whitespace-nowrap border border-gray-200"
+                                :class="{'bg-blue-50 text-blue-600 border-blue-200': isNicknameChecked && isNicknameAvailable, 'bg-red-50 text-red-600 border-red-200': isNicknameChecked && !isNicknameAvailable}"
+                            >
+                                중복확인
+                            </button>
+                        </div>
+                        <p v-if="nicknameMessage" class="text-xs" :class="isNicknameAvailable ? 'text-blue-500' : 'text-red-500'">
+                            {{ nicknameMessage }}
+                        </p>
+                    </div>
                     <div v-else class="read-only-box">
                         {{ currentUser?.nickname || '(미설정)' }}
                     </div>
                 </div>
             </div>
 
-          
-            <!-- 저장/취소 버튼 (수정 모드일 때만 표시) -->
+            <!-- 저장/취소 버튼 -->
             <div v-if="isEditing" class="flex justify-end gap-2 mt-6 pt-4 border-t border-gray-100">
                 <button
                     @click="handleCancel"
@@ -369,6 +418,16 @@ onMounted(() => {
                     class="action-btn save"
                 >
                     <Save size="16" /> 저장
+                </button>
+            </div>
+
+            <!-- 비밀번호 변경 버튼 -->
+            <div v-if="!isEditing" class="mt-6 pt-4 border-t border-gray-100">
+                <button
+                    @click="isPasswordChanging = true"
+                    class="password-change-btn"
+                >
+                    <KeyRound size="16" /> 비밀번호 변경
                 </button>
             </div>
         </div>
@@ -439,7 +498,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
-/* 전체 래퍼: 챗봇 배경색과 동일하게 */
+/* 전체 래퍼 */
 .mypage-wrapper {
   width: 100%;
   min-height: 100%;
@@ -450,7 +509,7 @@ onMounted(() => {
   padding-bottom: 4rem;
 }
 
-/* 컨텐츠 컨테이너: 챗봇 메시지 영역 너비와 유사하게 */
+/* 컨텐츠 컨테이너 */
 .content-container {
   width: 100%;
   max-width: 850px;
@@ -466,7 +525,7 @@ onMounted(() => {
   margin-bottom: 1rem;
 }
 
-/* 메시지 아이템 공통 */
+/* 메시지 아이템 */
 .message-item {
   display: flex;
   width: 100%;
@@ -477,7 +536,7 @@ onMounted(() => {
   justify-content: flex-start;
 }
 
-/* 프로필 아이콘 (시스템 메시지용) */
+/* 프로필 아이콘 */
 .profile-icon {
     width: 36px;
     height: 36px;
@@ -490,11 +549,11 @@ onMounted(() => {
     margin-top: 4px;
 }
 
-/* 말풍선 스타일 */
+/* 말풍선 */
 .message-bubble {
   padding: 20px 24px;
   border-radius: 20px;
-  border-bottom-left-radius: 4px; /* 챗봇 스타일 */
+  border-bottom-left-radius: 4px;
   font-size: 15px;
   line-height: 1.6;
   box-shadow: 0 4px 10px -2px rgba(0, 0, 0, 0.05);
@@ -503,9 +562,9 @@ onMounted(() => {
   border: 1px solid #E5E7EB;
 }
 
-/* 강조 말풍선 (칭호) */
+/* 강조 말풍선 */
 .highlight-bubble {
-  background-color: #EFF6FF; /* 아주 연한 블루 */
+  background-color: #EFF6FF;
   border-color: #DBEAFE;
 }
 
@@ -529,40 +588,51 @@ onMounted(() => {
     font-weight: 700;
 }
 
+/* 정보 그리드 */
+.info-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.25rem 2rem;
+}
+
+@media (min-width: 768px) {
+    .info-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
 /* 정보 그룹 */
 .info-group {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 8px;
 }
 
 .info-group label {
     font-size: 13px;
     color: #6B7280;
-    font-weight: 500;
+    font-weight: 600;
     margin-left: 4px;
-    
 }
 
 /* 읽기 전용 박스 */
 .read-only-box {
-    padding: 16px 20px;
+    padding: 14px 18px;
     background-color: white;
-    border-radius: 16px;
+    border-radius: 12px;
     color: #374151;
     font-weight: 500;
-    border: 1px solid #E5E7EB; /* Add border like dashboard */
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); /* Subtle shadow */
-    margin-bottom: 12px;
+    border: 1px solid #E5E7EB;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
-/* 수정 입력창 (챗봇 입력창 스타일) */
+/* 수정 입력창 */
 .edit-input {
     width: 100%;
-    padding: 16px 20px;
+    padding: 14px 18px;
     background-color: white;
     border: 1px solid #E5E7EB;
-    border-radius: 16px;
+    border-radius: 12px;
     color: #1F2937;
     font-size: 15px;
     outline: none;
@@ -575,7 +645,51 @@ onMounted(() => {
     box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.1);
 }
 
-/* 버튼 스타일 */
+/* 수정하기 버튼 */
+.edit-profile-btn {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #3B82F6;
+    background-color: transparent;
+    border: 1px solid #DBEAFE;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.edit-profile-btn:hover {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* 비밀번호 변경 버튼 */
+.password-change-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #3B82F6;
+    background-color: #F9FAFB;
+    border: 1px solid #E5E7EB;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.password-change-btn:hover {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+/* 저장/취소 버튼 */
 .action-btn {
     display: flex;
     align-items: center;
@@ -585,6 +699,8 @@ onMounted(() => {
     font-size: 14px;
     font-weight: 500;
     transition: all 0.2s;
+    cursor: pointer;
+    border: none;
 }
 
 .action-btn.save {
