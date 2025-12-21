@@ -157,11 +157,11 @@ const selectSession = (sessionId: string) => {
   flex-direction: column;
   z-index: 20;
   flex-shrink: 0;
-  width: 288px; /* w-72 = 18rem = 288px */
+  width: 288px;
 }
 
 .sidebar-collapsed {
-  width: 80px; /* w-20 = 5rem = 80px */
+  width: 80px;
 }
 
 /* 펼쳐진 사이드바 */
@@ -400,11 +400,9 @@ const selectSession = (sessionId: string) => {
   position: relative;
   display: flex;
   flex-direction: column;
-
-  /* ✅ 헤더 높이만큼 아래로 밀기 */
-  padding-top: 64px;
+  padding: 0;
+  overflow: hidden;
 }
-
 
 .main-chatbot {
   overflow: hidden;
@@ -413,12 +411,15 @@ const selectSession = (sessionId: string) => {
 .content-wrapper {
   flex: 1;
   padding: 1.5rem 2rem;
+  min-height: 0;
 }
 
 .content-chatbot {
   padding: 0;
+  margin: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  height: 100%;
 }
 </style>

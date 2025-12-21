@@ -39,4 +39,8 @@ body {
   flex-direction: column;
   /* overflow 완전 제거 */
 }
+/* Chatbot 페이지에서는 margin-top 제거 */
+.main-content:has(.layout-container) {
+  margin-top: 0 !important;
+}
 </style>
