@@ -334,16 +334,17 @@ const streakMessage = computed(() => {
   )
 
   if (!solvedToday) {
-    return `🔥 어제까지 ${day}일 연속 풀이!\n오늘 안 풀면 다시 리셋이 돼...`
+    return `🔥 어제까지 ${day}일 연속 풀이!\n 오늘 안 풀면 다시 리셋이 돼...`
   }
 
   if (day === 1) {
-    return '🔥 1일째 연속 풀이중!\n시작은 반이 아니다. 시작은 시작이다 👍'
+    return '🔥 1일째 연속 풀이중! 시작은 반이 아니다. 시작은 시작이다 👍'
   }
   
   if (day === 3) {
-    return '🔥 3일 연속 달성!\n작심삼일 OUT �'
-  }
+  return '🔥 3일 연속 달성! 작심삼일 OUT 💥'
+}
+
   
   if (day === 7) {
     return '🔥 7일 연속 달성!\n원수는 직장에서 만난다. 킵고잉 💪'
@@ -417,15 +418,24 @@ onMounted(() => {
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <!-- Streak Card (Custom Style) -->
-                <div class="stat-item !p-4 !text-center flex flex-col justify-between items-center h-full bg-orange-50 border-orange-100">
-                    <div>
-                        <p class="text-xs font-bold text-orange-400 mb-1">CURRENT STREAK</p>
-                        <div class="flex items-end gap-1">
-                            <span class="text-3xl font-bold text-orange-600">{{ currentStreak }}</span>
-                            <span class="text-sm text-orange-400 font-medium mb-1">일</span>
-                        </div>
+                <div class="stat-item !p-5 !text-center flex flex-col justify-between items-center h-full bg-orange-50 border-orange-100">
+                    <p class="text-[10px] font-bold text-orange-400 uppercase tracking-wider">CURRENT STREAK</p>
+                    
+                    <div class="flex justify-center my-2">
+                      <div class="flex items-end gap-1 leading-none">
+                        <span class="text-6xl font-bold text-orange-600 leading-none">
+                          {{ currentStreak }}
+                        </span>
+                        <span class="text-2xl font-bold text-orange-400 mb-[6px] leading-none">
+                          일
+                        </span>
+                      </div>
                     </div>
-                    <p class="text-xs text-orange-700 mt-3 leading-relaxed whitespace-pre-line font-medium">
+
+
+
+                    
+                    <p class="text-xs text-orange-700 leading-relaxed whitespace-pre-wrap font-medium">
                         {{ streakMessage }}
                     </p>
                 </div>
@@ -537,7 +547,7 @@ onMounted(() => {
                             <td colspan="7" class="px-6 py-8 text-center text-gray-400">기록이 없습니다.</td>
                         </tr>
                         <tr v-else v-for="algo in filteredAlgorithms" :key="algo.algo_id" class="border-b border-gray-50 hover:bg-gray-50/50 transition last:border-0">
-                            <td class="px-6 py-4 font-medium text-gray-800">{{ algo.problem_title }}</td>
+                            <td class="px-6 py-4 font-medium text-gray-800 whitespace-pre-wrap">{{ algo.problem_title }}</td>
                             <td class="px-6 py-4">
                                 <span class="px-2.5 py-1 bg-blue-50 text-blue-600 rounded-full text-xs font-medium">
                                   {{ algo.platform }}
@@ -593,12 +603,13 @@ onMounted(() => {
             <!-- Form Content (Same logic, better styling) -->
              <div class="space-y-1.5">
                 <label class="text-xs font-bold text-gray-500 ml-1">문제 제목</label>
-                <input 
+                <textarea 
                   v-model="newAlgorithm.problem_title" 
-                  type="text" 
                   required
+                  rows="2"
                   placeholder="예: 백준 1753 - 최단경로"
-                  class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm" />
+                  class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm resize-none"
+                ></textarea>
             </div>
 
             <div class="grid grid-cols-2 gap-4">
