@@ -88,6 +88,20 @@ const handleSubmit = async () => {
   }
 }
 
+const formatClass = (e: any) => {
+  let val = formData.value.class.replace(/[^0-9]/g, '');
+
+  if (e.inputType?.includes('delete')) {
+    val = val.slice(0, -1);
+  }
+
+  if (val) {
+    formData.value.class = val + '반';
+  } else {
+    formData.value.class = '';
+  }
+};
+
 const formatPhone = () => {
   let phone = formData.value.phone.replace(/\D/g, '');
 
@@ -110,14 +124,10 @@ const emailDomains = [
   'ssafy.com',
   'gmail.com',
   'naver.com',
-  'naver.co.kr',
   'daum.net',
   'hanmail.net',
   'kakao.com',
   'nate.com',
-  'outlook.com',
-  'hotmail.com',
-  'yahoo.com',
   'icloud.com',
   'custom'
 ];
@@ -261,7 +271,7 @@ const checkStudentId = async () => {
               <label class="block text-sm text-gray-700 mb-2">반</label>
               <div class="relative">
                 <Users class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size="18"/>
-                <input v-model="formData.class" placeholder="5반"
+                <input v-model="formData.class" @input="formatClass" placeholder="2반"
                   class="saas-input pl-10" />
               </div>
             </div>
