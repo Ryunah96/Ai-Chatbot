@@ -148,7 +148,7 @@ watch(() => route.query.page, (newPage) => {
         </div>
       </div>
 
-      <div class="flex-1 flex flex-col pt-20 overflow-hidden">
+      <div class="flex-1 flex flex-col overflow-hidden">
         <Layout
           :current-page="currentPage"
           :user-data="userData"

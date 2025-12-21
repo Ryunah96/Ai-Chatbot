@@ -17,7 +17,7 @@ onMounted(() => {
 
 const goBack = () => {
   clearCodeForViewing()
-  router.push({ path: '/', query: { page: 'algorithm' } })
+  router.push('/algorithm')
 }
 
 const copyCode = async () => {
@@ -80,7 +80,7 @@ const copyCode = async () => {
     <!-- Code Content -->
     <main class="flex-1 overflow-auto relative z-0">
 
-      <div class="max-w-6xl mx-auto px-6 py-10">
+      <div class="max-w-6xl mx-auto px-6 pt-48 pb-10">
         <div class="saas-card !p-0 !bg-[#1e1e1e] border-none shadow-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-2">
           <pre
             ref="codeBlockRef"
