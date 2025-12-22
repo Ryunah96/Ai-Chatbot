@@ -16,7 +16,7 @@
 // --------------------------------------------------------- -->
 
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, watch, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../../api'
 import { 
@@ -86,6 +86,22 @@ const handleImageUpload = (event: Event) => {
 const commentContent = ref('')
 const commentUseNickname = ref(false)
 const isSubmittingComment = ref(false)
+
+// 검색어 상태
+const searchQuery = ref('')
+
+// 검색 필터링된 게시글 목록
+const filteredArticles = computed(() => {
+  if (!searchQuery.value.trim()) return articles.value
+  
+  const query = searchQuery.value.toLowerCase().trim()
+  return articles.value.filter(article => {
+    const titleMatch = article.title?.toLowerCase().includes(query)
+    const authorMatch = article.student_name?.toLowerCase().includes(query)
+    const contentMatch = article.content?.toLowerCase().includes(query)
+    return titleMatch || authorMatch || contentMatch
+  })
+})
 
 // 커뮤니티 탭 목록 정의
 // id: 내부 필터용 키
@@ -323,15 +339,15 @@ onMounted(() => {
           </div>
 
           <!-- ░ Layout: Left Tabs + Right Content ░ -->
-          <div class="flex gap-10 min-h-[800px] flex-1">
+          <div class="community-layout">
             
             <!-- Left: Tabs (Always visible in list mode, hidden in others for focus) -->
-            <div v-if="viewMode === 'list'" class="w-56 flex-shrink-0 space-y-3">
+            <div v-if="viewMode === 'list'" class="sidebar-area">
               <button
                 v-for="tab in tabs"
                 :key="tab.id"
                 @click="router.push({ query: { tab: tab.id } })"
-                class="w-full text-left px-4 py-3 rounded-xl text-sm font-bold transition-all flex items-center justify-between group"
+                class="w-full text-center px-4 py-3 rounded-xl text-sm font-bold transition-all group"
                 :class="currentTab === tab.id ? 'bg-white text-blue-600 shadow-md border border-blue-100' : 'text-gray-400 hover:bg-white/50 hover:text-gray-600'"
               >
                 {{ tab.label }}
@@ -344,13 +360,13 @@ onMounted(() => {
               <!-- ░ Article List ░ -->
               <div v-if="viewMode === 'list'" class="flex-1 flex flex-col">
                 <!-- List Header -->
-                <div class="p-4 border-b border-gray-50 flex justify-between items-center bg-gray-50/30">
-                  <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">TOTAL {{ articles.length }} ARTICLES</span>
-                  <div class="relative group">
-                    <Search class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-blue-400 transition-colors" size="14" />
-                    <input type="text" placeholder="검색..." class="pl-11 pr-4 py-1.5 bg-white border border-gray-100 rounded-full text-xs focus:outline-none focus:border-blue-300 focus:ring-4 focus:ring-blue-500/5 transition w-48">
+                  <div class="p-4 border-b border-gray-50 flex justify-between items-center bg-gray-50/30">
+                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">TOTAL {{ filteredArticles.length }} ARTICLES</span>
+                    <div class="relative group">
+                      <Search class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-blue-400 transition-colors" size="16" />
+                      <input v-model="searchQuery" type="text" placeholder="검색..." class="pl-11 pr-4 py-2 bg-white border border-gray-100 rounded-full text-sm focus:outline-none focus:border-blue-300 focus:ring-4 focus:ring-blue-500/5 transition w-48">
+                    </div>
                   </div>
-                </div>
 
                 <!-- List Body -->
                 <div class="flex-1 flex flex-col overflow-hidden">
@@ -358,15 +374,15 @@ onMounted(() => {
                     <div class="inline-block animate-spin rounded-full h-6 w-6 border-2 border-blue-500 border-t-transparent"></div>
                     <p class="text-xs text-gray-400 mt-2 font-bold">불러오는 중...</p>
                   </div>
-                  <div v-else-if="articles.length === 0" class="flex-1 flex flex-col items-center justify-center p-20 text-center">
+                  <div v-else-if="filteredArticles.length === 0" class="flex-1 flex flex-col items-center justify-center p-20 text-center">
                     <div class="flex flex-col items-center justify-center">
                       <MessageSquare size="48" class="text-gray-100 mb-4" />
-                      <p class="text-base text-gray-400 font-bold">게시글이 없습니다.</p>
+                      <p class="text-base text-gray-400 font-bold">검색 결과가 없습니다.</p>
                     </div>
                   </div>
                   <div v-else class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-gray-50">
                     <div 
-                      v-for="article in articles" 
+                      v-for="article in filteredArticles" 
                       :key="article.id"
                       @click="openArticle(article.id)"
                       class="p-8 hover:bg-blue-50/30 cursor-pointer transition-all group relative"
@@ -562,8 +578,8 @@ onMounted(() => {
 
 .content-container {
   width: 100%;
-  max-width: 1100px;
-  padding: 0 1.5rem;
+  max-width: 1300px;
+  padding: 0 2rem;
   display: flex;
   flex-direction: column;
   gap: 2rem;
@@ -572,6 +588,23 @@ onMounted(() => {
 .header-section {
   text-align: center;
   margin-bottom: 1rem;
+}
+
+/* Community Layout */
+.community-layout {
+  display: flex;
+  gap: 40px; /* 사이드바와 본문 사이의 적절한 간격 */
+  min-height: 550px;
+  flex: 1;
+  width: 100%;
+}
+
+.sidebar-area {
+  width: 150px; /* 가로 길이만 대폭 축소 */
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 /* Chat Bubbles */
@@ -598,7 +631,7 @@ onMounted(() => {
 }
 
 .message-bubble {
-  padding: 24px;
+  padding: 40px;
   border-radius: 24px;
   border-bottom-left-radius: 4px;
   font-size: 15px;
