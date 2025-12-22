@@ -157,14 +157,14 @@ class RAGService:
         
         return results
     
-    def generate_response(self, query, context_docs, user_context=None):
-        """RAG 기반 응답 생성"""
-        # 컨텍스트 구성
-        # 정확도를 위해 상위 7개 문서 사용 및 길이 제한 완화
-        optimized_docs = context_docs[:7]  # 상위 7개 사용
-        context = "\n\n".join([doc['text'][:2000] for doc in optimized_docs])  # 각 문서 최대 2000자
+    def generate_response_stream(self, query, context_docs, user_context=None):
+        """RAG 기반 스트리밍 응답 생성 (requests 사용)"""
+        import requests
+        import json
         
-        # 사용자 컨텍스트 프롬프트 구성
+        optimized_docs = context_docs[:2]
+        context = "\n\n".join([doc['text'][:800] for doc in optimized_docs])
+        
         user_info_section = ""
         if user_context:
             user_info_section = f"""
@@ -174,11 +174,20 @@ class RAGService:
 지침: 위 [사용자 개인 데이터]는 사용자의 실제 기록입니다. "내 점수", "내 출결", "내 일정" 등 사용자의 정보를 묻는 질문에는 반드시 위 데이터를 기반으로 답변해야 합니다. 문서의 일반적인 규정보다 이 개인 데이터를 우선시하세요.
 """
 
-        # 프롬프트 구성
         messages = [
             {
                 "role": "developer",
-                "content": "당신은 SSAFY 교육생을 돕는 AI 비서입니다. 사용자의 질문에 대해 문서에서 찾은 핵심 정보만 간결하고 명확하게 답변하세요. 불필요한 배경 설명이나 질문과 직접 관련 없는 정보는 제외하세요."
+                "content": """당신은 SSAFY 교육생을 돕는 AI 비서입니다. 
+사용자의 질문에 대해 문서와 개인 데이터를 바탕으로 답변하되, 아래 **SSAFY 핵심 출결 규정**을 최우선으로 적용하여 정확하게 계산하세요.
+
+[SSAFY 핵심 출결 규정 (필수 지침)]
+1. 중도퇴소 기준: 임의결석(무단결석)이 **3회를 초과**하는 경우, 즉 **4번째 임의결석이 발생하는 즉시** 제적 및 중도퇴소 처리됩니다. (3회까지는 허용되나 경고 대상입니다.)
+   - 주의: 사용자 기록에 단순히 '결석'이라고 표기된 것은 모두 '임의결석'으로 간주하여 계산하세요.
+2. 출결 합산: 지각, 조퇴, 외출을 합산하여 **3회 누적될 때마다 결석 1회**로 간주합니다.
+3. 수료 기준(월 단위): 공가, 사유결석, 임의결석을 모두 포함하여 **한 달간 총 결석이 5회를 초과**하면 수료가 불가능합니다.
+4. 답변 시 주의: "앞으로 몇 번 더 하면"과 같은 질문에 대해, 현재 기록을 바탕으로 남은 횟수를 정확히 계산하여 'N번째에 퇴소'임을 명시하세요.
+5. **최우선 순위**: 사용자의 출결 상태, 점수, 일정 등 개인적인 상태에 대한 질문은 아래 제공되는 **[사용자 개인 데이터]**를 가장 먼저 참조하세요. 일반적인 규정 문서를 검색하는 시간을 줄여 더 빠르게 답변해야 합니다.
+"""
             },
             {
                 "role": "user",
@@ -193,55 +202,68 @@ class RAGService:
             }
         ]
         
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {GMS_KEY}"
+        }
+        
+        payload = {
+            "model": "gpt-5-nano",
+            "messages": messages,
+            "stream": True
+        }
+        
         try:
-            # GMS API 직접 호출 (requests 사용)
-            import requests
-            
-            headers = {
-                "Content-Type": "application/json",
-                "Authorization": f"Bearer {GMS_KEY}"
-            }
-            
-            payload = {
-                "model": "gpt-5-nano",
-                "messages": messages,
-                # "max_completion_tokens": 300
-            }
-            
             response = requests.post(
                 f"{GMS_BASE_URL}/chat/completions",
                 headers=headers,
                 json=payload,
-                timeout=45  # 타임아웃 45초로 연장
+                stream=True,
+                timeout=30  # 사용자 요청에 따라 30초로 조정
             )
             
             if response.status_code != 200:
-                print(f"❌ API 오류: {response.text}")
-                return f"죄송합니다. API 오류가 발생했습니다. ({response.status_code})"
-            
-            result = response.json()
-            content = result['choices'][0]['message']['content']
-            
-            if not content:
-                return "죄송합니다. AI가 응답을 생성하지 못했습니다."
-                
-            return content
+                yield "응답이 지연되고 있습니다. 조금 더 구체적으로 질문하시거나 잠시 후 다시 시도해 주세요."
+                return
+
+            for line in response.iter_lines():
+                if line:
+                    line_text = line.decode('utf-8')
+                    if line_text.startswith('data: '):
+                        data_str = line_text[6:]
+                        if data_str == '[DONE]':
+                            break
+                        try:
+                            data_json = json.loads(data_str)
+                            chunk = data_json['choices'][0]['delta'].get('content', '')
+                            if chunk:
+                                yield chunk
+                        except Exception:
+                            continue
+                            
+        except requests.exceptions.Timeout:
+            yield "응답 시간이 초과되었습니다. 조금 더 구체적으로 질문하시거나 잠시 후 다시 시도해 주세요."
         except Exception as e:
-            print(f"❌ GPT 응답 생성 실패: {e}")
-            return f"죄송합니다. 에러가 발생했습니다: {str(e)}"
+            print(f"❌ GPT 스트리밍 응답 생성 실패: {e}")
+            yield "죄송합니다. 현재 응답이 지연되고 있습니다. 잠시 후 다시 시도해 주세요."
+
+    def generate_response(self, query, context_docs, user_context=None):
+        """RAG 기반 일반 응답 생성 (기존 호환용)"""
+        # 기존 로직을 리스트로 수집하여 단일 문자열로 반환
+        return "".join(list(self.generate_response_stream(query, context_docs, user_context)))
     
-    def chat(self, query, user_context=None):
-        """전체 RAG 파이프라인"""
-        # 1. 유사 문서 검색
-        docs = self.search(query, k=7)
-        
-        # 2. GPT로 응답 생성 (문서가 없어도 사용자 컨텍스트가 있으면 응답 가능하도록 수정)
+    def chat_stream(self, query, user_context=None):
+        """전체 RAG 파이프라인 (스트리밍)"""
+        docs = self.search(query, k=2)
         if not docs and not user_context:
-            return "죄송합니다. 관련 정보를 찾을 수 없습니다."
+            yield "죄송합니다. 관련 정보를 찾을 수 없습니다."
+            return
             
-        response = self.generate_response(query, docs, user_context)
-        
-        return response
+        yield from self.generate_response_stream(query, docs, user_context)
+
+    def chat(self, query, user_context=None):
+        """전체 RAG 파이프라인 (일반)"""
+        return "".join(list(self.chat_stream(query, user_context)))
 
 # 싱글톤 인스턴스
 rag_service = RAGService()

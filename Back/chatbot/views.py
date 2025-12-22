@@ -4,6 +4,8 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 from datetime import date
+from django.utils import timezone
+from django.http import StreamingHttpResponse
 from accounts.models import Student
 from academics.models import Attendance, Evaluation, AlgorithmRecord, Schedule
 from .models import ChatHistory
@@ -48,10 +50,11 @@ def chatbot_view(request):
         try:
             # 1. 출결 (최근 10개)
             attendance = Attendance.objects.filter(student=student).order_by('-date')[:10]
-            att_text = "\n".join([f"- {a.date}: {a.status} ({a.reason or '-'})" for a in attendance])
+            # '결석'을 '임의결석'으로 변환하여 AI가 일관되게 인식하도록 처리
+            att_text = "\n".join([f"- {a.date}: {'임의결석' if a.status == '결석' else a.status} ({a.reason or '-'})" for a in attendance])
             
             # 2. 일정 (오늘 이후 10개)
-            schedules = Schedule.objects.filter(student=student, end_date__gte=date.today()).order_by('start_date')[:10]
+            schedules = Schedule.objects.filter(student=student, end_date__gte=timezone.now()).order_by('start_date')[:10]
             sch_text = "\n".join([f"- {s.start_date} ~ {s.end_date}: {s.title} ({s.category})" for s in schedules])
             
             # 3. 평가 (최근 10개)
@@ -85,32 +88,38 @@ def chatbot_view(request):
         except Exception as e:
             print(f"사용자 데이터 조회 실패: {e}")
 
-    try:
-        # RAG 서비스로 응답 생성 (사용자 컨텍스트 전달)
-        response = rag_service.chat(query, user_context)
-        
-        # 대화 기록 저장
-        if student:
-            try:
-                ChatHistory.objects.create(
-                    student=student,
-                    session_id=session_id,
-                    query=query,
-                    response=response
-                )
-            except Exception as e:
-                print(f"대화 기록 저장 실패: {e}")
+        try:
+            # 스트리밍 응답 생성을 위한 제너레이터 함수
+            def stream_response():
+                full_response = ""
+                try:
+                    for chunk in rag_service.chat_stream(query, user_context):
+                        full_response += chunk
+                        yield chunk
+                    
+                    # 스트림이 끝나면 DB에 저장
+                    if student:
+                        try:
+                            ChatHistory.objects.create(
+                                student=student,
+                                session_id=session_id,
+                                query=query,
+                                response=full_response
+                            )
+                        except Exception as e:
+                            print(f"대화 기록 저장 실패: {e}")
+                except Exception as e:
+                    yield f"\n[에러 발생: {str(e)}]"
 
-        return Response({
-            'response': response,
-            'session_id': session_id,  # 중요: 생성된(또는 기존) 세션 ID 반환
-            'is_new_session': is_new_session
-        }, status=status.HTTP_200_OK)
-    except Exception as e:
-        return Response({
-            'error': str(e),
-            'response': '죄송합니다. 응답 생성 중 오류가 발생했습니다.'
-        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            response = StreamingHttpResponse(stream_response(), content_type='text/plain')
+            # 세션 ID를 커스텀 헤더로 전달
+            response['X-Session-ID'] = session_id
+            return response
+        except Exception as e:
+            return Response({
+                'error': str(e),
+                'response': '죄송합니다. 응답 생성 중 오류가 발생했습니다.'
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 @api_view(['GET'])

@@ -745,27 +745,29 @@ const statusColor = (s: string) =>
 
     <!-- OCR Upload Modal -->
     <div v-if="showOcrModal" class="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden animate-fade-in-up">
-        <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+      <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-hidden animate-fade-in-up flex flex-col">
+        <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50 flex-shrink-0">
             <h3 class="font-bold text-gray-800">📸 출결 캘린더 스캔</h3>
             <button @click="showOcrModal = false" class="text-gray-400 hover:text-gray-600">
                 <X size="20" />
             </button>
         </div>
         
-        <div class="p-6 space-y-5">
+        <div class="p-6 space-y-5 overflow-y-auto flex-1">
             <!-- 이미지 업로드 영역 -->
             <div class="space-y-3">
                 <label class="text-xs font-bold text-gray-500 ml-1">출결 캘린더 이미지</label>
                 
-                <!-- 파일 선택 버튼 -->
-                <label class="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-purple-500 hover:bg-purple-50/30 transition">
+                <!-- 파일 선택 버튼 (고정 크기) -->
+                <label class="flex flex-col items-center justify-center w-full h-80 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-purple-500 hover:bg-purple-50/30 transition overflow-hidden">
                     <div v-if="!imagePreview" class="flex flex-col items-center justify-center pt-5 pb-6">
                         <Upload size="48" class="text-gray-400 mb-4" />
                         <p class="mb-2 text-sm text-gray-500 font-bold">클릭하여 이미지 선택</p>
                         <p class="text-xs text-gray-400">PNG, JPG (최대 10MB)</p>
                     </div>
-                    <img v-else :src="imagePreview" class="max-h-60 object-contain" alt="Preview" />
+                    <div v-else class="w-full h-full flex items-center justify-center p-4">
+                        <img :src="imagePreview" class="max-w-full max-h-full object-contain" alt="Preview" />
+                    </div>
                     <input type="file" class="hidden" accept="image/png,image/jpeg,image/jpg" @change="handleImageSelect" />
                 </label>
             </div>
@@ -782,14 +784,15 @@ const statusColor = (s: string) =>
                 <button 
                     type="button"
                     @click="showOcrModal = false"
-                    class="flex-1 px-4 py-3 bg-gray-100 text-gray-600 rounded-xl text-sm font-bold hover:bg-gray-200 transition"
+                    class="attendance-action-btn cancel"
                     :disabled="isProcessing">
                     취소
                 </button>
                 <button 
                     @click="processOcr"
-                    class="flex-1 px-4 py-3 bg-purple-600 text-white rounded-xl text-sm font-bold hover:bg-purple-700 transition shadow-lg shadow-purple-600/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                    class="attendance-add-btn !flex-1 justify-center !bg-purple-600 !text-white !border-purple-700 hover:!bg-purple-700 disabled:!opacity-50 disabled:cursor-not-allowed shadow-lg shadow-purple-600/20"
                     :disabled="!selectedImage || isProcessing">
+                    <Camera size="14" />
                     <span v-if="isProcessing">처리 중...</span>
                     <span v-else>스캔 시작</span>
                 </button>
