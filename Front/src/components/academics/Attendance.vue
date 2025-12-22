@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue'
 import { useAuth } from '../../stores/auth'
 import api from '../../api'
-import { TrendingUp, CheckCircle, Clock, XCircle, AlertTriangle, Info, Plus, X, Edit, Trash2 } from "lucide-vue-next"
+import { TrendingUp, CheckCircle, Clock, XCircle, AlertTriangle, Info, Plus, X, Edit, Pencil, Trash2, Camera, Upload, ChevronLeft, ChevronRight } from "lucide-vue-next"
 import { computed } from 'vue'
 
 // Vue 기능: ref, onMounted
@@ -26,6 +26,18 @@ const summary = ref({
 // records	출결 기록 목록
 const records = ref([])
 const loading = ref(false)
+
+// 캘린더 관련 상태
+const currentMonth = ref(new Date().toISOString().substring(0, 7)) // YYYY-MM
+const calendarDays = ref([]) // 캘린더에 표시할 날짜 배열
+const monthlyStats = ref({
+  totalDays: 0,
+  attendance: 0,
+  late: 0,
+  earlyLeave: 0,
+  absent: 0,
+  excused: 0
+})
 
 
 // 📌 출결 기록(records) 기준 출석률 계산
@@ -53,6 +65,14 @@ const newRecord = ref({
   checkOut: ''
 }) // newRecord	입력 폼 데이터
 
+// OCR 관련 상태
+const showOcrModal = ref(false) // OCR 모달 표시 여부
+const selectedImage = ref(null) // 선택된 이미지 파일
+const imagePreview = ref('') // 이미지 미리보기 URL
+const isProcessing = ref(false) // OCR 처리 중 여부
+const ocrResult = ref(null) // OCR 결과 데이터
+const showOcrPreview = ref(false) // OCR 결과 미리보기 표시
+
 
 
 // 출결 목록 로드
@@ -77,12 +97,107 @@ const loadAttendanceData = async () => {
     summary.value.attendance = records.value.filter((r: any) => r.status === '출석').length
     summary.value.late = records.value.filter((r: any) => r.status === '조퇴' || r.status === '지각').length
     summary.value.absent = records.value.filter((r: any) => r.status === '결석').length
+    
+    // Generate calendar and calculate monthly stats
+    generateCalendar()
+    calculateMonthlyStats()
   } catch (error) {
     console.error('Failed to load attendance:', error)
   } finally {
     loading.value = false
   }
 }
+
+// 캘린더 생성 함수
+const generateCalendar = () => {
+  const [year, month] = currentMonth.value.split('-').map(Number)
+  const firstDay = new Date(year, month - 1, 1)
+  const lastDay = new Date(year, month, 0)
+  
+  // 시작 요일 (0 = 일요일, 1 = 월요일, ..., 5 = 금요일, 6 = 토요일)
+  const firstDayOfWeek = firstDay.getDay()
+  
+  const days = []
+  
+  // 첫 주의 공백 처리 (Mon-Fri 기준)
+  // firstDayOfWeek: 0(Sun) -> 1(Mon)로 간주해서 빈칸 0개 (또는 5개?)
+  // 1(Mon): 0개, 2(Tue): 1개, 3(Wed): 2개, 4(Thu): 3개, 5(Fri): 4개
+  // 0(Sun), 6(Sat)은 월요일 시작 전의 공백에 영향 안 줌
+  let paddingCount = 0
+  if (firstDayOfWeek >= 1 && firstDayOfWeek <= 5) {
+    paddingCount = firstDayOfWeek - 1
+  } else if (firstDayOfWeek === 0) {
+    // 일요일로 시작하면 월요일부터 시작하므로 공백 없음 (혹은 금요일까지 빈칸?)
+    // 보통 일요일은 무시되므로 다음주 월요일 시작
+    paddingCount = 0 
+  } else if (firstDayOfWeek === 6) {
+    paddingCount = 0
+  }
+  
+  for (let i = 0; i < paddingCount; i++) {
+    days.push({ date: null, isCurrentMonth: false })
+  }
+  
+  // 현재 달 날짜 중 월~금만 채우기
+  for (let day = 1; day <= lastDay.getDate(); day++) {
+    const dateObj = new Date(year, month - 1, day)
+    const dayOfWeek = dateObj.getDay()
+    
+    // 월(1) ~ 금(5)인 경우만 추가
+    if (dayOfWeek >= 1 && dayOfWeek <= 5) {
+      days.push({
+        date: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+        isCurrentMonth: true
+      })
+    }
+  }
+  
+  calendarDays.value = days
+}
+
+// 특정 날짜의 출결 기록 반환
+const getRecordForDate = (date: string) => {
+  return records.value.find((r: any) => r.date === date)
+}
+
+// 월별 통계 계산
+const calculateMonthlyStats = () => {
+  const [year, month] = currentMonth.value.split('-').map(Number)
+  
+  // 현재 월의 기록 중 유효한 기록만 필터링 (수업일수 계산용)
+  const monthRecords = records.value.filter((r: any) => {
+    return r.date.startsWith(currentMonth.value) && r.status && r.status !== '-'
+  })
+  
+  monthlyStats.value = {
+    totalDays: monthRecords.length,
+    attendance: monthRecords.filter((r: any) => r.status === '출석').length,
+    late: monthRecords.filter((r: any) => r.status === '지각').length,
+    earlyLeave: monthRecords.filter((r: any) => r.status === '조퇴').length,
+    absent: monthRecords.filter((r: any) => r.status === '결석').length,
+    excused: monthRecords.filter((r: any) => r.status === '인정결석').length
+  }
+}
+
+// 월 변경
+const changeMonth = (offset: number) => {
+  const [year, month] = currentMonth.value.split('-').map(Number)
+  const newDate = new Date(year, month - 1 + offset, 1)
+  currentMonth.value = `${newDate.getFullYear()}-${String(newDate.getMonth() + 1).padStart(2, '0')}`
+  generateCalendar()
+  calculateMonthlyStats()
+}
+
+// 월별 출석률 계산
+const monthlyAttendanceRate = computed(() => {
+  const stats = monthlyStats.value
+  const total = stats.totalDays
+  if (total === 0) return 0
+  
+  // 출석, 지각, 조퇴, 인정결석을 모두 포함하여 출석률 계산
+  const attendedCount = stats.attendance + stats.late + stats.earlyLeave + stats.excused
+  return Math.round((attendedCount / total) * 100)
+})
 
 // 수정 모달
 // 기존 값 newRecord로 채우고 수정 모드로 설정
@@ -105,6 +220,20 @@ const openCreateModal = () => {
   editingId.value = null
   newRecord.value = {
     date: new Date().toISOString().split('T')[0],
+    status: '출석',
+    reason: '',
+    checkIn: '',
+    checkOut: ''
+  }
+  showModal.value = true
+}
+
+// 특정 날짜 지정을 위한 생성 모달
+const openCreateModalForDate = (date: string) => {
+  isEditMode.value = false
+  editingId.value = null
+  newRecord.value = {
+    date: date,
     status: '출석',
     reason: '',
     checkIn: '',
@@ -153,6 +282,92 @@ const addAttendance = async () => {
   } catch (error) {
     console.error('Failed to save attendance:', error)
     alert('출결 저장 실패')
+  }
+}
+
+// OCR 이미지 업로드 모달 열기
+const openOcrModal = () => {
+  showOcrModal.value = true
+  selectedImage.value = null
+  imagePreview.value = ''
+  ocrResult.value = null
+  showOcrPreview.value = false
+}
+
+// 이미지 파일 선택 핸들러
+const handleImageSelect = (event: Event) => {
+  const target = event.target as HTMLInputElement
+  if (target.files && target.files[0]) {
+    const file = target.files[0]
+    
+    // 파일 크기 검증 (10MB)
+    if (file.size > 10 * 1024 * 1024) {
+      alert('파일 크기가 너무 큽니다. (최대 10MB)')
+      return
+    }
+    
+    // 파일 형식 검증
+    if (!['image/png', 'image/jpeg', 'image/jpg'].includes(file.type)) {
+      alert('지원하지 않는 파일 형식입니다. (PNG, JPG만 가능)')
+      return
+    }
+    
+    selectedImage.value = file
+    
+    // 이미지 미리보기 생성
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      imagePreview.value = e.target?.result as string
+    }
+    reader.readAsDataURL(file)
+  }
+}
+
+// OCR 처리 실행
+const processOcr = async () => {
+  if (!selectedImage.value) {
+    alert('이미지를 선택해주세요.')
+    return
+  }
+  
+  isProcessing.value = true
+  
+  try {
+    const formData = new FormData()
+    formData.append('image', selectedImage.value)
+    
+    const response = await api.post(
+      `/students/${currentUser.value.student_id}/attendance/ocr/`,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      }
+    )
+    
+    if (response.data.success) {
+      ocrResult.value = response.data
+      showOcrPreview.value = true
+      
+      // 성공 메시지
+      const created = response.data.created_count
+      const skipped = response.data.skipped_count
+      alert(`OCR 처리 완료!\n생성: ${created}개\n중복 건너뜀: ${skipped}개`)
+      
+      // 데이터 새로고침
+      await loadAttendanceData()
+      
+      // 모달 닫기
+      showOcrModal.value = false
+    } else {
+      alert('OCR 처리 실패: ' + (response.data.error || '알 수 없는 오류'))
+    }
+  } catch (error: any) {
+    console.error('OCR 처리 실패:', error)
+    alert('OCR 처리 중 오류가 발생했습니다: ' + (error.response?.data?.error || error.message))
+  } finally {
+    isProcessing.value = false
   }
 }
 
@@ -283,68 +498,174 @@ const statusColor = (s: string) =>
         </div>
       </div>
 
-      <!-- 3. Attendance Table (Assistant Bubble) -->
+      <!-- 3. Calendar View (Assistant Bubble) -->
       <div class="message-item assistant">
         <div class="message-bubble assistant w-full !p-0 overflow-hidden">
-            <!-- Table Header Action -->
+            <!-- Month Navigation Header -->
             <div class="p-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-                <span class="text-xs font-bold text-gray-400">HISTORY LOG</span>
-                <button 
-                    @click="openCreateModal"
-                    class="attendance-add-btn">
-                    <Plus size="14" />
-                    기록 추가
-                </button>
+                <div class="flex items-center gap-3">
+                  <button @click="changeMonth(-1)" class="p-2 hover:bg-gray-200 rounded-lg transition">
+                    <ChevronLeft size="20" class="text-gray-600" />
+                  </button>
+                  <span class="text-lg font-bold text-gray-800">{{ currentMonth.replace('-', '.') }}</span>
+                  <button @click="changeMonth(1)" class="p-2 hover:bg-gray-200 rounded-lg transition">
+                    <ChevronRight size="20" class="text-gray-600" />
+                  </button>
+                </div>
+                <div class="flex gap-2">
+                  <button 
+                      @click="openOcrModal"
+                      class="attendance-add-btn">
+                      <Camera size="14" />
+                      캘린더 스캔
+                  </button>
+                  <button 
+                      @click="openCreateModal"
+                      class="attendance-add-btn">
+                      <Plus size="14" />
+                      기록 추가
+                  </button>
+                </div>
+            </div>
+            <!-- Monthly Statistics Summary -->
+            <div class="p-6 border-b border-gray-100 bg-gradient-to-br from-blue-50 to-purple-50">
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Left: Attendance Rate Circle -->
+                <div class="flex items-center justify-center">
+                  <div class="relative w-32 h-32">
+                    <svg class="transform -rotate-90 w-32 h-32">
+                      <circle cx="64" cy="64" r="56" stroke="#E5E7EB" stroke-width="12" fill="none" />
+                      <circle 
+                        cx="64" cy="64" r="56" 
+                        stroke="#3b82f6"
+                        stroke-width="12" 
+                        fill="none"
+                        :stroke-dasharray="`${2 * Math.PI * 56}`"
+                        :stroke-dashoffset="`${2 * Math.PI * 56 * (1 - monthlyAttendanceRate / 100)}`"
+                        class="transition-all duration-500" />
+                    </svg>
+                    <div class="absolute inset-0 flex items-center justify-center flex-col">
+                      <span class="text-xs text-gray-500">출석률</span>
+                      <span class="text-2xl font-bold text-gray-800">{{ monthlyAttendanceRate }}%</span>
+                    </div>
+                  </div>
+                </div>
+                <!-- Right: Stats Grid -->
+                <div class="flex-1">
+                  <div class="grid grid-cols-2 gap-3 mb-3">
+                    <div class="bg-white rounded-lg p-3 border border-gray-200">
+                      <div class="flex items-center gap-2 mb-1">
+                        <CheckCircle size="14" class="text-green-500" />
+                        <span class="text-xs text-gray-500">출석</span>
+                      </div>
+                      <p class="text-lg font-bold text-gray-800">{{ monthlyStats.attendance }}일</p>
+                    </div>
+                    <div class="bg-white rounded-lg p-3 border border-gray-200">
+                      <div class="flex items-center gap-2 mb-1">
+                        <Clock size="14" class="text-yellow-500" />
+                        <span class="text-xs text-gray-500">지각</span>
+                      </div>
+                      <p class="text-lg font-bold text-gray-800">{{ monthlyStats.late }}일</p>
+                    </div>
+                    <div class="bg-white rounded-lg p-3 border border-gray-200">
+                      <div class="flex items-center gap-2 mb-1">
+                        <Clock size="14" class="text-orange-500" />
+                        <span class="text-xs text-gray-500">조퇴</span>
+                      </div>
+                      <p class="text-lg font-bold text-gray-800">{{ monthlyStats.earlyLeave }}일</p>
+                    </div>
+                    <div class="bg-white rounded-lg p-3 border border-gray-200">
+                      <div class="flex items-center gap-2 mb-1">
+                        <XCircle size="14" class="text-red-500" />
+                        <span class="text-xs text-gray-500">결석</span>
+                      </div>
+                      <p class="text-lg font-bold text-gray-800">{{ monthlyStats.absent }}일</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <!-- Table Content -->
-            <div class="overflow-x-auto">
-                <table class="w-full text-sm text-left">
-                    <thead class="text-xs text-gray-500 uppercase bg-gray-50/30 border-b border-gray-100">
-                        <tr>
-                            <th class="px-6 py-3 font-medium">날짜</th>
-                            <th class="px-6 py-3 font-medium">상태</th>
-                            <th class="px-6 py-3 font-medium">입실</th>
-                            <th class="px-6 py-3 font-medium">퇴실</th>
-                            <th class="px-6 py-3 font-medium text-center">관리</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-if="loading">
-                            <td colspan="5" class="px-6 py-8 text-center text-gray-400">데이터를 불러오는 중...</td>
-                        </tr>
-                        <tr v-else-if="records.length === 0">
-                            <td colspan="5" class="px-6 py-8 text-center text-gray-400">출결 기록이 없습니다.</td>
-                        </tr>
-                        <tr v-else v-for="r in records" :key="r.date" class="border-b border-gray-50 hover:bg-gray-50/50 transition last:border-0">
-                            <td class="px-6 py-4 font-medium text-gray-700">{{ r.date }}</td>
-                            <td class="px-6 py-4">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium"
-                                    :class="statusColor(r.status)">
-                                    <component :is="statusIcon(r.status)" size="12" />
-                                    {{ r.status }}
-                                </span>
-                            </td>
-                            <td class="px-6 py-4 text-gray-500">{{ r.checkIn }}</td>
-                            <td class="px-6 py-4 text-gray-500">{{ r.checkOut }}</td>
-                            <td class="px-6 py-4 text-center">
-                                <div class="flex items-center justify-center gap-2">
-                                    <button @click="openEditModal(r)" class="text-gray-400 hover:text-blue-500 transition">
-                                        <Edit size="14" />
-                                    </button>
-                                    <button @click="deleteAttendance(r.id)" class="text-gray-400 hover:text-red-500 transition">
-                                        <Trash2 size="14" />
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+            <!-- Simple Lesson Days Header -->
+            <div class="px-6 pt-6 pb-4">
+                <div class="text-[13px] font-bold text-gray-600 flex items-center gap-2">
+                    <div class="w-1 h-3 bg-gray-400 rounded-full"></div>
+                    총 수업일수: {{ monthlyStats.totalDays }}일
+                </div>
+            </div>
+
+            <!-- Calendar Grid -->
+            <div class="px-6 pb-8">
+              <!-- Weekday Headers -->
+              <div class="grid grid-cols-5 border-t border-l border-gray-200">
+                <div v-for="day in ['월', '화', '수', '목', '금']" :key="day" 
+                     class="text-center text-sm font-medium text-gray-600 py-3 border-r border-b border-gray-200 bg-gray-50">
+                  {{ day }}
+                </div>
+              </div>
+
+              <!-- Calendar Days -->
+              <div class="grid grid-cols-5 border-l border-gray-200">
+                <div 
+                  v-for="(day, index) in calendarDays" 
+                  :key="day.date || index"
+                  @click="() => { if (day.date) { const record = getRecordForDate(day.date); if (record) openEditModal(record); } }"
+                  :class="[
+                    'ssafy-calendar-cell',
+                    !day.date && 'empty-cell',
+                    day.date === new Date().toISOString().split('T')[0] && 'today'
+                  ]">
+                  <!-- Date Number -->
+                  <div v-if="day.date" :class="[
+                    'date-number',
+                    day.date === new Date().toISOString().split('T')[0] && 'today-number'
+                  ]">
+                    {{ parseInt(day.date.split('-')[2]) }}
+                  </div>
+                  
+                  <!-- Attendance Info -->
+                  <div v-if="day.date && getRecordForDate(day.date)" class="ssafy-attendance-info">
+                    <!-- Check if it's an absence (either status is '결석' or times are blank) -->
+                    <template v-if="getRecordForDate(day.date).status !== '결석' && getRecordForDate(day.date).checkIn !== '-'">
+                      <div class="ssafy-time-row">
+                        <span class="ssafy-time-label">입실</span>
+                        <span class="ssafy-time-value">{{ getRecordForDate(day.date).checkIn }}</span>
+                      </div>
+                      <div class="ssafy-time-row">
+                        <span class="ssafy-time-label">퇴실</span>
+                        <span class="ssafy-time-value">{{ getRecordForDate(day.date).checkOut }}</span>
+                      </div>
+                    </template>
+
+                    <!-- Status Badge -->
+                    <div v-if="['조퇴', '지각', '인정결석', '결석'].includes(getRecordForDate(day.date).status) || (getRecordForDate(day.date).status === '결석' || getRecordForDate(day.date).checkIn === '-')" 
+                         :class="[
+                           'ssafy-status-badge',
+                           (getRecordForDate(day.date).status === '결석' || getRecordForDate(day.date).checkIn === '-') ? 'badge-top-left' : 'badge-normal',
+                           (getRecordForDate(day.date).status === '조퇴' || getRecordForDate(day.date).status === '지각') && 'badge-pill-orange',
+                           getRecordForDate(day.date).status === '인정결석' && 'badge-pill-yellow',
+                           (getRecordForDate(day.date).status === '결석' || getRecordForDate(day.date).checkIn === '-') && 'badge-pill-red'
+                         ]">
+                      {{ (getRecordForDate(day.date).status === '결석' || getRecordForDate(day.date).checkIn === '-') ? '임의결석' : getRecordForDate(day.date).status }}
+                    </div>
+                  </div>
+
+                  <!-- Action Icon (Visible on hover) -->
+                  <div v-if="day.date && getRecordForDate(day.date)" class="delete-action-icon" 
+                       @click.stop="deleteAttendance(getRecordForDate(day.date).id)">
+                    <Trash2 size="13" />
+                  </div>
+                  <div v-else-if="day.date" class="edit-pencil-icon" 
+                       @click.stop="openCreateModalForDate(day.date)">
+                    <Plus size="13" />
+                  </div>
+                </div>
+              </div>
             </div>
         </div>
       </div>
-
     </div>
+
 
     <!-- Modal (Styled) -->
     <div v-if="showModal" class="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
@@ -375,6 +696,7 @@ const statusColor = (s: string) =>
                     <option>지각</option>
                     <option>조퇴</option>
                     <option>결석</option>
+                    <option>공가</option>
                 </select>
             </div>
 
@@ -421,7 +743,61 @@ const statusColor = (s: string) =>
       </div>
     </div>
 
+    <!-- OCR Upload Modal -->
+    <div v-if="showOcrModal" class="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div class="bg-white rounded-2xl shadow-xl w-full max-w-2xl overflow-hidden animate-fade-in-up">
+        <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+            <h3 class="font-bold text-gray-800">📸 출결 캘린더 스캔</h3>
+            <button @click="showOcrModal = false" class="text-gray-400 hover:text-gray-600">
+                <X size="20" />
+            </button>
+        </div>
+        
+        <div class="p-6 space-y-5">
+            <!-- 이미지 업로드 영역 -->
+            <div class="space-y-3">
+                <label class="text-xs font-bold text-gray-500 ml-1">출결 캘린더 이미지</label>
+                
+                <!-- 파일 선택 버튼 -->
+                <label class="flex flex-col items-center justify-center w-full h-64 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-purple-500 hover:bg-purple-50/30 transition">
+                    <div v-if="!imagePreview" class="flex flex-col items-center justify-center pt-5 pb-6">
+                        <Upload size="48" class="text-gray-400 mb-4" />
+                        <p class="mb-2 text-sm text-gray-500 font-bold">클릭하여 이미지 선택</p>
+                        <p class="text-xs text-gray-400">PNG, JPG (최대 10MB)</p>
+                    </div>
+                    <img v-else :src="imagePreview" class="max-h-60 object-contain" alt="Preview" />
+                    <input type="file" class="hidden" accept="image/png,image/jpeg,image/jpg" @change="handleImageSelect" />
+                </label>
+            </div>
+
+            <!-- 안내 메시지 -->
+            <div class="bg-purple-50 border border-purple-200 rounded-xl p-4">
+                <p class="text-xs text-purple-700 font-medium">
+                    💡 SSAFY 출결 캘린더 스크린샷을 업로드하면 자동으로 출결 데이터를 추출하여 등록합니다.
+                </p>
+            </div>
+
+            <!-- 버튼 -->
+            <div class="flex gap-3 pt-2">
+                <button 
+                    type="button"
+                    @click="showOcrModal = false"
+                    class="flex-1 px-4 py-3 bg-gray-100 text-gray-600 rounded-xl text-sm font-bold hover:bg-gray-200 transition"
+                    :disabled="isProcessing">
+                    취소
+                </button>
+                <button 
+                    @click="processOcr"
+                    class="flex-1 px-4 py-3 bg-purple-600 text-white rounded-xl text-sm font-bold hover:bg-purple-700 transition shadow-lg shadow-purple-600/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                    :disabled="!selectedImage || isProcessing">
+                    <span v-if="isProcessing">처리 중...</span>
+                    <span v-else>스캔 시작</span>
+                </button>
+            </div>
+      </div>
+    </div>
   </div>
+</div>
 </template>
 
 <style scoped>
@@ -515,20 +891,27 @@ const statusColor = (s: string) =>
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 12px;
+    padding: 8px 16px;
     background-color: #eff6ff;
     color: #3b82f6;
     border-radius: 9999px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
-    transition: all 0.3s ease;
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
     cursor: pointer;
-    border: none;
+    border: 1px solid #dbeafe;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
 }
 
 .attendance-add-btn:hover {
-    font-size: 13px;
+    background-color: #dbeafe;
+    transform: translateY(-1px) scale(1.02);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
     font-weight: 800;
+}
+
+.attendance-add-btn:active {
+    transform: translateY(0) scale(0.98);
 }
 
 .attendance-action-btn {
@@ -567,5 +950,183 @@ const statusColor = (s: string) =>
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
 }
 
+/* SSAFY Calendar Styles */
+.grid-cols-5 {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.ssafy-calendar-cell {
+    position: relative;
+    min-height: 120px;
+    padding: 12px;
+    background-color: white;
+    border-right: 1px solid #E5E7EB;
+    border-bottom: 1px solid #E5E7EB;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.ssafy-calendar-cell:hover {
+    background-color: #F8FAFC;
+    box-shadow: inset 0 0 0 1px #3B82F6;
+    z-index: 10;
+}
+
+.edit-pencil-icon {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    color: #94A3B8;
+    opacity: 0;
+    transform: translateY(4px);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    background: white;
+    padding: 4px;
+    border-radius: 4px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.ssafy-calendar-cell:hover .edit-pencil-icon {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.edit-pencil-icon:hover {
+    color: #3B82F6;
+    background: #EFF6FF;
+}
+
+.empty-cell {
+    background-color: #F9FAFB !important;
+    cursor: default;
+}
+
+.ssafy-calendar-cell.other-month {
+    background-color: #F3F4F6;
+}
+
+.ssafy-calendar-cell.other-month .date-number {
+    color: #D1D5DB;
+}
+
+.ssafy-calendar-cell.today {
+    background-color: #EFF6FF;
+}
+
+.date-number {
+    font-size: 14px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 8px;
+    text-align: right;
+}
+
+.today-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    background-color: #3B82F6;
+    color: white;
+    border-radius: 50%;
+    font-size: 12px;
+}
+
+.ssafy-attendance-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.ssafy-time-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+}
+
+.ssafy-time-label {
+    color: #3B82F6;
+    font-weight: 500;
+}
+
+.ssafy-time-value {
+    color: #3B82F6;
+    font-weight: 600;
+}
+
+.ssafy-status-badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 9999px; /* pill shape */
+    font-size: 11px;
+    font-weight: 600;
+    margin-top: 4px;
+    width: fit-content;
+}
+
+.badge-top-left {
+    margin-top: 2px;
+    margin-left: 2px;
+}
+
+.delete-action-icon {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    background: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #EF4444;
+    cursor: pointer;
+    opacity: 0;
+    transition: all 0.2s;
+    border: 1px solid #FEE2E2;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+}
+
+.ssafy-calendar-cell:hover .delete-action-icon {
+    opacity: 1;
+}
+
+.delete-action-icon:hover {
+    background: #FEF2F2;
+    transform: scale(1.1);
+}
+
+.badge-pill-orange {
+    background-color: transparent;
+    border: 1px solid #FB923C;
+    color: #FB923C;
+}
+
+.badge-pill-yellow {
+    background-color: #FEF9C3;
+    border: 1px solid #FACC15;
+    color: #A16207;
+}
+
+.badge-pill-red {
+    background-color: transparent;
+    border: 1px solid #FB7185;
+    color: #FB7185;
+}
+
+@media (max-width: 768px) {
+    .ssafy-calendar-cell {
+        min-height: 100px;
+        padding: 6px;
+    }
+    
+    .ssafy-time-row {
+        font-size: 10px;
+    }
+}
 
 </style>

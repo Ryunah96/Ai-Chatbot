@@ -89,8 +89,8 @@ const handleSend = async () => {
 }
 
 const onKeydown = (e: KeyboardEvent) => {
-  // Cmd+Enter (Mac) or Ctrl+Enter (Windows/Linux) to send
-  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+  // Enter to send, Shift+Enter for newline
+  if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault()
     handleSend()
   }
@@ -103,7 +103,7 @@ const onKeydown = (e: KeyboardEvent) => {
       <div v-if="messages.length === 0" class="initial-screen">
         <div class="initial-content">
           <h1 class="text-4xl font-bold text-gray-800 mb-2">무엇을 도와드릴까요?</h1>
-          <p class="text-xl text-gray-400">SSAFY AI 챗봇</p>
+          <p class="text-xl text-gray-400">SSAFY ALPHA 챗봇</p>
         </div>
       </div>
 
@@ -137,7 +137,7 @@ const onKeydown = (e: KeyboardEvent) => {
             v-model="inputMessage"
             rows="1"
             class="input-textarea"
-            placeholder="메시지를 입력하세요 (전송: Cmd+Enter)"
+            placeholder="메시지를 입력하세요"
             @keydown="onKeydown"
             @input="e => autoResize(e.target as HTMLTextAreaElement)"
           />
@@ -149,7 +149,7 @@ const onKeydown = (e: KeyboardEvent) => {
             <Send :size="20" />
           </button>
         </div>
-        <p class="disclaimer">SSAFY AI는 실수를 할 수 있습니다. 중요한 정보를 확인하세요.</p>
+        <p class="disclaimer">SSAFY ALPHA는 실수를 할 수 있습니다. 중요한 정보를 확인하세요.</p>
       </div>
     </div>
   </div>

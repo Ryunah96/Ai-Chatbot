@@ -284,3 +284,131 @@ def student_dashboard(request, student_pk):
     }
 
     return Response(dashboard_data, status=status.HTTP_200_OK)
+
+
+# ========================================
+# 🤖 OCR-Based Attendance Upload
+# ========================================
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def attendance_ocr_upload(request, student_pk):
+    """
+    출결 캘린더 이미지를 업로드하여 OCR로 자동 파싱 및 등록
+    
+    Request:
+        - image: File (multipart/form-data)
+        - month: str (optional, e.g., "2025-07")
+    
+    Response:
+        - success: bool
+        - parsed_records: List of extracted attendance data
+        - created_count: Number of records created
+        - skipped_count: Number of records skipped (duplicates)
+        - errors: List of validation errors
+    """
+    from .ocr_service import ocr_service
+    
+    # 권한 검사
+    if request.user.pk != student_pk:
+        return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
+    
+    try:
+        student = Student.objects.get(pk=student_pk)
+    except Student.DoesNotExist:
+        return Response({'error': 'Student not found'}, status=status.HTTP_404_NOT_FOUND)
+    
+    # 이미지 파일 확인
+    if 'image' not in request.FILES:
+        return Response({
+            'error': 'No image file provided'
+        }, status=status.HTTP_400_BAD_REQUEST)
+    
+    image_file = request.FILES['image']
+    month = request.data.get('month', None)
+    
+    # 파일 크기 검증 (10MB 제한)
+    if image_file.size > 10 * 1024 * 1024:
+        return Response({
+            'error': 'Image file too large (max 10MB)'
+        }, status=status.HTTP_400_BAD_REQUEST)
+    
+    # 파일 형식 검증
+    allowed_types = ['image/png', 'image/jpeg', 'image/jpg']
+    if image_file.content_type not in allowed_types:
+        return Response({
+            'error': f'Invalid file type. Allowed: {", ".join(allowed_types)}'
+        }, status=status.HTTP_400_BAD_REQUEST)
+    
+    try:
+        # OCR 처리
+        print(f"📸 OCR 처리 시작: {image_file.name} (크기: {image_file.size} bytes)")
+        ocr_result = ocr_service.extract_attendance_data(image_file, month)
+        
+        if not ocr_result['success']:
+            return Response({
+                'success': False,
+                'error': 'OCR processing failed',
+                'details': ocr_result.get('errors', [])
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+        parsed_records = ocr_result['records']
+        ocr_errors = ocr_result.get('errors', [])
+        
+        print(f"✅ OCR 완료: {len(parsed_records)}개 레코드 추출")
+        
+        # DB에 저장
+        created_count = 0
+        skipped_count = 0
+        save_errors = []
+        
+        for record in parsed_records:
+            try:
+                # 중복 체크 (같은 날짜에 이미 기록이 있는지)
+                existing = Attendance.objects.filter(
+                    student=student,
+                    date=record['date']
+                ).first()
+                
+                if existing:
+                    skipped_count += 1
+                    print(f"⏭️  중복 건너뜀: {record['date']}")
+                    continue
+                
+                # 새 출결 기록 생성
+                Attendance.objects.create(
+                    student=student,
+                    date=record['date'],
+                    status=record['status'],
+                    check_in=record.get('check_in') or None,
+                    check_out=record.get('check_out') or None,
+                    reason=record.get('reason', '')
+                )
+                created_count += 1
+                print(f"✅ 생성: {record['date']} - {record['status']}")
+                
+            except Exception as e:
+                error_msg = f"Failed to save record {record['date']}: {str(e)}"
+                save_errors.append(error_msg)
+                print(f"❌ {error_msg}")
+        
+        # 응답 반환
+        return Response({
+            'success': True,
+            'parsed_records': parsed_records,
+            'created_count': created_count,
+            'skipped_count': skipped_count,
+            'total_parsed': len(parsed_records),
+            'ocr_errors': ocr_errors,
+            'save_errors': save_errors
+        }, status=status.HTTP_200_OK)
+        
+    except Exception as e:
+        print(f"❌ OCR 업로드 실패: {e}")
+        import traceback
+        traceback.print_exc()
+        return Response({
+            'success': False,
+            'error': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+

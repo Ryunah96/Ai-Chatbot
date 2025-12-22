@@ -16,4 +16,7 @@ urlpatterns = [
 
     # 🧭 대시보드
     path('students/<int:student_pk>/dashboard/', views.student_dashboard),
+    
+    # 🤖 OCR 기반 출결 업로드
+    path('students/<int:student_pk>/attendance/ocr/', views.attendance_ocr_upload),
 ]
