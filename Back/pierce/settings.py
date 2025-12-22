@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'community',
     'rest_framework',
     'corsheaders',
+    'easy_thumbnails',
 ]
 
 MIDDLEWARE = [
@@ -147,3 +148,13 @@ REST_FRAMEWORK = {
 
 # Email Configuration (Console Backend for Development)
 EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+
+# Thumbnail Configuration
+THUMBNAIL_ALIASES = {
+    '': {
+        'thumbnail': {'size': (100, 100), 'crop': True, 'quality': 85},
+        'small': {'size': (150, 150), 'crop': True, 'quality': 85},
+        'medium': {'size': (300, 300), 'crop': False, 'quality': 90},
+    },
+}
+

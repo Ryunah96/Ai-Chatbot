@@ -12,5 +12,5 @@ urlpatterns = [
     
     # 댓글
     path('articles/<int:article_pk>/comments/', views.create_comment),
-    path('comments/<int:pk>/', views.delete_comment),
+    path('comments/<int:pk>/', views.comment_detail),
 ]

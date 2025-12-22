@@ -1,4 +1,4 @@
-<!-- // ---------------------------------------------------------
+  <!-- // ---------------------------------------------------------
 //
 // 📌 Community.vue — SSAFY 학생 커뮤니티 게시판 컴포넌트
 //
@@ -46,7 +46,8 @@ const props = defineProps<{
 // - 'list'   : 게시글 목록 화면
 // - 'detail' : 게시글 상세 화면
 // - 'write'  : 글쓰기 화면
-const viewMode = ref<'list' | 'detail' | 'write'>((route.query.mode as any) || 'list')
+// - 'edit'   : 게시글 수정 화면
+const viewMode = ref<'list' | 'detail' | 'write' | 'edit'>((route.query.mode as any) || 'list')
 
 // 현재 선택된 탭: free, info, hot, best, my, scrap
 const currentTab = ref((route.query.tab as string) || 'free')
@@ -56,6 +57,11 @@ const articles = ref<any[]>([])
 
 // 현재 상세 조회 중인 게시글 데이터
 const currentArticle = ref<any>(null)
+
+// 수정 중인 게시글 ID
+const editingArticleId = ref<number | null>(null)
+// 수정 시 기존 이미지 이름
+const existingImageName = ref<string | null>(null)
 
 // API 요청 로딩 상태
 const isLoading = ref(false)
@@ -90,6 +96,10 @@ const handleImageUpload = (event: Event) => {
 const commentContent = ref('')
 const commentUseNickname = ref(false)
 const isSubmittingComment = ref(false)
+
+// 댓글 수정 상태
+const editingCommentId = ref<number | null>(null)
+const editCommentContent = ref('')
 
 // 검색어 상태
 const searchQuery = ref('')
@@ -225,6 +235,7 @@ const submitArticle = async () => {
 
     // 폼 초기화
     writeForm.value = { title: '', content: '', category: 'free', use_nickname: false, image: null }
+    existingImageName.value = null
     // 목록 화면으로 전환 (URL 업데이트)
     router.push({ query: { tab: currentTab.value } })
   } catch (error) {
@@ -302,6 +313,42 @@ const deleteComment = async (commentId: number) => {
   }
 }
 
+// 댓글 수정 모드 진입
+const openCommentEdit = (comment: any) => {
+  editingCommentId.value = comment.id
+  editCommentContent.value = comment.content
+}
+
+// 댓글 수정 취소
+const cancelCommentEdit = () => {
+  editingCommentId.value = null
+  editCommentContent.value = ''
+}
+
+// 댓글 수정 제출
+const updateComment = async (commentId: number) => {
+  if (!editCommentContent.value.trim()) return
+
+  try {
+    await api.put(`/community/comments/${commentId}/`, {
+      content: editCommentContent.value
+    })
+
+    // 수정 후 초기화
+    editingCommentId.value = null
+    editCommentContent.value = ''
+
+    // 최신 정보 로드
+    if (currentArticle.value) {
+      const response = await api.get(`/community/articles/${currentArticle.value.id}/`)
+      currentArticle.value = response.data
+    }
+  } catch (error) {
+    console.error('Failed to update comment:', error)
+    alert('댓글 수정 실패')
+  }
+}
+
 // 게시글 삭제 (DELETE /community/articles/{id}/)
 //   - 작성자 본인일 때만 삭제 버튼 노출
 //   - 삭제 후 목록 화면으로 전환 및 리스트 재로딩
@@ -312,6 +359,73 @@ const deleteArticle = async () => {
     router.push({ query: { tab: currentTab.value } })
   } catch (error) {
     console.error('Delete article error:', error)
+  }
+}
+
+// 게시글 수정 모드로 전환
+const openEditMode = () => {
+  if (!currentArticle.value) return
+  
+  // 현재 게시글 데이터로 폼 채우기
+  writeForm.value = {
+    title: currentArticle.value.title,
+    content: currentArticle.value.content,
+    category: currentArticle.value.category,
+    use_nickname: currentArticle.value.use_nickname,
+    image: null // 기존 이미지는 유지, 새 이미지 업로드 시에만 변경
+  }
+
+  // 기존 이미지 URL에서 파일명 추출
+  if (currentArticle.value.image) {
+    const urlParts = currentArticle.value.image.split('/')
+    existingImageName.value = decodeURIComponent(urlParts[urlParts.length - 1])
+  } else {
+    existingImageName.value = null
+  }
+  
+  editingArticleId.value = currentArticle.value.id
+  router.push({ query: { ...route.query, mode: 'edit', id: currentArticle.value.id } })
+}
+
+// 게시글 수정 (PUT /community/articles/{id}/)
+const updateArticle = async () => {
+  if (!writeForm.value.title || !writeForm.value.content) {
+    alert('제목과 내용을 입력해주세요.')
+    return
+  }
+
+  if (!editingArticleId.value) return
+
+  try {
+    const formData = new FormData()
+    formData.append('title', writeForm.value.title)
+    formData.append('content', writeForm.value.content)
+    formData.append('category', writeForm.value.category)
+    formData.append('use_nickname', writeForm.value.use_nickname.toString())
+    
+    if (writeForm.value.image) {
+      formData.append('image', writeForm.value.image)
+    }
+
+    await api.put(`/community/articles/${editingArticleId.value}/`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data'
+      }
+    })
+
+    alert('게시글이 수정되었습니다.')
+
+    const articleId = editingArticleId.value
+    // 폼 초기화
+    writeForm.value = { title: '', content: '', category: 'free', use_nickname: false, image: null }
+    editingArticleId.value = null
+    existingImageName.value = null
+    currentArticle.value = null // Force reload in watcher
+    // 상세 화면으로 전환
+    router.push({ query: { tab: currentTab.value, mode: 'detail', id: articleId } })
+  } catch (error) {
+    console.error('Failed to update article:', error)
+    alert('게시글 수정 실패')
   }
 }
 
@@ -363,8 +477,9 @@ onMounted(() => {
         <div class="message-bubble assistant highlight-bubble w-full flex flex-col">
           <div class="flex items-center justify-between mb-6">
             <span class="text-xs font-bold text-blue-400 uppercase tracking-wider">
-              {{ viewMode === 'list' ? currentTab.toUpperCase() + ' BOARD' : viewMode.toUpperCase() }}
+              {{ viewMode === 'list' ? currentTab.toUpperCase() + ' BOARD' : (viewMode === 'edit' ? 'EDIT ARTICLE' : viewMode.toUpperCase()) }}
             </span>
+            
             
             <div class="flex gap-2">
               <!-- 목록 화면일 때: '글쓰기' 버튼 -->
@@ -406,289 +521,334 @@ onMounted(() => {
             <!-- Right: Content Area -->
             <div class="flex-1 bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex flex-col">
               
-              <!-- ░ Article List ░ -->
-              <div v-if="viewMode === 'list'" class="flex-1 flex flex-col">
-                <!-- List Header -->
-                  <div class="p-4 border-b border-gray-50 flex justify-between items-center bg-gray-50/30">
-                    <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">TOTAL {{ filteredArticles.length }} ARTICLES</span>
-                    <div class="relative group">
-                      <Search class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-blue-400 transition-colors" size="16" />
-                      <input v-model="searchQuery" type="text" placeholder="검색..." class="pl-11 pr-4 py-2 bg-white border border-gray-100 rounded-full text-sm focus:outline-none focus:border-blue-300 focus:ring-4 focus:ring-blue-500/5 transition w-48">
+              <!-- padding 전용 inner wrapper (여백 제어는 여기서만) -->
+              <div class="flex-1 flex flex-col px-6 py-4">
+
+                <!-- ░ Article List ░ -->
+                <div v-if="viewMode === 'list'" class="flex-1 flex flex-col">
+                  <!-- List Header -->
+                    <div class="p-4 border-b border-gray-50 flex justify-between items-center bg-gray-50/30">
+                      <span class="text-[10px] font-bold text-gray-400 uppercase tracking-wider">TOTAL {{ filteredArticles.length }} ARTICLES</span>
+                      <div class="relative group">
+                        <Search class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-300 group-focus-within:text-blue-400 transition-colors" size="16" />
+                        <input v-model="searchQuery" type="text" placeholder="검색..." class="pl-11 pr-4 py-2 bg-white border border-gray-100 rounded-full text-sm focus:outline-none focus:border-blue-300 focus:ring-4 focus:ring-blue-500/5 transition w-48">
+                      </div>
+                    </div>
+
+                  <!-- List Body -->
+                  <div class="flex-1 flex flex-col overflow-hidden">
+                    <div v-if="isLoading" class="flex-1 flex flex-col items-center justify-center p-20 text-center">
+                      <div class="inline-block animate-spin rounded-full h-6 w-6 border-2 border-blue-500 border-t-transparent"></div>
+                      <p class="text-xs text-gray-400 mt-2 font-bold">불러오는 중...</p>
+                    </div>
+                    <div v-else-if="filteredArticles.length === 0" class="flex-1 flex flex-col items-center justify-center p-20 text-center">
+                      <div class="flex flex-col items-center justify-center">
+                        <MessageSquare size="48" class="text-gray-100 mb-4" />
+                        <p class="text-base text-gray-400 font-bold">검색 결과가 없습니다.</p>
+                      </div>
+                    </div>
+                    <div v-else class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-gray-50 px-6">
+                      <div 
+                        v-for="article in paginatedArticles" 
+                        :key="article.id"
+                        @click="openArticle(article.id)"
+                        class="py-6 hover:bg-blue-50/30 cursor-pointer transition-all group relative"
+                      >
+                        <!-- Header: Category and Date -->
+                        <div class="flex justify-between items-start mb-2">
+                          <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-gray-100 text-gray-500">
+                            {{ article.category === 'free' ? '자유' : '정보' }}
+                          </span>
+                          <span class="text-[10px] font-medium text-gray-400">{{ new Date(article.created_at).toLocaleDateString() }}</span>
+                        </div>
+
+                        <!-- Main Content Area: Text + Thumbnail -->
+                        <div class="flex gap-4 mb-2">
+                          <!-- Left: Title and Content Preview -->
+                          <div class="flex-1 min-w-0">
+                            <h3 class="text-base font-extrabold text-gray-900 mb-1 group-hover:text-blue-600 transition-colors line-clamp-1 leading-tight">
+                              {{ article.title }}
+                            </h3>
+                            <p class="text-sm text-gray-500 line-clamp-1 mb-2">
+                              {{ article.content ? article.content.substring(0, 20) + (article.content.length > 20 ? '...' : '') : '' }}
+                            </p>
+                          </div>
+
+                          <!-- Right: Thumbnail Image (if exists) -->
+                          <div v-if="article.image" class="flex-shrink-0">
+                            <img 
+                              :src="article.image" 
+                              alt="thumbnail"
+                              class="w-14 h-14 rounded-lg object-cover"
+                            />
+                          </div>
+                        </div>
+
+                        <!-- Footer: Author and Stats -->
+                        <div class="flex items-center gap-4 text-[10px] font-medium text-gray-400">
+                          <span class="text-gray-500 font-semibold text-[9px]">{{ article.student_name }}</span>
+                          <div class="flex items-center gap-3">
+                            <span class="flex items-center gap-1"><Eye size="12"/> {{ article.views }}</span>
+                            <span class="flex items-center gap-1 text-red-400/70"><Heart size="12"/> {{ article.like_count }}</span>
+                            <span class="flex items-center gap-1 text-blue-400/70"><MessageSquare size="12"/> {{ article.comment_count }}</span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </div>
 
-                <!-- List Body -->
-                <div class="flex-1 flex flex-col overflow-hidden">
-                  <div v-if="isLoading" class="flex-1 flex flex-col items-center justify-center p-20 text-center">
-                    <div class="inline-block animate-spin rounded-full h-6 w-6 border-2 border-blue-500 border-t-transparent"></div>
-                    <p class="text-xs text-gray-400 mt-2 font-bold">불러오는 중...</p>
-                  </div>
-                  <div v-else-if="filteredArticles.length === 0" class="flex-1 flex flex-col items-center justify-center p-20 text-center">
-                    <div class="flex flex-col items-center justify-center">
-                      <MessageSquare size="48" class="text-gray-100 mb-4" />
-                      <p class="text-base text-gray-400 font-bold">검색 결과가 없습니다.</p>
-                    </div>
-                  </div>
-                  <div v-else class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-gray-50 px-6">
-                    <div 
-                      v-for="article in paginatedArticles" 
-                      :key="article.id"
-                      @click="openArticle(article.id)"
-                      class="py-6 hover:bg-blue-50/30 cursor-pointer transition-all group relative"
-                    >
-                      <!-- Header: Category and Date -->
-                      <div class="flex justify-between items-start mb-2">
-                        <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-gray-100 text-gray-500">
-                          {{ article.category === 'free' ? '자유' : '정보' }}
-                        </span>
-                        <span class="text-[10px] font-medium text-gray-400">{{ new Date(article.created_at).toLocaleDateString() }}</span>
-                      </div>
-
-                      <!-- Main Content Area: Text + Thumbnail -->
-                      <div class="flex gap-4 mb-2">
-                        <!-- Left: Title and Content Preview -->
-                        <div class="flex-1 min-w-0">
-                          <h3 class="text-base font-extrabold text-gray-900 mb-1 group-hover:text-blue-600 transition-colors line-clamp-1 leading-tight">
-                            {{ article.title }}
-                          </h3>
-                          <p class="text-sm text-gray-500 line-clamp-1 mb-2">
-                            {{ article.content ? article.content.substring(0, 20) + (article.content.length > 20 ? '...' : '') : '' }}
-                          </p>
-                        </div>
-
-                        <!-- Right: Thumbnail Image (if exists) -->
-                        <div v-if="article.image" class="flex-shrink-0">
-                          <img 
-                            :src="article.image" 
-                            alt="thumbnail"
-                            class="w-16 h-16 rounded-lg object-cover"
-                          />
-                        </div>
-                      </div>
-
-                      <!-- Footer: Author and Stats -->
-                      <div class="flex items-center gap-4 text-[10px] font-medium text-gray-400">
-                        <span class="text-gray-500 font-semibold">{{ article.student_name }}</span>
-                        <div class="flex items-center gap-3">
-                          <span class="flex items-center gap-1"><Eye size="12"/> {{ article.views }}</span>
-                          <span class="flex items-center gap-1 text-red-400/70"><Heart size="12"/> {{ article.like_count }}</span>
-                          <span class="flex items-center gap-1 text-blue-400/70"><MessageSquare size="12"/> {{ article.comment_count }}</span>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Pagination Controls - Outside scroll area -->
-                <div v-if="totalPages > 1" class="p-6 border-t border-gray-200 bg-white flex justify-center items-center gap-2">
-                  <!-- First Page Button -->
-                  <button 
-                    @click="currentPage = 1" 
-                    :disabled="currentPage === 1"
-                    class="pagination-nav-btn"
-                    :class="currentPage === 1 ? 'disabled' : ''"
-                  >
-                    <ChevronsLeft size="16" />
-                  </button>
-
-                  <!-- Previous Page Button -->
-                  <button 
-                    @click="currentPage--" 
-                    :disabled="currentPage === 1"
-                    class="pagination-nav-btn"
-                    :class="currentPage === 1 ? 'disabled' : ''"
-                  >
-                    <ChevronLeft size="16" />
-                  </button>
-
-                  <!-- Page Number Buttons -->
-                  <div class="flex items-center gap-2">
+                  <!-- Pagination Controls - Outside scroll area -->
+                  <div v-if="totalPages > 1" class="p-6 border-t border-gray-200 bg-white flex justify-center items-center gap-2">
+                    <!-- First Page Button -->
                     <button 
-                      v-for="page in visiblePages" 
-                      :key="page"
-                      @click="currentPage = page"
-                      class="pagination-page-btn"
-                      :class="currentPage === page ? 'active' : ''"
+                      @click="currentPage = 1" 
+                      :disabled="currentPage === 1"
+                      class="pagination-nav-btn"
+                      :class="currentPage === 1 ? 'disabled' : ''"
                     >
-                      {{ page }}
+                      <ChevronsLeft size="16" />
                     </button>
-                  </div>
 
-                  <!-- Next Page Button -->
-                  <button 
-                    @click="currentPage++" 
-                    :disabled="currentPage === totalPages"
-                    class="pagination-nav-btn"
-                    :class="currentPage === totalPages ? 'disabled' : ''"
-                  >
-                    <ChevronRight size="16" />
-                  </button>
-
-                  <!-- Last Page Button -->
-                  <button 
-                    @click="currentPage = totalPages" 
-                    :disabled="currentPage === totalPages"
-                    class="pagination-nav-btn"
-                    :class="currentPage === totalPages ? 'disabled' : ''"
-                  >
-                    <ChevronsRight size="16" />
-                  </button>
-                </div>
-              </div>
-
-              <!-- ░ Article Detail ░ -->
-              <div v-else-if="viewMode === 'detail' && currentArticle" class="flex-1 flex flex-col overflow-y-auto custom-scrollbar p-8 space-y-8">
-                <!-- Header Section -->
-                <div class="border-b border-gray-50 pb-10">
-                  <div class="flex items-center gap-3 mb-6">
-                    <span class="px-3 py-1 text-[10px] font-bold rounded-full bg-blue-50 text-blue-500 uppercase tracking-wider">
-                      {{ currentArticle.category === 'free' ? '자유게시판' : '정보게시판' }}
-                    </span>
-                    <span class="text-[10px] font-bold text-gray-300">{{ new Date(currentArticle.created_at).toLocaleString() }}</span>
-                  </div>
-                  
-                  <h1 class="text-3xl md:text-4xl font-extrabold text-slate-900 mb-8 leading-[1.2] tracking-tight">
-                    {{ currentArticle.title }}
-                  </h1>
-
-                  <div class="flex justify-between items-center">
-                    <div class="flex items-center gap-4">
-                      <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center text-base font-bold text-blue-600 shadow-sm border border-blue-200/50">
-                        {{ currentArticle.student_name[0] }}
-                      </div>
-                      <div>
-                        <p class="text-sm font-bold text-gray-800">{{ currentArticle.student_name }}</p>
-                        <div class="flex items-center gap-2 mt-0.5">
-                          <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">VIEWS {{ currentArticle.views }}</span>
-                        </div>
-                      </div>
-                    </div>
-                    <button v-if="currentArticle.is_author" @click="deleteArticle" 
-                      class="p-2.5 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-2xl transition-all active:scale-90">
-                      <Trash2 size="20" />
+                    <!-- Previous Page Button -->
+                    <button 
+                      @click="currentPage--" 
+                      :disabled="currentPage === 1"
+                      class="pagination-nav-btn"
+                      :class="currentPage === 1 ? 'disabled' : ''"
+                    >
+                      <ChevronLeft size="16" />
                     </button>
-                  </div>
-                </div>
 
-                <!-- Content Section -->
-                <div class="space-y-10">
-                  <div v-if="currentArticle.image" class="rounded-3xl overflow-hidden shadow-md border border-gray-100">
-                    <img :src="currentArticle.image" alt="Article Image" class="w-full object-cover" />
-                  </div>
-
-                  <div class="text-[15px] text-gray-600 whitespace-pre-wrap leading-[1.8] tracking-normal">
-                    {{ currentArticle.content }}
-                  </div>
-                </div>
-
-                <!-- Actions (Like/Scrap) -->
-                <div class="flex justify-center gap-10 py-6">
-                  <button @click="toggleLike" 
-                    class="flex items-center gap-2.5 group transition-all active:scale-90"
-                    :class="currentArticle.is_liked ? 'text-red-500' : 'text-gray-400 hover:text-red-400'">
-                    <Heart :fill="currentArticle.is_liked ? 'currentColor' : 'none'" size="26" class="transition-all" />
-                    <span class="text-sm font-bold">{{ currentArticle.like_count }}</span>
-                  </button>
-
-                  <button @click="toggleScrap" 
-                    class="flex items-center gap-2.5 group transition-all active:scale-90"
-                    :class="currentArticle.is_scrapped ? 'text-orange-400' : 'text-gray-400 hover:text-orange-300'">
-                    <Bookmark :fill="currentArticle.is_scrapped ? 'currentColor' : 'none'" size="26" class="transition-all" />
-                    <span class="text-sm font-bold">{{ currentArticle.scrap_count }}</span>
-                  </button>
-                </div>
-
-                <!-- Comments Section -->
-                <div class="border-t border-gray-50 mt-12 pt-24">
-                  <h3 class="text-xs font-bold text-gray-400 uppercase tracking-[0.2em] mb-6 flex items-center gap-2">
-                    <MessageSquare size="16" /> COMMENTS ({{ currentArticle.comments.length }})
-                  </h3>
-                  
-                  <div class="mb-8 space-y-4">
-                    <div class="flex gap-3">
-                      <input v-model="commentContent" @keyup.enter="submitComment" type="text" placeholder="따뜻한 댓글을 남겨주세요" 
-                        class="flex-1 px-6 py-4 bg-white border border-gray-200 rounded-2xl text-sm focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 transition shadow-sm">
-                      <button @click="submitComment" :disabled="isSubmittingComment"
-                        class="w-32 py-4 btn-primary rounded-2xl text-sm font-bold shadow-lg shadow-blue-500/20 transition-all active:scale-95"
-                        :class="{ 'opacity-50 cursor-not-allowed': isSubmittingComment }">
-                        {{ isSubmittingComment ? '등록 중...' : '등록' }}
+                    <!-- Page Number Buttons -->
+                    <div class="flex items-center gap-2">
+                      <button 
+                        v-for="page in visiblePages" 
+                        :key="page"
+                        @click="currentPage = page"
+                        class="pagination-page-btn"
+                        :class="currentPage === page ? 'active' : ''"
+                      >
+                        {{ page }}
                       </button>
                     </div>
-                    <label class="flex items-center gap-2 cursor-pointer ml-1 group w-fit">
-                      <input type="checkbox" v-model="commentUseNickname" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 transition-all" />
-                      <span class="text-[11px] font-bold text-gray-400 group-hover:text-gray-600 transition-colors">닉네임으로 작성</span>
-                    </label>
-                  </div>
 
-                  <div class="space-y-4">
-                    <div v-for="comment in currentArticle.comments" :key="comment.id" 
-                      class="bg-white p-8 rounded-2xl border border-gray-100/50 shadow-sm group hover:shadow-md transition-all">
-                      <div class="flex justify-between items-start mb-3">
-                        <span class="text-sm font-bold text-gray-800">{{ comment.student_name }}</span>
-                        <div class="flex items-center gap-3">
-                          <span class="text-[10px] font-bold text-gray-300">{{ new Date(comment.created_at).toLocaleDateString() }}</span>
-                          <button v-if="comment.is_author" @click="deleteComment(comment.id)"
-                            class="p-1.5 text-gray-200 hover:text-red-400 transition-all opacity-0 group-hover:opacity-100">
-                            <Trash2 size="14" />
+                    <!-- Next Page Button -->
+                    <button 
+                      @click="currentPage++" 
+                      :disabled="currentPage === totalPages"
+                      class="pagination-nav-btn"
+                      :class="currentPage === totalPages ? 'disabled' : ''"
+                    >
+                      <ChevronRight size="16" />
+                    </button>
+
+                    <!-- Last Page Button -->
+                    <button 
+                      @click="currentPage = totalPages" 
+                      :disabled="currentPage === totalPages"
+                      class="pagination-nav-btn"
+                      :class="currentPage === totalPages ? 'disabled' : ''"
+                    >
+                      <ChevronsRight size="16" />
+                    </button>
+                  </div>
+                </div>
+
+                <!-- ░ Article Detail ░ -->
+                <div v-else-if="viewMode === 'detail' && currentArticle" class="flex-1 flex flex-col overflow-y-auto custom-scrollbar">
+                  <div class="w-full max-w-3xl mx-auto px-6 py-8 space-y-8">
+                    <!-- Header Section -->
+                    <div class="border-t border-gray-100 border-b border-gray-100 py-8">
+                      <div class="flex items-center gap-3 mb-4">
+                        <span class="px-3 py-1 text-[10px] font-bold rounded-full bg-blue-50 text-blue-500 uppercase tracking-wider">
+                          {{ currentArticle.category === 'free' ? '자유게시판' : '정보게시판' }}
+                        </span>
+                        <span class="text-[10px] font-bold text-gray-300">{{ new Date(currentArticle.created_at).toLocaleString() }}</span>
+                      </div>
+                      
+                      <h1 class="text-2xl md:text-3xl font-black text-slate-900 mb-6 leading-[1.3] tracking-tight">
+                        {{ currentArticle.title }}
+                      </h1>
+
+                      <div class="flex justify-between items-center">
+                        <div class="flex items-center gap-4">
+                          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center text-base font-bold text-blue-600 shadow-sm border border-blue-200/50">
+                            {{ currentArticle.student_name[0] }}
+                          </div>
+                          <div>
+                            <p class="text-sm font-bold text-gray-800">{{ currentArticle.student_name }}</p>
+                            <div class="flex items-center gap-2 mt-0.5">
+                              <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">VIEWS {{ currentArticle.views }}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <div v-if="currentArticle.is_author" class="flex items-center gap-2">
+                          <button @click="openEditMode" 
+                            class="p-2.5 text-gray-300 hover:text-blue-500 hover:bg-blue-50 rounded-2xl transition-all active:scale-90">
+                            <PenTool size="20" />
+                          </button>
+                          <button @click="deleteArticle" 
+                            class="p-2.5 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded-2xl transition-all active:scale-90">
+                            <Trash2 size="20" />
                           </button>
                         </div>
                       </div>
-                      <p class="text-[13px] text-gray-600 leading-relaxed">{{ comment.content }}</p>
+                    </div>
+
+                    <!-- Content Section -->
+                    <div class="space-y-10">
+                      <div v-if="currentArticle.image" class="max-w-2xl mx-auto my-16 rounded-3xl overflow-hidden shadow-md border border-gray-100">
+                        <img :src="currentArticle.image" alt="Article Image" class="w-full h-auto object-cover" />
+                      </div>
+
+                      <div class="text-[15px] text-gray-600 whitespace-pre-wrap leading-[1.8] tracking-normal px-4 md:px-8 py-10">
+                        {{ currentArticle.content }}
+                      </div>
+                    </div>
+
+                    <!-- Actions (Like/Scrap) -->
+                    <div class="flex justify-center gap-12 py-6">
+                      <button @click="toggleLike" 
+                        class="flex items-center gap-2.5 group transition-all active:scale-90"
+                        :class="currentArticle.is_liked ? 'text-red-500' : 'text-gray-400 hover:text-red-400'">
+                        <Heart :fill="currentArticle.is_liked ? 'currentColor' : 'none'" size="26" class="transition-all" />
+                        <span class="text-sm font-bold">{{ currentArticle.like_count }}</span>
+                      </button>
+
+                      <button @click="toggleScrap" 
+                        class="flex items-center gap-2.5 group transition-all active:scale-90"
+                        :class="currentArticle.is_scrapped ? 'text-orange-400' : 'text-gray-400 hover:text-orange-300'">
+                        <Bookmark :fill="currentArticle.is_scrapped ? 'currentColor' : 'none'" size="26" class="transition-all" />
+                        <span class="text-sm font-bold">{{ currentArticle.scrap_count }}</span>
+                      </button>
+                    </div>
+
+                    <!-- Comments Section -->
+                    <!-- COMMENTS 섹션 상단 구분선 -->
+                    <div class="border-t border-gray-100"></div>
+                    
+                    <div class="space-y-8">
+                        <h3 class="text-xs font-bold text-gray-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                          <MessageSquare size="16" /> COMMENTS ({{ currentArticle.comments.length }})
+                        </h3>
+                        
+                        <div class="mb-8 space-y-4">
+                          <div class="flex gap-3">
+                            <input v-model="commentContent" @keyup.enter="submitComment" type="text" placeholder="따뜻한 댓글을 남겨주세요" 
+                              class="flex-1 px-6 py-4 bg-white border border-gray-200 rounded-2xl text-sm focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 transition shadow-sm">
+                            <button @click="submitComment" :disabled="isSubmittingComment"
+                              class="w-32 py-4 btn-primary rounded-2xl text-sm font-bold shadow-lg shadow-blue-500/20 transition-all active:scale-95"
+                              :class="{ 'opacity-50 cursor-not-allowed': isSubmittingComment }">
+                              {{ isSubmittingComment ? '등록 중...' : '등록' }}
+                            </button>
+                          </div>
+                          <label class="flex items-center gap-2 cursor-pointer ml-1 group w-fit">
+                            <input type="checkbox" v-model="commentUseNickname" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 transition-all" />
+                            <span class="text-[11px] font-bold text-gray-400 group-hover:text-gray-600 transition-colors">닉네임으로 작성</span>
+                          </label>
+                        </div>
+
+                        <!-- 댓글 목록 상단 구분선 -->
+                        <div class="border-t border-gray-100"></div>
+
+                        <div class="space-y-4">
+                          <div v-for="comment in currentArticle.comments" :key="comment.id" 
+                            class="bg-white px-6 py-4 rounded-2xl border border-gray-100/50 shadow-sm group hover:shadow-md transition-all">
+                            <div class="flex justify-between items-start mb-2">
+                              <span class="text-sm font-bold text-gray-800">{{ comment.student_name }}</span>
+                              <div class="flex items-center gap-3">
+                                <span class="text-[10px] font-bold text-gray-300">{{ new Date(comment.created_at).toLocaleDateString() }}</span>
+                                <div v-if="comment.is_author" class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
+                                  <button @click="openCommentEdit(comment)"
+                                    class="p-1.5 text-gray-200 hover:text-blue-400">
+                                    <PenTool size="14" />
+                                  </button>
+                                  <button @click="deleteComment(comment.id)"
+                                    class="p-1.5 text-gray-200 hover:text-red-400">
+                                    <Trash2 size="14" />
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+
+                            <!-- Edit Mode -->
+                            <div v-if="editingCommentId === comment.id" class="space-y-3">
+                              <textarea v-model="editCommentContent" rows="3"
+                                class="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-2xl text-sm focus:outline-none focus:border-blue-500 transition shadow-sm resize-none"></textarea>
+                              <div class="flex justify-end gap-2.5">
+                                <button @click="cancelCommentEdit" 
+                                  class="px-6 py-2.5 bg-gray-100 text-gray-500 rounded-xl text-[12px] font-bold hover:bg-gray-200 transition-all active:scale-95">
+                                  취소
+                                </button>
+                                <button @click="updateComment(comment.id)" 
+                                  class="px-6 py-2.5 btn-primary rounded-xl text-[12px] font-bold shadow-lg shadow-blue-500/20 transition-all active:scale-95">
+                                  수정
+                                </button>
+                              </div>
+                            </div>
+                            <!-- Display Mode -->
+                            <p v-else class="text-[13px] text-gray-600 leading-relaxed">{{ comment.content }}</p>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </div>
 
-              <!-- ░ Write Form ░ -->
-              <div v-else-if="viewMode === 'write'" class="flex-1 flex flex-col p-8 space-y-8">
-                <div class="space-y-4">
-                  <label class="text-xs font-bold text-gray-400 ml-1 uppercase tracking-wider">TITLE & CATEGORY</label>
-                  <div class="flex gap-3">
-                    <select v-model="writeForm.category" class="px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm font-bold text-gray-600 focus:outline-none focus:bg-white focus:border-blue-500 transition shadow-sm">
-                      <option value="free">🗣️ 자유게시판</option>
-                      <option value="info">💡 정보게시판</option>
-                    </select>
-                    <input v-model="writeForm.title" type="text" placeholder="제목을 입력하세요" 
-                      class="flex-1 px-6 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm">
+                <!-- ░ Write/Edit Form ░ -->
+                <div v-else-if="viewMode === 'write' || viewMode === 'edit'" class="flex-1 flex flex-col p-8 space-y-8">
+                  <div class="space-y-4">
+                    <label class="text-xs font-bold text-gray-400 ml-1 uppercase tracking-wider">TITLE & CATEGORY</label>
+                    <div class="flex gap-3">
+                      <select v-model="writeForm.category" class="px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm font-bold text-gray-600 focus:outline-none focus:bg-white focus:border-blue-500 transition shadow-sm">
+                        <option value="free">🗣️ 자유게시판</option>
+                        <option value="info">💡 정보게시판</option>
+                      </select>
+                      <input v-model="writeForm.title" type="text" placeholder="제목을 입력하세요" 
+                        class="flex-1 px-6 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm">
+                    </div>
+                  </div>
+
+                  <div class="space-y-4">
+                    <label class="text-xs font-bold text-gray-400 ml-1 uppercase tracking-wider">CONTENT</label>
+                    <textarea v-model="writeForm.content" placeholder="내용을 입력하세요..." rows="12"
+                      class="w-full px-6 py-4 bg-white border border-gray-200 rounded-2xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm resize-none leading-relaxed"></textarea>
+                  </div>
+
+                  <div class="flex items-center justify-between pt-4">
+                    <div class="flex items-center gap-6">
+                      <label class="flex items-center gap-2 cursor-pointer group">
+                        <div class="p-2 bg-gray-50 rounded-xl group-hover:bg-blue-50 transition-colors text-gray-400 group-hover:text-blue-500">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                        </div>
+                        <span class="text-xs font-bold text-gray-500 group-hover:text-gray-700">이미지 추가</span>
+                        <input type="file" @change="handleImageUpload" accept="image/*" class="hidden">
+                      </label>
+                      <span v-if="writeForm.image" class="text-[10px] font-bold text-blue-500 bg-blue-50 px-2 py-1 rounded-lg">
+                        {{ writeForm.image.name }}
+                      </span>
+                      <span v-else-if="viewMode === 'edit' && existingImageName" class="text-[10px] font-bold text-blue-500 bg-blue-50 px-2 py-1 rounded-lg">
+                        {{ existingImageName }}
+                      </span>
+                      
+                      <label class="flex items-center gap-2 cursor-pointer group">
+                        <input type="checkbox" v-model="writeForm.use_nickname" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 transition-all" />
+                        <span class="text-xs font-bold text-gray-500 group-hover:text-gray-700">닉네임으로 작성</span>
+                      </label>
+                    </div>
+
+                    <button @click="viewMode === 'edit' ? updateArticle() : submitArticle()" class="w-32 py-3 btn-primary rounded-xl text-sm font-bold shadow-lg shadow-blue-600/20 active:scale-95 transition-all">
+                      {{ viewMode === 'edit' ? '수정 완료' : '작성 완료' }}
+                    </button>
                   </div>
                 </div>
 
-                <div class="space-y-4">
-                  <label class="text-xs font-bold text-gray-400 ml-1 uppercase tracking-wider">CONTENT</label>
-                  <textarea v-model="writeForm.content" placeholder="내용을 입력하세요..." rows="12"
-                    class="w-full px-6 py-4 bg-white border border-gray-200 rounded-2xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm resize-none leading-relaxed"></textarea>
-                </div>
-
-                <div class="flex items-center justify-between pt-4">
-                  <div class="flex items-center gap-6">
-                    <label class="flex items-center gap-2 cursor-pointer group">
-                      <div class="p-2 bg-gray-50 rounded-xl group-hover:bg-blue-50 transition-colors text-gray-400 group-hover:text-blue-500">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-                      </div>
-                      <span class="text-xs font-bold text-gray-500 group-hover:text-gray-700">이미지 추가</span>
-                      <input type="file" @change="handleImageUpload" accept="image/*" class="hidden">
-                    </label>
-                    <span v-if="writeForm.image" class="text-[10px] font-bold text-blue-500 bg-blue-50 px-2 py-1 rounded-lg">
-                      {{ writeForm.image.name }}
-                    </span>
-                    
-                    <label class="flex items-center gap-2 cursor-pointer group">
-                      <input type="checkbox" v-model="writeForm.use_nickname" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 transition-all" />
-                      <span class="text-xs font-bold text-gray-500 group-hover:text-gray-700">닉네임으로 작성</span>
-                    </label>
-                  </div>
-
-                  <button @click="submitArticle" class="w-32 py-3 btn-primary rounded-xl text-sm font-bold shadow-lg shadow-blue-600/20 active:scale-95 transition-all">
-                    작성 완료
-                  </button>
-                </div>
-              </div>
-            </div>
           </div>
         </div>
       </div>
     </div>
   </div>
+</div>
+</div>
 </template>
 
 <style scoped>
