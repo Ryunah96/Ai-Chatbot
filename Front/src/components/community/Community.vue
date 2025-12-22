@@ -1,4 +1,4 @@
-  <!-- // ---------------------------------------------------------
+  ��<!-- // ---------------------------------------------------------
 //
 // 📌 Community.vue — SSAFY 학생 커뮤니티 게시판 컴포넌트
 //
@@ -438,7 +438,18 @@ watch(() => route.query, async (newQuery) => {
   viewMode.value = mode
   currentTab.value = tab
 
-  if (mode === 'detail' && id) {
+  if (mode === 'write') {
+    // 현재 보고 있는 탭이 '자유' 또는 '정보'라면 해당 카테고리를 기본값으로 설정
+    const initialCategory = (tab === 'free' || tab === 'info') ? tab : 'free'
+    writeForm.value = { 
+      title: '', 
+      content: '', 
+      category: initialCategory, 
+      use_nickname: false, 
+      image: null 
+    }
+    existingImageName.value = null
+  } else if (mode === 'detail' && id) {
     // 상세 정보 로드 (이미 로드된 글이 아니거나 ID가 바뀐 경우)
     if (!currentArticle.value || currentArticle.value.id !== id) {
       try {
@@ -486,7 +497,7 @@ onMounted(() => {
               <button 
                 v-if="viewMode === 'list'"
                 @click="router.push({ query: { ...route.query, mode: 'write' } })"
-                class="flex items-center gap-2 px-3 py-1.5 bg-blue-50 text-blue-600 rounded-full text-xs font-bold hover:bg-blue-100 transition whitespace-nowrap shadow-sm">
+                class="community-header-btn">
                 <PenTool size="14" />
                 글쓰기
               </button>
@@ -495,7 +506,7 @@ onMounted(() => {
               <button 
                 v-else
                 @click="router.push({ query: { tab: currentTab } })"
-                class="flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 text-gray-600 rounded-full text-xs font-bold hover:bg-gray-200 transition whitespace-nowrap shadow-sm">
+                class="community-header-btn">
                 <ChevronLeft size="14" />
                 목록으로
               </button>
@@ -696,7 +707,7 @@ onMounted(() => {
                     </div>
 
                     <!-- Content Section -->
-                    <div class="space-y-10">
+                    <div class="space-y-16 py-8">
                       <div v-if="currentArticle.image" class="max-w-2xl mx-auto my-16 rounded-3xl overflow-hidden shadow-md border border-gray-100">
                         <img :src="currentArticle.image" alt="Article Image" class="w-full h-auto object-cover" />
                       </div>
@@ -706,35 +717,44 @@ onMounted(() => {
                       </div>
                     </div>
 
-                    <!-- Actions (Like/Scrap) -->
-                    <div class="flex justify-center gap-12 py-6">
-                      <button @click="toggleLike" 
-                        class="flex items-center gap-2.5 group transition-all active:scale-90"
-                        :class="currentArticle.is_liked ? 'text-red-500' : 'text-gray-400 hover:text-red-400'">
-                        <Heart :fill="currentArticle.is_liked ? 'currentColor' : 'none'" size="26" class="transition-all" />
-                        <span class="text-sm font-bold">{{ currentArticle.like_count }}</span>
-                      </button>
+                    <!-- Actions (Like/Scrap): 명확한 독립 영역 확보 -->
+                    <div class="flex justify-center items-center py-16">
+                      <!-- Like Button Area -->
+                      <div class="w-36 flex justify-center">
+                        <button @click="toggleLike" 
+                          class="flex items-center gap-3 px-6 py-3 transition-all active:scale-90 group"
+                          :class="currentArticle.is_liked ? 'text-red-500' : 'text-gray-400 hover:text-red-400'">
+                          <Heart :fill="currentArticle.is_liked ? 'currentColor' : 'none'" size="26" class="transition-all" />
+                          <span class="text-sm font-black">{{ currentArticle.like_count }}</span>
+                        </button>
+                      </div>
 
-                      <button @click="toggleScrap" 
-                        class="flex items-center gap-2.5 group transition-all active:scale-90"
-                        :class="currentArticle.is_scrapped ? 'text-orange-400' : 'text-gray-400 hover:text-orange-300'">
-                        <Bookmark :fill="currentArticle.is_scrapped ? 'currentColor' : 'none'" size="26" class="transition-all" />
-                        <span class="text-sm font-bold">{{ currentArticle.scrap_count }}</span>
-                      </button>
+                      <!-- Visual Anchor (Stronger Separator) -->
+                      <div class="w-px h-8 bg-gray-100 mx-4"></div>
+
+                      <!-- Scrap Button Area -->
+                      <div class="w-36 flex justify-center">
+                        <button @click="toggleScrap" 
+                          class="flex items-center gap-3 px-6 py-3 transition-all active:scale-90 group"
+                          :class="currentArticle.is_scrapped ? 'text-orange-400' : 'text-gray-400 hover:text-orange-300'">
+                          <Bookmark :fill="currentArticle.is_scrapped ? 'currentColor' : 'none'" size="26" class="transition-all" />
+                          <span class="text-sm font-black">{{ currentArticle.scrap_count }}</span>
+                        </button>
+                      </div>
                     </div>
 
                     <!-- Comments Section -->
                     <!-- COMMENTS 섹션 상단 구분선 -->
-                    <div class="border-t border-gray-100"></div>
+                    <div class="border-t border-gray-100 mb-8"></div>
                     
-                    <div class="space-y-8">
-                        <h3 class="text-xs font-bold text-gray-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                    <div class="space-y-12">
+                        <h3 class="text-sm font-bold text-gray-400 uppercase tracking-[0.2em] flex items-center gap-2 mb-4">
                           <MessageSquare size="16" /> COMMENTS ({{ currentArticle.comments.length }})
                         </h3>
                         
                         <div class="mb-8 space-y-4">
                           <div class="flex gap-3">
-                            <input v-model="commentContent" @keyup.enter="submitComment" type="text" placeholder="따뜻한 댓글을 남겨주세요" 
+                            <input v-model="commentContent" @keyup.enter="submitComment" type="text" placeholder="댓글을 남겨주세요" 
                               class="flex-1 px-6 py-4 bg-white border border-gray-200 rounded-2xl text-sm focus:outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/5 transition shadow-sm">
                             <button @click="submitComment" :disabled="isSubmittingComment"
                               class="w-32 py-4 btn-primary rounded-2xl text-sm font-bold shadow-lg shadow-blue-500/20 transition-all active:scale-95"
@@ -743,13 +763,13 @@ onMounted(() => {
                             </button>
                           </div>
                           <label class="flex items-center gap-2 cursor-pointer ml-1 group w-fit">
-                            <input type="checkbox" v-model="commentUseNickname" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 transition-all" />
-                            <span class="text-[11px] font-bold text-gray-400 group-hover:text-gray-600 transition-colors">닉네임으로 작성</span>
+                            <input type="checkbox" v-model="commentUseNickname" class="scale-90 rounded accent-gray-400 focus:ring-0 transition-all" />
+                            <span class="text-[10px] font-bold text-gray-400 group-hover:text-gray-600 transition-colors">닉네임으로 작성</span>
                           </label>
                         </div>
 
                         <!-- 댓글 목록 상단 구분선 -->
-                        <div class="border-t border-gray-100"></div>
+                        <div class="border-t border-gray-100 py-8"></div>
 
                         <div class="space-y-4">
                           <div v-for="comment in currentArticle.comments" :key="comment.id" 
@@ -795,32 +815,32 @@ onMounted(() => {
                   </div>
 
                 <!-- ░ Write/Edit Form ░ -->
-                <div v-else-if="viewMode === 'write' || viewMode === 'edit'" class="flex-1 flex flex-col p-8 space-y-8">
-                  <div class="space-y-4">
+                <div v-else-if="viewMode === 'write' || viewMode === 'edit'" class="flex-1 flex flex-col p-8">
+                  <div class="space-y-6 mb-16">
                     <label class="text-xs font-bold text-gray-400 ml-1 uppercase tracking-wider">TITLE & CATEGORY</label>
                     <div class="flex gap-3">
                       <select v-model="writeForm.category" class="px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm font-bold text-gray-600 focus:outline-none focus:bg-white focus:border-blue-500 transition shadow-sm">
-                        <option value="free">🗣️ 자유게시판</option>
-                        <option value="info">💡 정보게시판</option>
+                        <option value="free">자유게시판</option>
+                        <option value="info">정보게시판</option>
                       </select>
                       <input v-model="writeForm.title" type="text" placeholder="제목을 입력하세요" 
                         class="flex-1 px-6 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm">
                     </div>
                   </div>
 
-                  <div class="space-y-4">
+                  <div class="space-y-6 mb-20">
                     <label class="text-xs font-bold text-gray-400 ml-1 uppercase tracking-wider">CONTENT</label>
                     <textarea v-model="writeForm.content" placeholder="내용을 입력하세요..." rows="12"
                       class="w-full px-6 py-4 bg-white border border-gray-200 rounded-2xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm resize-none leading-relaxed"></textarea>
                   </div>
 
-                  <div class="flex items-center justify-between pt-4">
+                  <div class="flex items-center justify-between pt-4 mt-8">
                     <div class="flex items-center gap-6">
                       <label class="flex items-center gap-2 cursor-pointer group">
                         <div class="p-2 bg-gray-50 rounded-xl group-hover:bg-blue-50 transition-colors text-gray-400 group-hover:text-blue-500">
                           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
                         </div>
-                        <span class="text-xs font-bold text-gray-500 group-hover:text-gray-700">이미지 추가</span>
+                        <span class="text-sm font-bold text-gray-500 group-hover:text-gray-700">이미지 추가</span>
                         <input type="file" @change="handleImageUpload" accept="image/*" class="hidden">
                       </label>
                       <span v-if="writeForm.image" class="text-[10px] font-bold text-blue-500 bg-blue-50 px-2 py-1 rounded-lg">
@@ -831,8 +851,8 @@ onMounted(() => {
                       </span>
                       
                       <label class="flex items-center gap-2 cursor-pointer group">
-                        <input type="checkbox" v-model="writeForm.use_nickname" class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500 transition-all" />
-                        <span class="text-xs font-bold text-gray-500 group-hover:text-gray-700">닉네임으로 작성</span>
+                        <input type="checkbox" v-model="writeForm.use_nickname" class="scale-90 rounded accent-gray-500 focus:ring-0 transition-all" />
+                        <span class="text-sm font-bold text-gray-500 group-hover:text-gray-700">닉네임으로 작성</span>
                       </label>
                     </div>
 
@@ -1025,5 +1045,32 @@ onMounted(() => {
     box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.3);
     transform: scale(1.1);
 }
+
+/* Community Header Action Buttons Style (Matched with Evaluation Page) */
+.community-header-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 18px;
+    background-color: #ffffff;
+    color: #3b82f6;
+    border-radius: 9999px;
+    font-size: 14px;
+    font-weight: 700;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: 1px solid #dbeafe;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    white-space: nowrap;
+}
+
+.community-header-btn:hover {
+    font-size: 15px;
+    font-weight: 800;
+    background-color: #eff6ff;
+    color: #2563eb;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
 </style>
+
 
