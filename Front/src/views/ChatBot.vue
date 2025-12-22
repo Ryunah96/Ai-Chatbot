@@ -113,7 +113,7 @@ const onKeydown = (e: KeyboardEvent) => {
             <Send :size="20" />
           </button>
         </div>
-        <p class="disclaimer">SSAFY AI는 실수를 할 수 있습니다. 중요한 정보를 확인하세요.</p>
+        <p class="disclaimer">SSAFY ALPHA는 실수를 할 수 있습니다. 중요한 정보를 확인하세요.</p>
       </div>
     </div>
   </div>
