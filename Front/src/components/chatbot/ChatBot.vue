@@ -51,37 +51,60 @@ const handleSend = async () => {
   inputMessage.value = ''
   isLoading.value = true
   scrollToBottom()
-
   try {
-    const res = await api.post('/chatbot/', {
-      query: text,
-      session_id: currentSessionId.value || undefined,
+    // 1. Fetch를 사용하여 스트리밍 요청 (인증 토큰 직접 전달)
+    const token = localStorage.getItem('accessToken')
+    const apiUrl = 'http://localhost:8000/api'
+    const response = await fetch(`${apiUrl}/chatbot/`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        query: text,
+        session_id: currentSessionId.value || undefined,
+      })
     })
-    
-    if (!currentSessionId.value) setSessionId(res.data.session_id)
-    
-    // 타이핑 효과 구현
-    // 만약 " - " 패턴이 있으면 가독성을 위해 줄바꿈을 추가함
-    const fullContent = res.data.response.replace(/ - /g, '\n- ')
+
+    if (!response.ok) throw new Error('네트워크 응답이 올바르지 않습니다.')
+
+    // 2. 세션 ID 동기화 (헤더에서 추출)
+    const sessionId = response.headers.get('X-Session-ID')
+    if (sessionId && !currentSessionId.value) {
+      setSessionId(sessionId)
+    }
+
     const assistantMessage = ref({ role: 'assistant', content: '' })
     messages.value.push(assistantMessage.value)
-    
     const targetIdx = messages.value.length - 1
-    let charIdx = 0
+
+    // 3. ReadableStream 처리
+    const reader = response.body?.getReader()
+    const decoder = new TextDecoder()
     
-    const typingTimer = setInterval(() => {
-      if (charIdx < fullContent.length) {
-        messages.value[targetIdx].content += fullContent[charIdx]
-        charIdx++
-        // 매 글자마다 스크롤을 내리면 부자연스러우므로 가끔씩 혹은 글자 길이에 따라
-        if (charIdx % 5 === 0) scrollToBottom()
-      } else {
-        clearInterval(typingTimer)
-        scrollToBottom()
+    if (reader) {
+      while (true) {
+        const { done, value } = await reader.read()
+        if (done) break
+        
+        const chunk = decoder.decode(value, { stream: true })
+        // 사용자 요청대로 속도를 살짝 조절하기 위해 
+        // 한 글자씩 끊어서 출력하는 효과 (chunk가 여러 글자일 수 있음)
+        for (const char of chunk) {
+          messages.value[targetIdx].content += char
+          // 가독성을 위한 자동 스크롤
+          scrollToBottom()
+          // 속도 최적화: 20ms -> 5ms로 단축 (늘어지는 느낌 방지)
+          await new Promise(resolve => setTimeout(resolve, 5))
+        }
       }
-    }, 15) // 속도 조절 15ms
+    }
 
     await fetchSessions() 
+  } catch (err) {
+    console.error("스트리밍 오류:", err)
+    messages.value.push({ role: 'assistant', content: `죄송합니다. 오류가 발생했습니다: ${err.message}` })
   } finally {
     isLoading.value = false
     scrollToBottom()
@@ -89,8 +112,8 @@ const handleSend = async () => {
 }
 
 const onKeydown = (e: KeyboardEvent) => {
-  // Cmd+Enter (Mac) or Ctrl+Enter (Windows/Linux) to send
-  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+  // Enter to send, Shift+Enter for newline
+  if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault()
     handleSend()
   }
@@ -103,7 +126,7 @@ const onKeydown = (e: KeyboardEvent) => {
       <div v-if="messages.length === 0" class="initial-screen">
         <div class="initial-content">
           <h1 class="text-4xl font-bold text-gray-800 mb-2">무엇을 도와드릴까요?</h1>
-          <p class="text-xl text-gray-400">SSAFY AI 챗봇</p>
+          <p class="text-xl text-gray-400">SSAFY ALPHA 챗봇</p>
         </div>
       </div>
 
@@ -137,7 +160,7 @@ const onKeydown = (e: KeyboardEvent) => {
             v-model="inputMessage"
             rows="1"
             class="input-textarea"
-            placeholder="메시지를 입력하세요 (전송: Cmd+Enter)"
+            placeholder="메시지를 입력하세요"
             @keydown="onKeydown"
             @input="e => autoResize(e.target as HTMLTextAreaElement)"
           />
@@ -149,7 +172,7 @@ const onKeydown = (e: KeyboardEvent) => {
             <Send :size="20" />
           </button>
         </div>
-        <p class="disclaimer">SSAFY AI는 실수를 할 수 있습니다. 중요한 정보를 확인하세요.</p>
+        <p class="disclaimer">SSAFY ALPHA는 실수를 할 수 있습니다. 중요한 정보를 확인하세요.</p>
       </div>
     </div>
   </div>
