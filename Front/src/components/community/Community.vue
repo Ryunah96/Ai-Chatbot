@@ -19,10 +19,14 @@
 import { ref, onMounted, watch, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../../api'
-import { 
-  MessageSquare, Heart, Bookmark, Eye, PenTool, 
-  Search, ChevronLeft, MoreVertical, ThumbsUp, Trash2, Bot
+import {
+  MessageSquare, Heart, Bookmark, Eye, PenTool,
+  Search,
+  ChevronLeft, ChevronRight,
+  ChevronsLeft, ChevronsRight,
+  MoreVertical, ThumbsUp, Trash2, Bot
 } from 'lucide-vue-next'
+
 
 const route = useRoute()
 const router = useRouter()
@@ -90,6 +94,10 @@ const isSubmittingComment = ref(false)
 // 검색어 상태
 const searchQuery = ref('')
 
+// 페이지네이션 상태
+const currentPage = ref(1)
+const itemsPerPage = 5
+
 // 검색 필터링된 게시글 목록
 const filteredArticles = computed(() => {
   if (!searchQuery.value.trim()) return articles.value
@@ -103,15 +111,56 @@ const filteredArticles = computed(() => {
   })
 })
 
+// 페이지네이션 적용된 게시글 목록
+const paginatedArticles = computed(() => {
+  const start = (currentPage.value - 1) * itemsPerPage
+  const end = start + itemsPerPage
+  return filteredArticles.value.slice(start, end)
+})
+
+// 전체 페이지 수
+const totalPages = computed(() => {
+  return Math.ceil(filteredArticles.value.length / itemsPerPage) || 1
+})
+
+// 표시할 페이지 번호 목록 (최대 5개)
+const visiblePages = computed(() => {
+  const maxVisible = 5
+  const total = totalPages.value
+  const current = currentPage.value
+  
+  if (total <= maxVisible) {
+    // 전체 페이지가 5개 이하면 모두 표시
+    return Array.from({ length: total }, (_, i) => i + 1)
+  }
+  
+  // 현재 페이지를 중심으로 5개 표시
+  let start = Math.max(1, current - Math.floor(maxVisible / 2))
+  let end = start + maxVisible - 1
+  
+  // 끝 페이지를 초과하면 조정
+  if (end > total) {
+    end = total
+    start = Math.max(1, end - maxVisible + 1)
+  }
+  
+  return Array.from({ length: end - start + 1 }, (_, i) => start + i)
+})
+
+// 탭이나 검색어가 바뀔 때 페이지 초기화
+watch([currentTab, searchQuery], () => {
+  currentPage.value = 1
+})
+
 // 커뮤니티 탭 목록 정의
 // id: 내부 필터용 키
 // label: UI에 표시되는 이름/이모지
 const tabs = [
-  { id: 'free', label: '🗣️ 자유게시판' },
-  { id: 'info', label: '💡 정보게시판' },
-  { id: 'hot', label: '🔥 HOT 게시판' },
-  { id: 'best', label: '🏆 BEST 게시판' },
-  { id: 'my', label: '📝 내가 쓴 글' },
+  { id: 'free', label: '자유게시판' },
+  { id: 'info', label: '정보게시판' },
+  { id: 'hot', label: 'HOT 게시판' },
+  { id: 'best', label: 'BEST 게시판' },
+  { id: 'my', label: '내가 쓴 글' },
   { id: 'scrap', label: '⭐ 스크랩' },
 ]
 
@@ -380,25 +429,47 @@ onMounted(() => {
                       <p class="text-base text-gray-400 font-bold">검색 결과가 없습니다.</p>
                     </div>
                   </div>
-                  <div v-else class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-gray-50">
+                  <div v-else class="flex-1 overflow-y-auto custom-scrollbar divide-y divide-gray-50 px-6">
                     <div 
-                      v-for="article in filteredArticles" 
+                      v-for="article in paginatedArticles" 
                       :key="article.id"
                       @click="openArticle(article.id)"
-                      class="p-8 hover:bg-blue-50/30 cursor-pointer transition-all group relative"
+                      class="py-6 hover:bg-blue-50/30 cursor-pointer transition-all group relative"
                     >
+                      <!-- Header: Category and Date -->
                       <div class="flex justify-between items-start mb-2">
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-500">
+                        <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-gray-100 text-gray-500">
                           {{ article.category === 'free' ? '자유' : '정보' }}
                         </span>
-                        <span class="text-[10px] font-bold text-gray-300">{{ new Date(article.created_at).toLocaleDateString() }}</span>
+                        <span class="text-[10px] font-medium text-gray-400">{{ new Date(article.created_at).toLocaleDateString() }}</span>
                       </div>
-                      <h3 class="text-base font-bold text-gray-800 mb-2 group-hover:text-blue-600 transition-colors line-clamp-1">
-                        {{ article.title }}
-                      </h3>
-                      <div class="flex items-center gap-4 text-[10px] font-bold text-gray-400">
-                        <span class="text-gray-600">{{ article.student_name }}</span>
-                        <div class="flex items-center gap-3 ml-auto">
+
+                      <!-- Main Content Area: Text + Thumbnail -->
+                      <div class="flex gap-4 mb-2">
+                        <!-- Left: Title and Content Preview -->
+                        <div class="flex-1 min-w-0">
+                          <h3 class="text-base font-extrabold text-gray-900 mb-1 group-hover:text-blue-600 transition-colors line-clamp-1 leading-tight">
+                            {{ article.title }}
+                          </h3>
+                          <p class="text-sm text-gray-500 line-clamp-1 mb-2">
+                            {{ article.content ? article.content.substring(0, 20) + (article.content.length > 20 ? '...' : '') : '' }}
+                          </p>
+                        </div>
+
+                        <!-- Right: Thumbnail Image (if exists) -->
+                        <div v-if="article.image" class="flex-shrink-0">
+                          <img 
+                            :src="article.image" 
+                            alt="thumbnail"
+                            class="w-16 h-16 rounded-lg object-cover"
+                          />
+                        </div>
+                      </div>
+
+                      <!-- Footer: Author and Stats -->
+                      <div class="flex items-center gap-4 text-[10px] font-medium text-gray-400">
+                        <span class="text-gray-500 font-semibold">{{ article.student_name }}</span>
+                        <div class="flex items-center gap-3">
                           <span class="flex items-center gap-1"><Eye size="12"/> {{ article.views }}</span>
                           <span class="flex items-center gap-1 text-red-400/70"><Heart size="12"/> {{ article.like_count }}</span>
                           <span class="flex items-center gap-1 text-blue-400/70"><MessageSquare size="12"/> {{ article.comment_count }}</span>
@@ -406,6 +477,62 @@ onMounted(() => {
                       </div>
                     </div>
                   </div>
+                </div>
+
+                <!-- Pagination Controls - Outside scroll area -->
+                <div v-if="totalPages > 1" class="p-6 border-t border-gray-200 bg-white flex justify-center items-center gap-2">
+                  <!-- First Page Button -->
+                  <button 
+                    @click="currentPage = 1" 
+                    :disabled="currentPage === 1"
+                    class="pagination-nav-btn"
+                    :class="currentPage === 1 ? 'disabled' : ''"
+                  >
+                    <ChevronsLeft size="16" />
+                  </button>
+
+                  <!-- Previous Page Button -->
+                  <button 
+                    @click="currentPage--" 
+                    :disabled="currentPage === 1"
+                    class="pagination-nav-btn"
+                    :class="currentPage === 1 ? 'disabled' : ''"
+                  >
+                    <ChevronLeft size="16" />
+                  </button>
+
+                  <!-- Page Number Buttons -->
+                  <div class="flex items-center gap-2">
+                    <button 
+                      v-for="page in visiblePages" 
+                      :key="page"
+                      @click="currentPage = page"
+                      class="pagination-page-btn"
+                      :class="currentPage === page ? 'active' : ''"
+                    >
+                      {{ page }}
+                    </button>
+                  </div>
+
+                  <!-- Next Page Button -->
+                  <button 
+                    @click="currentPage++" 
+                    :disabled="currentPage === totalPages"
+                    class="pagination-nav-btn"
+                    :class="currentPage === totalPages ? 'disabled' : ''"
+                  >
+                    <ChevronRight size="16" />
+                  </button>
+
+                  <!-- Last Page Button -->
+                  <button 
+                    @click="currentPage = totalPages" 
+                    :disabled="currentPage === totalPages"
+                    class="pagination-nav-btn"
+                    :class="currentPage === totalPages ? 'disabled' : ''"
+                  >
+                    <ChevronsRight size="16" />
+                  </button>
                 </div>
               </div>
 
@@ -578,7 +705,7 @@ onMounted(() => {
 
 .content-container {
   width: 100%;
-  max-width: 1300px;
+  max-width: 1200px;
   padding: 0 2rem;
   display: flex;
   flex-direction: column;
@@ -679,4 +806,64 @@ onMounted(() => {
 .animate-fade-in-up {
     animation: fadeInUp 0.2s ease-out forwards;
 }
+
+/* Pagination Button Styles */
+.pagination-nav-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 8px;
+    background-color: #eff6ff;
+    color: #3b82f6;
+    border-radius: 9999px;
+    font-size: 14px;
+    font-weight: 700;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: none;
+}
+
+.pagination-nav-btn:hover:not(.disabled) {
+    background-color: #dbeafe;
+    transform: scale(1.05);
+}
+
+.pagination-nav-btn.disabled {
+    background-color: #eff6ff;
+    color: #3b82f6;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.pagination-page-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 40px;
+    padding: 8px 12px;
+    background-color: #eff6ff;
+    color: #3b82f6;
+    border-radius: 9999px;
+    font-size: 14px;
+    font-weight: 700;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: none;
+}
+
+.pagination-page-btn:hover:not(.active) {
+    background-color: #dbeafe;
+    transform: scale(1.05);
+}
+
+.pagination-page-btn.active {
+    background-color: #3b82f6;
+    color: white;
+    box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.3);
+    transform: scale(1.1);
+}
 </style>
+
