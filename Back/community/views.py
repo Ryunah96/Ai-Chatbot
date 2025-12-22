@@ -46,7 +46,7 @@ def article_list(request):
             # Best 게시판: 좋아요 50개 이상 (시간 무관)
             articles = articles.filter(like_count__gte=50)
 
-        serializer = ArticleListSerializer(articles, many=True)
+        serializer = ArticleListSerializer(articles, many=True, context={'request': request})
         return Response(serializer.data)
 
     elif request.method == 'POST':
@@ -126,11 +126,21 @@ def create_comment(request, article_pk):
         serializer.save(article=article, student=request.user)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
-@api_view(['DELETE'])
+@api_view(['PUT', 'DELETE'])
 @permission_classes([IsAuthenticated])
-def delete_comment(request, pk):
+def comment_detail(request, pk):
     comment = get_object_or_404(Comment, pk=pk)
+    
+    # 작성자 확인
     if comment.student != request.user:
         return Response({'error': 'Permission denied'}, status=status.HTTP_403_FORBIDDEN)
-    comment.delete()
-    return Response(status=status.HTTP_204_NO_CONTENT)
+
+    if request.method == 'PUT':
+        serializer = CommentSerializer(comment, data=request.data, partial=True, context={'request': request})
+        if serializer.is_valid(raise_exception=True):
+            serializer.save()
+            return Response(serializer.data)
+
+    elif request.method == 'DELETE':
+        comment.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
