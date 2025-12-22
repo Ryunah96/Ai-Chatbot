@@ -294,32 +294,79 @@ const openOcrModal = () => {
   showOcrPreview.value = false
 }
 
+// 이미지 리사이징 함수 (OCR Payload 크기 줄이기 위함)
+const resizeImage = (file: File, maxWidth: number = 1024, maxHeight: number = 1024): Promise<Blob> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+
+        if (width > height) {
+          if (width > maxWidth) {
+            height *= maxWidth / width;
+            width = maxWidth;
+          }
+        } else {
+          if (height > maxHeight) {
+            width *= maxHeight / height;
+            height = maxHeight;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return reject('Failed to get canvas context');
+        ctx.drawImage(img, 0, 0, width, height);
+
+        canvas.toBlob((blob) => {
+          if (blob) resolve(blob);
+          else reject('Canvas toBlob failed');
+        }, 'image/jpeg', 0.85); // 85% 품질의 JPEG로 압축
+      };
+      img.onerror = () => reject('Image load error');
+      img.src = e.target?.result as string;
+    };
+    reader.onerror = () => reject('FileReader error');
+    reader.readAsDataURL(file);
+  });
+};
+
 // 이미지 파일 선택 핸들러
-const handleImageSelect = (event: Event) => {
+const handleImageSelect = async (event: Event) => {
   const target = event.target as HTMLInputElement
   if (target.files && target.files[0]) {
     const file = target.files[0]
-    
-    // 파일 크기 검증 (10MB)
-    if (file.size > 10 * 1024 * 1024) {
-      alert('파일 크기가 너무 큽니다. (최대 10MB)')
-      return
-    }
     
     // 파일 형식 검증
     if (!['image/png', 'image/jpeg', 'image/jpg'].includes(file.type)) {
       alert('지원하지 않는 파일 형식입니다. (PNG, JPG만 가능)')
       return
     }
-    
-    selectedImage.value = file
-    
-    // 이미지 미리보기 생성
-    const reader = new FileReader()
-    reader.onload = (e) => {
-      imagePreview.value = e.target?.result as string
+
+    try {
+      isProcessing.value = true
+      // 이미지 리사이징 및 압축 (413 Entity Too Large 방지)
+      const resizedBlob = await resizeImage(file)
+      const resizedFile = new File([resizedBlob], file.name.replace(/\.[^/.]+$/, "") + ".jpg", { type: 'image/jpeg' })
+      selectedImage.value = resizedFile
+      
+      // 이미지 미리보기 생성
+      const reader = new FileReader()
+      reader.onload = (e) => {
+        imagePreview.value = e.target?.result as string
+      }
+      reader.readAsDataURL(resizedFile)
+    } catch (error) {
+      console.error('Image processing failed:', error)
+      alert('이미지 처리 중 오류가 발생했습니다.')
+    } finally {
+      isProcessing.value = false
     }
-    reader.readAsDataURL(file)
   }
 }
 
@@ -411,6 +458,14 @@ const statusColor = (s: string) =>
 
 <template>
   <div class="page-wrapper">
+    <!-- OCR Loading Overlay -->
+    <div v-if="isProcessing" class="loading-overlay">
+      <div class="loading-spinner-container">
+        <div class="loading-spinner"></div>
+        <p class="loading-text">출결 데이터를 분석 중입니다...</p>
+      </div>
+    </div>
+
     <div class="content-container">
 
       <!-- Header Section -->
@@ -758,15 +813,15 @@ const statusColor = (s: string) =>
             <div class="space-y-3">
                 <label class="text-xs font-bold text-gray-500 ml-1">출결 캘린더 이미지</label>
                 
-                <!-- 파일 선택 버튼 (고정 크기) -->
-                <label class="flex flex-col items-center justify-center w-full h-80 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-purple-500 hover:bg-purple-50/30 transition overflow-hidden">
-                    <div v-if="!imagePreview" class="flex flex-col items-center justify-center pt-5 pb-6">
+                <!-- 이미지 업로드 영역 (고정 크기) -->
+                <label class="ocr-upload-zone">
+                    <div v-if="!imagePreview" class="upload-placeholder">
                         <Upload size="48" class="text-gray-400 mb-4" />
                         <p class="mb-2 text-sm text-gray-500 font-bold">클릭하여 이미지 선택</p>
                         <p class="text-xs text-gray-400">PNG, JPG (최대 10MB)</p>
                     </div>
-                    <div v-else class="w-full h-full flex items-center justify-center p-4">
-                        <img :src="imagePreview" class="max-w-full max-h-full object-contain" alt="Preview" />
+                    <div v-else class="preview-container">
+                        <img :src="imagePreview" class="preview-image" alt="Preview" />
                     </div>
                     <input type="file" class="hidden" accept="image/png,image/jpeg,image/jpg" @change="handleImageSelect" />
                 </label>
@@ -790,11 +845,13 @@ const statusColor = (s: string) =>
                 </button>
                 <button 
                     @click="processOcr"
-                    class="attendance-add-btn !flex-1 justify-center !bg-purple-600 !text-white !border-purple-700 hover:!bg-purple-700 disabled:!opacity-50 disabled:cursor-not-allowed shadow-lg shadow-purple-600/20"
+                    class="attendance-action-btn scan-btn"
                     :disabled="!selectedImage || isProcessing">
-                    <Camera size="14" />
-                    <span v-if="isProcessing">처리 중...</span>
-                    <span v-else>스캔 시작</span>
+                    <div class="flex items-center justify-center gap-2">
+                        <Camera size="16" />
+                        <span v-if="isProcessing">처리 중...</span>
+                        <span v-else>스캔 시작</span>
+                    </div>
                 </button>
             </div>
       </div>
@@ -951,6 +1008,16 @@ const statusColor = (s: string) =>
 .attendance-action-btn.save:hover {
     background-color: #2563eb;
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+.attendance-action-btn.scan-btn {
+    background-color: #eff6ff;
+    color: #3b82f6;
+    border: 1px solid #dbeafe;
+}
+
+.attendance-action-btn.scan-btn:hover {
+    background-color: #dbeafe;
 }
 
 /* SSAFY Calendar Styles */
@@ -1130,6 +1197,107 @@ const statusColor = (s: string) =>
     .ssafy-time-row {
         font-size: 10px;
     }
+}
+
+/* OCR Upload Modal Styles */
+.ocr-upload-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 380px; /* 고정 높이 설정 */
+    border: 2px dashed #E5E7EB;
+    border-radius: 1rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    overflow: hidden;
+    background-color: transparent;
+}
+
+.ocr-upload-zone:hover {
+    border-color: #A855F7;
+    background-color: rgba(250, 245, 255, 0.5);
+}
+
+.upload-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.preview-container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+}
+
+.preview-image {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 0.5rem;
+}
+
+
+/* Loading Overlay & Spinner */
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 9999;
+    background-color: rgba(255, 255, 255, 0.4);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.3s ease-out;
+}
+
+.loading-spinner-container {
+    background-color: #eff6ff;
+    padding: 2.5rem 3.5rem;
+    border-radius: 1.5rem;
+    box-shadow: 0 20px 25px -5px rgba(59, 130, 246, 0.1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    border: 1px solid #dbeafe;
+}
+
+.loading-spinner {
+    width: 48px;
+    height: 48px;
+    border: 4px solid #dbeafe;
+    border-top: 4px solid #3b82f6;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+.loading-text {
+    color: #3b82f6;
+    font-weight: 700;
+    font-size: 16px;
+    margin: 0;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
 }
 
 </style>
