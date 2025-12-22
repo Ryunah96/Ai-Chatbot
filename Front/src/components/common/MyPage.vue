@@ -655,8 +655,8 @@ onMounted(() => {
     font-size: 12px;
     font-weight: 600;
     color: #3B82F6;
-    background-color: transparent;
-    border: 1px solid #DBEAFE;
+    background-color: #F9FAFB;
+    border: 1px solid #E5E7EB;
     transition: all 0.3s ease;
     cursor: pointer;
 }

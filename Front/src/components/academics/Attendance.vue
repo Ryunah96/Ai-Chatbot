@@ -291,7 +291,7 @@ const statusColor = (s: string) =>
                 <span class="text-xs font-bold text-gray-400">HISTORY LOG</span>
                 <button 
                     @click="openCreateModal"
-                    class="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-600 rounded-full text-xs font-bold hover:bg-blue-100 transition">
+                    class="attendance-add-btn">
                     <Plus size="14" />
                     기록 추가
                 </button>
@@ -408,12 +408,12 @@ const statusColor = (s: string) =>
                 <button 
                     type="button"
                     @click="showModal = false"
-                    class="flex-1 px-4 py-3 bg-gray-100 text-gray-600 rounded-xl text-sm font-bold hover:bg-gray-200 transition">
+                    class="attendance-action-btn cancel">
                     취소
                 </button>
                 <button 
                     type="submit"
-                    class="flex-1 px-4 py-3 btn-primary rounded-xl text-sm font-bold shadow-lg shadow-blue-600/20">
+                    class="attendance-action-btn save">
                     {{ isEditMode ? '수정하기' : '추가하기' }}
                 </button>
             </div>
@@ -509,4 +509,63 @@ const statusColor = (s: string) =>
 .animate-fade-in-up {
     animation: fadeInUp 0.2s ease-out forwards;
 }
+
+/* Button Animations */
+.attendance-add-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background-color: #eff6ff;
+    color: #3b82f6;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 700;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: none;
+}
+
+.attendance-add-btn:hover {
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.attendance-action-btn {
+    flex: 1;
+    padding: 12px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: none;
+}
+
+.attendance-action-btn:hover {
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.attendance-action-btn.cancel {
+    background-color: #f3f4f6;
+    color: #4b5563;
+}
+
+.attendance-action-btn.cancel:hover {
+    background-color: #e5e7eb;
+}
+
+.attendance-action-btn.save {
+    background-color: #3b82f6;
+    color: white;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.attendance-action-btn.save:hover {
+    background-color: #2563eb;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+
 </style>

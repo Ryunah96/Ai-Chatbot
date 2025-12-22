@@ -1,4 +1,4 @@
-  <!-- // ---------------------------------------------------------
+<!-- // ---------------------------------------------------------
 // 📌 Schedule.vue — SSAFY 학생 일정 관리 컴포넌트
 //
 // 기능 요약:
@@ -344,7 +344,7 @@ onMounted(() => {
             <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">SCHEDULE CALENDAR</span>
             <button 
               @click="openCreateModal"
-              class="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-600 rounded-full text-xs font-bold hover:bg-blue-100 transition whitespace-nowrap">
+              class="schedule-add-btn">
               <Plus size="14" />
               일정 추가
             </button>
@@ -577,12 +577,12 @@ onMounted(() => {
           <div class="flex gap-3 pt-2">
             <button 
               @click="showModal = false"
-              class="flex-1 px-4 py-3 bg-gray-100 text-gray-600 rounded-xl text-sm font-bold hover:bg-gray-200 transition">
+              class="schedule-action-btn cancel">
               취소
             </button>
             <button 
               @click="handleAddSchedule"
-              class="flex-1 px-4 py-3 btn-primary rounded-xl text-sm font-bold shadow-lg shadow-blue-600/20">
+              class="schedule-action-btn save">
               {{ isEditMode ? '수정하기' : '추가하기' }}
             </button>
           </div>
@@ -656,11 +656,71 @@ onMounted(() => {
     animation: fadeInUp 0.2s ease-out forwards;
 }
 
+/* Button Animations */
+.schedule-add-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background-color: #eff6ff;
+    color: #3b82f6;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 700;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: none;
+    white-space: nowrap;
+}
+
+.schedule-add-btn:hover {
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.schedule-action-btn {
+    flex: 1;
+    padding: 12px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: none;
+}
+
+.schedule-action-btn:hover {
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.schedule-action-btn.cancel {
+    background-color: #f3f4f6;
+    color: #4b5563;
+}
+
+.schedule-action-btn.cancel:hover {
+    background-color: #e5e7eb;
+}
+
+.schedule-action-btn.save {
+    background-color: #3b82f6;
+    color: white;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.schedule-action-btn.save:hover {
+    background-color: #2563eb;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
 /* Custom Scrollbar for list line-clamp */
 .line-clamp-2 {
   display: -webkit-box;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 </style>
+

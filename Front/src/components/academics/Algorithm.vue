@@ -519,7 +519,7 @@ onMounted(() => {
                 </div>
                 <button 
                     @click="openCreateModal"
-                    class="flex items-center gap-1.5 px-3 py-1.5 bg-blue-50 text-blue-600 rounded-full text-xs font-bold hover:bg-blue-100 transition whitespace-nowrap">
+                    class="algorithm-add-btn">
                     <Plus size="14" />
                     문제 추가
                 </button>
@@ -709,12 +709,12 @@ onMounted(() => {
                 <button 
                     type="button"
                     @click="showModal = false"
-                    class="flex-1 px-4 py-3 bg-gray-100 text-gray-600 rounded-xl text-sm font-bold hover:bg-gray-200 transition">
+                    class="algorithm-action-btn cancel">
                     취소
                 </button>
                 <button 
                     type="submit"
-                    class="flex-1 px-4 py-3 btn-primary rounded-xl text-sm font-bold shadow-lg shadow-blue-600/20">
+                    class="algorithm-action-btn save">
                     {{ isEditMode ? '수정하기' : '추가하기' }}
                 </button>
             </div>
@@ -798,4 +798,63 @@ onMounted(() => {
 .animate-fade-in-up {
     animation: fadeInUp 0.2s ease-out forwards;
 }
+
+/* Button Animations */
+.algorithm-add-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background-color: #eff6ff;
+    color: #3b82f6;
+    border-radius: 9999px;
+    font-size: 12px;
+    font-weight: 700;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: none;
+    white-space: nowrap;
+}
+
+.algorithm-add-btn:hover {
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.algorithm-action-btn {
+    flex: 1;
+    padding: 12px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 700;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: none;
+}
+
+.algorithm-action-btn:hover {
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.algorithm-action-btn.cancel {
+    background-color: #f3f4f6;
+    color: #4b5563;
+}
+
+.algorithm-action-btn.cancel:hover {
+    background-color: #e5e7eb;
+}
+
+.algorithm-action-btn.save {
+    background-color: #3b82f6;
+    color: white;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+}
+
+.algorithm-action-btn.save:hover {
+    background-color: #2563eb;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
 </style>
+

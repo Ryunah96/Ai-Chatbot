@@ -126,13 +126,8 @@ const selectSession = (sessionId: string) => {
 
     <!-- 메인 컨텐츠 -->
     <main 
-<<<<<<< HEAD
-      class="layout-main"
-      :class="{ 'main-chatbot': props.currentPage === 'chatbot' }"
-=======
       class="layout-main-content"
       :class="{ 'layout-main-chatbot': props.currentPage === 'chatbot' }"
->>>>>>> ryun_ver2
     >
       <div 
         class="content-wrapper"
@@ -400,23 +395,12 @@ const selectSession = (sessionId: string) => {
 }
 
 /* ===== 메인 컨텐츠 ===== */
-<<<<<<< HEAD
-.layout-main {
-=======
 .layout-main-content {
->>>>>>> ryun_ver2
   flex: 1;
   background-color: white;
   position: relative;
   display: flex;
   flex-direction: column;
-<<<<<<< HEAD
-  padding: 0;
-  overflow: hidden;
-}
-
-.main-chatbot {
-=======
 
   /* ✅ 헤더 높이만큼 아래로 밀기 - App.vue에서 처리하므로 제거 */
   /* padding-top: 64px; */
@@ -424,18 +408,12 @@ const selectSession = (sessionId: string) => {
 
 
 .layout-main-chatbot {
->>>>>>> ryun_ver2
   overflow: hidden;
 }
 
 .content-wrapper {
   flex: 1;
-<<<<<<< HEAD
-  padding: 1.5rem 2rem;
-  min-height: 0;
-=======
   padding: 0 2rem 1.5rem 2rem;
->>>>>>> ryun_ver2
 }
 
 .content-chatbot {
