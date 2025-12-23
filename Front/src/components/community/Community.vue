@@ -1,4 +1,4 @@
-  ��<!-- // ---------------------------------------------------------
+ ����<!-- // ---------------------------------------------------------
 //
 // 📌 Community.vue — SSAFY 학생 커뮤니티 게시판 컴포넌트
 //
@@ -176,6 +176,7 @@ watch([currentTab, searchQuery], () => {
 // id: 내부 필터용 키
 // label: UI에 표시되는 이름/이모지
 const tabs = [
+  { id: 'all', label: '전체게시판' },
   { id: 'free', label: '자유게시판' },
   { id: 'info', label: '정보게시판' },
   { id: 'hot', label: 'HOT 게시판' },
@@ -194,7 +195,9 @@ const fetchArticles = async () => {
     // 자유/정보 게시판 → category로 필터
     if (['free', 'info'].includes(currentTab.value)) {
       params.category = currentTab.value
-    } 
+    } else if (currentTab.value === 'all') {
+      // 전체보기: 파라미터 없음
+    }
       // 그 외(HOT/BEST/내글/스크랩) → filter로 필터
       else {
       params.filter = currentTab.value
@@ -500,13 +503,13 @@ const closeDropdowns = () => {
       </div>
 
       <!-- Main Content (Assistant Bubble) -->
-      <div class="message-item assistant">
+      <div class="message-item assistant scaled-content">
         <div class="profile-icon">
           <Bot size="20" class="text-white" />
         </div>
         <div class="message-bubble assistant highlight-bubble w-full flex flex-col">
           <div class="flex items-center justify-between mb-6">
-            <span class="text-xs font-bold text-blue-400 uppercase tracking-wider">
+            <span class="text-sm font-bold text-blue-400 uppercase tracking-wider">
               {{ viewMode === 'list' ? currentTab.toUpperCase() + ' BOARD' : (viewMode === 'edit' ? 'EDIT ARTICLE' : viewMode.toUpperCase()) }}
             </span>
             
@@ -586,8 +589,8 @@ const closeDropdowns = () => {
                       >
                         <!-- Header: Category and Date -->
                         <div class="flex justify-between items-start mb-2">
-                          <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-gray-100 text-gray-500">
-                            {{ article.category === 'free' ? '자유' : '정보' }}
+                          <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-50 text-blue-500">
+                            {{ article.category === 'free' ? '자유게시판' : '정보게시판' }}
                           </span>
                           <span class="text-[10px] font-medium text-gray-400">{{ new Date(article.created_at).toLocaleDateString() }}</span>
                         </div>
@@ -595,7 +598,7 @@ const closeDropdowns = () => {
                         <!-- Main Content Area: Text + Thumbnail -->
                         <div class="flex gap-4 mb-2">
                           <!-- Left: Title and Content Preview -->
-                          <div class="flex-1 min-w-0">
+                          <div class="flex-1 min-w-0 ml-6">
                             <h3 class="text-base font-extrabold text-gray-900 mb-1 group-hover:text-blue-600 transition-colors line-clamp-1 leading-tight">
                               {{ article.title }}
                             </h3>
@@ -701,16 +704,9 @@ const closeDropdowns = () => {
                       </h1>
 
                       <div class="flex justify-between items-center">
-                        <div class="flex items-center gap-4">
-                          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center text-base font-bold text-blue-600 shadow-sm border border-blue-200/50">
-                            {{ currentArticle.student_name[0] }}
-                          </div>
-                          <div>
-                            <p class="text-sm font-bold text-gray-800">{{ currentArticle.student_name }}</p>
-                            <div class="flex items-center gap-2 mt-0.5">
-                              <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">VIEWS {{ currentArticle.views }}</span>
-                            </div>
-                          </div>
+                        <div class="flex items-center gap-3">
+                          <p class="text-sm font-bold text-gray-800">글쓴이 : {{ currentArticle.student_name }}</p>
+                          <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">VIEWS {{ currentArticle.views }}</span>
                         </div>
                         <div v-if="currentArticle.is_author" class="flex items-center gap-2">
                           <button @click="openEditMode" 
@@ -726,12 +722,15 @@ const closeDropdowns = () => {
                     </div>
 
                     <!-- Content Section -->
-                    <div class="space-y-16 py-8">
-                      <div v-if="currentArticle.image" class="max-w-2xl mx-auto my-16 rounded-3xl overflow-hidden shadow-md border border-gray-100">
+                    <div class="py-8">
+                      <div v-if="currentArticle.image" class="max-w-2xl mx-auto rounded-3xl overflow-hidden shadow-md border border-gray-100">
                         <img :src="currentArticle.image" alt="Article Image" class="w-full h-auto object-cover" />
                       </div>
 
-                      <div class="text-[15px] text-gray-600 whitespace-pre-wrap leading-[1.8] tracking-normal px-4 md:px-8 py-10">
+                      <!-- Explicit Layout Spacer: Guarantees 40px layout gap -->
+                      <div v-if="currentArticle.image" style="height: 30px; min-height: 30px; width: 100%; flex-shrink: 0;"></div>
+
+                      <div class="text-[15px] text-gray-600 whitespace-pre-wrap leading-[1.8] tracking-normal px-4 md:px-8 pb-10">
                         {{ currentArticle.content }}
                       </div>
                     </div>
@@ -788,7 +787,7 @@ const closeDropdowns = () => {
                         </div>
 
                         <!-- 댓글 목록 상단 구분선 -->
-                        <div class="border-t border-gray-100 py-8"></div>
+                        <div class="border-t border-gray-100 mb-8"></div>
 
                         <div class="space-y-4">
                           <div v-for="comment in currentArticle.comments" :key="comment.id" 
@@ -796,7 +795,7 @@ const closeDropdowns = () => {
                             <div class="flex justify-between items-start mb-2">
                               <span class="text-sm font-bold text-gray-800">{{ comment.student_name }}</span>
                               <div class="flex items-center gap-3">
-                                <span class="text-[10px] font-bold text-gray-300">{{ new Date(comment.created_at).toLocaleDateString() }}</span>
+                                <span class="text-[10px] font-bold text-gray-300">{{ new Date(comment.created_at).toLocaleString() }}</span>
                                 <div v-if="comment.is_author" class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
                                   <button @click="openCommentEdit(comment)"
                                     class="p-1.5 text-gray-200 hover:text-blue-400">
@@ -972,6 +971,11 @@ const closeDropdowns = () => {
   justify-content: flex-start;
 }
 
+.scaled-content {
+  transform: scale(0.9);
+  transform-origin: top center;
+}
+
 .profile-icon {
     width: 36px;
     height: 36px;
@@ -1102,7 +1106,7 @@ const closeDropdowns = () => {
     background-color: #ffffff;
     color: #3b82f6;
     border-radius: 9999px;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
     transition: all 0.3s ease;
     cursor: pointer;
@@ -1112,12 +1116,13 @@ const closeDropdowns = () => {
 }
 
 .community-header-btn:hover {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 800;
     background-color: #eff6ff;
     color: #2563eb;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 </style>
+
 
 
