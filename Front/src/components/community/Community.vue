@@ -288,11 +288,16 @@ const currentCommentPage = ref(1)
 const commentsPerPage = 5
 
 // 페이지네이션 적용된 댓글 목록
+// 페이지네이션 적용된 댓글 목록 (최신순 정렬)
 const paginatedComments = computed(() => {
   if (!currentArticle.value || !currentArticle.value.comments) return []
+  
+  // ID 기준 내림차순 정렬 (최신 댓글이 먼저 오도록)
+  const sortedComments = [...currentArticle.value.comments].sort((a, b) => b.id - a.id)
+  
   const start = (currentCommentPage.value - 1) * commentsPerPage
   const end = start + commentsPerPage
-  return currentArticle.value.comments.slice(start, end)
+  return sortedComments.slice(start, end)
 })
 
 // 댓글 전체 페이지 수
