@@ -71,7 +71,7 @@ def chatbot_view(request):
             
             # 2. 일정 (오늘 이후 50개)
             schedules = Schedule.objects.filter(student=student, end_date__gte=timezone.now()).order_by('start_date')[:50]
-            sch_text = "\n".join([f"- {s.start_date} ~ {s.end_date}: {s.title} ({s.category})" for s in schedules])
+            sch_text = "\n".join([f"- {s.start_date.strftime('%Y-%m-%d')} ~ {s.end_date.strftime('%Y-%m-%d')}: {s.title} ({s.category})" for s in schedules])
             
             # 3. 평가 (최근 100개 - 평가 유형별로 그룹화)
             evaluations = Evaluation.objects.filter(student=student).order_by('-date')[:100]
