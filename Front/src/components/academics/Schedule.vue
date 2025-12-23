@@ -490,7 +490,7 @@ onMounted(() => {
               class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all group mb-3 last:mb-0">
               <div class="flex items-start justify-between">
                 <div class="flex-1">
-                  <div class="flex items-center gap-2 mb-1.5">
+                  <div class="flex items-center gap-2 mb-3">
                     <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" :style="getCategoryStyle(item.category)">
                       {{ item.category }}
                     </span>
@@ -564,8 +564,9 @@ onMounted(() => {
           </button>
         </div>
         <!-- Modal Body -->
-        <div class="p-4 flex flex-col gap-4">
-          <div class="flex flex-col gap-1.5">
+        <div class="p-6 flex flex-col gap-6">
+          <!-- 섹션 1: 일정 제목 -->
+          <div class="flex flex-col gap-3">
             <label class="text-xs font-bold text-gray-500 ml-1">일정 제목</label>
             <input 
               v-model="newSchedule.title" 
@@ -575,7 +576,8 @@ onMounted(() => {
             />
           </div>
 
-          <div class="flex flex-col gap-1.5">
+          <!-- 섹션 2: 설명 -->
+          <div class="flex flex-col gap-3">
             <label class="text-xs font-bold text-gray-500 ml-1">설명 (선택)</label>
             <textarea 
               v-model="newSchedule.description" 
@@ -585,7 +587,8 @@ onMounted(() => {
             ></textarea>
           </div>
 
-          <div class="flex flex-col gap-1.5">
+          <!-- 섹션 3: 카테고리 -->
+          <div class="flex flex-col gap-3">
             <div class="flex items-center justify-between ml-1">
               <label class="text-xs font-bold text-gray-500">카테고리</label>
               <button 
@@ -633,12 +636,13 @@ onMounted(() => {
               v-model="customCategory"
               type="text"
               placeholder="카테고리 이름 입력"
-              class="mt-1 w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm"
+              class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm"
             />
           </div>
 
+          <!-- 섹션 4: 날짜 -->
           <div class="grid grid-cols-2 gap-3">
-            <div class="flex flex-col gap-1.5">
+            <div class="flex flex-col gap-3">
               <label class="text-xs font-bold text-gray-500 ml-1">시작일</label>
               <input 
                 v-model="newSchedule.start_date" 
@@ -646,7 +650,7 @@ onMounted(() => {
                 class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm"
               />
             </div>
-            <div class="flex flex-col gap-1.5">
+            <div class="flex flex-col gap-3">
               <label class="text-xs font-bold text-gray-500 ml-1">종료일</label>
               <input 
                 v-model="newSchedule.end_date" 
@@ -656,7 +660,8 @@ onMounted(() => {
             </div>
           </div>
 
-          <div class="flex flex-col gap-3">
+          <!-- 섹션 5: 리마인더 & 버튼 -->
+          <div class="flex flex-col gap-4">
             <div class="flex items-center gap-3 ml-1">
               <label class="flex items-center gap-2 text-sm font-medium text-gray-600 cursor-pointer">
                 <input type="checkbox" v-model="newSchedule.reminder" 
