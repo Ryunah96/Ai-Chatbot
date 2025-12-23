@@ -283,6 +283,50 @@ const toggleScrap = async () => {
   }
 }
 
+// 댓글 페이지네이션 상태
+const currentCommentPage = ref(1)
+const commentsPerPage = 5
+
+// 페이지네이션 적용된 댓글 목록
+const paginatedComments = computed(() => {
+  if (!currentArticle.value || !currentArticle.value.comments) return []
+  const start = (currentCommentPage.value - 1) * commentsPerPage
+  const end = start + commentsPerPage
+  return currentArticle.value.comments.slice(start, end)
+})
+
+// 댓글 전체 페이지 수
+const totalCommentPages = computed(() => {
+  if (!currentArticle.value || !currentArticle.value.comments) return 0
+  return Math.ceil(currentArticle.value.comments.length / commentsPerPage) || 1
+})
+
+// 댓글 표시할 페이지 번호 목록 (최대 5개)
+const visibleCommentPages = computed(() => {
+  const maxVisible = 5
+  const total = totalCommentPages.value
+  const current = currentCommentPage.value
+  
+  if (total <= maxVisible) {
+    return Array.from({ length: total }, (_, i) => i + 1)
+  }
+  
+  let start = Math.max(1, current - Math.floor(maxVisible / 2))
+  let end = start + maxVisible - 1
+  
+  if (end > total) {
+    end = total
+    start = Math.max(1, end - maxVisible + 1)
+  }
+  
+  return Array.from({ length: end - start + 1 }, (_, i) => start + i)
+})
+
+// 게시글 변경 시 댓글 페이지 초기화
+watch(() => currentArticle.value?.id, () => {
+  currentCommentPage.value = 1
+})
+
 // 댓글 작성 (POST /community/articles/{id}/comments/)
 //   - 댓글 내용 + 닉네임 사용 여부 전송
 //   - 성공 후 댓글 입력 초기화 + 게시글 상세 재로딩
@@ -790,7 +834,7 @@ const closeDropdowns = () => {
                         <div class="border-t border-gray-100 mb-8"></div>
 
                         <div class="space-y-4">
-                          <div v-for="comment in currentArticle.comments" :key="comment.id" 
+                          <div v-for="comment in paginatedComments" :key="comment.id" 
                             class="bg-white px-6 py-4 rounded-2xl border border-gray-100/50 shadow-sm group hover:shadow-md transition-all">
                             <div class="flex justify-between items-start mb-2">
                               <span class="text-sm font-bold text-gray-800">{{ comment.student_name }}</span>
@@ -827,6 +871,65 @@ const closeDropdowns = () => {
                             <!-- Display Mode -->
                             <p v-else class="text-[13px] text-gray-600 leading-relaxed">{{ comment.content }}</p>
                           </div>
+                        </div>
+
+
+                        <!-- Pagination Container with Forced Spacing -->
+                        <div v-if="totalCommentPages > 1" style="margin-top: 40px; width: 100%;">
+                          <div class="flex justify-center items-center gap-2">
+                           <!-- First Page Button -->
+                           <button 
+                             @click="currentCommentPage = 1" 
+                             :disabled="currentCommentPage === 1"
+                             class="pagination-nav-btn"
+                             :class="currentCommentPage === 1 ? 'disabled' : ''"
+                           >
+                             <ChevronsLeft size="16" />
+                           </button>
+
+                           <!-- Previous Page Button -->
+                           <button 
+                             @click="currentCommentPage--" 
+                             :disabled="currentCommentPage === 1"
+                             class="pagination-nav-btn"
+                             :class="currentCommentPage === 1 ? 'disabled' : ''"
+                           >
+                             <ChevronLeft size="16" />
+                           </button>
+
+                           <!-- Page Number Buttons -->
+                           <div class="flex items-center gap-2">
+                             <button 
+                               v-for="page in visibleCommentPages" 
+                               :key="page"
+                               @click="currentCommentPage = page"
+                               class="pagination-page-btn"
+                               :class="currentCommentPage === page ? 'active' : ''"
+                             >
+                               {{ page }}
+                             </button>
+                           </div>
+
+                           <!-- Next Page Button -->
+                           <button 
+                             @click="currentCommentPage++" 
+                             :disabled="currentCommentPage === totalCommentPages"
+                             class="pagination-nav-btn"
+                             :class="currentCommentPage === totalCommentPages ? 'disabled' : ''"
+                           >
+                             <ChevronRight size="16" />
+                           </button>
+
+                           <!-- Last Page Button -->
+                           <button 
+                             @click="currentCommentPage = totalCommentPages" 
+                             :disabled="currentCommentPage === totalCommentPages"
+                             class="pagination-nav-btn"
+                             :class="currentCommentPage === totalCommentPages ? 'disabled' : ''"
+                           >
+                             <ChevronsRight size="16" />
+                           </button>
+                         </div>
                         </div>
                       </div>
                     </div>
