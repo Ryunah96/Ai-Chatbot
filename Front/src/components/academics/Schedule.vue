@@ -413,7 +413,7 @@ onMounted(() => {
             <button 
               @click="openCreateModal"
               class="schedule-add-btn">
-              <Plus size="14" />
+              <Plus size="16" />
               일정 추가
             </button>
           </div>
@@ -440,7 +440,7 @@ onMounted(() => {
               <div
                 v-for="(d,i) in calendarDays"
                 :key="i"
-                class="aspect-square rounded-xl border flex flex-col items-start justify-start p-1.5 text-[10px] transition-all relative group"
+                class="aspect-square rounded-xl border flex flex-col items-start justify-start p-2 text-[10px] transition-all relative group"
                 :class="[
                   d.valid ? 'bg-white border-gray-100 hover:border-blue-200 hover:shadow-md hover:-translate-y-0.5' : 'bg-gray-50/30 border-transparent opacity-30',
                   (d.schedules && d.schedules.length > 0 && d.valid) ? 'calendar-cell-with-schedule bg-blue-50/20' : ''
@@ -450,17 +450,18 @@ onMounted(() => {
                   (i % 7 === 0) ? 'text-red-400' : (i % 7 === 6) ? 'text-blue-400' : 'text-gray-400'
                 ]">{{ d.number }}</span>
                 
-                <div v-if="d.valid && d.schedules" class="w-full space-y-0.5 mt-1 overflow-hidden">
+                <div v-if="d.valid && d.schedules" class="space-y-0.5 mt-1 overflow-hidden" style="margin-left: -8px; margin-right: -8px; width: calc(100% + 16px);">
                   <div 
                     v-for="schedule in d.schedules.slice(0, 2)" 
                     :key="schedule.schedule_id"
                     @click.stop="openEditModal(schedule)"
-                    class="w-full truncate px-1.5 py-0.5 rounded-md text-[8px] font-medium leading-tight shadow-sm text-center cursor-pointer hover:opacity-80 transition-opacity"
+                    class="w-full truncate py-0.5 rounded-md text-[8px] font-medium leading-tight shadow-sm text-center cursor-pointer hover:opacity-80 transition-opacity"
+                    style="padding-left: 8px; padding-right: 8px;"
                     :style="getCategoryStyle(schedule.category)"
                   >
                     {{ schedule.title }}
                   </div>
-                  <div v-if="d.schedules.length > 2" class="text-[8px] text-gray-300 font-bold pl-1">
+                  <div v-if="d.schedules.length > 2" class="text-[8px] text-gray-300 font-bold" style="padding-left: 8px;">
                     +{{ d.schedules.length - 2 }}
                   </div>
                 </div>
@@ -758,11 +759,11 @@ onMounted(() => {
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 12px;
+    padding: 8px 16px;
     background-color: #eff6ff;
     color: #3b82f6;
     border-radius: 9999px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
     transition: all 0.3s ease;
     cursor: pointer;
@@ -771,7 +772,7 @@ onMounted(() => {
 }
 
 .schedule-add-btn:hover {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 800;
 }
 
