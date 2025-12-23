@@ -50,7 +50,7 @@ const props = defineProps<{
 const viewMode = ref<'list' | 'detail' | 'write' | 'edit'>((route.query.mode as any) || 'list')
 
 // 현재 선택된 탭: free, info, hot, best, my, scrap
-const currentTab = ref((route.query.tab as string) || 'free')
+const currentTab = ref((route.query.tab as string) || 'all')
 
 // 게시글 목록 데이터
 const articles = ref<any[]>([])
@@ -494,7 +494,7 @@ const updateArticle = async () => {
 // 라우트 쿼리 변경 감지 (뒤로가기/앞으로가기 포함)
 watch(() => route.query, async (newQuery) => {
   const mode = (newQuery.mode as any) || 'list'
-  const tab = (newQuery.tab as string) || 'free'
+  const tab = (newQuery.tab as string) || 'all'
   const id = newQuery.id ? Number(newQuery.id) : null
 
   viewMode.value = mode
