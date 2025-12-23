@@ -1,4 +1,4 @@
-  ��<!-- // ---------------------------------------------------------
+ ����<!-- // ---------------------------------------------------------
 //
 // 📌 Community.vue — SSAFY 학생 커뮤니티 게시판 컴포넌트
 //
@@ -16,13 +16,13 @@
 // --------------------------------------------------------- -->
 
 <script setup lang="ts">
-import { ref, onMounted, watch, computed } from 'vue'
+import { ref, onMounted, onUnmounted, watch, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../../api'
 import {
   MessageSquare, Heart, Bookmark, Eye, PenTool,
   Search,
-  ChevronLeft, ChevronRight,
+  ChevronLeft, ChevronRight, ChevronDown, Check,
   ChevronsLeft, ChevronsRight,
   MoreVertical, ThumbsUp, Trash2, Bot
 } from 'lucide-vue-next'
@@ -90,6 +90,16 @@ const handleImageUpload = (event: Event) => {
   if (target.files && target.files[0]) {
     writeForm.value.image = target.files[0]
   }
+}
+
+// 카테고리 드롭다운 상태
+const isCategoryDropdownOpen = ref(false)
+const toggleCategoryDropdown = () => {
+  isCategoryDropdownOpen.value = !isCategoryDropdownOpen.value
+}
+const selectCategory = (category: string) => {
+  writeForm.value.category = category
+  isCategoryDropdownOpen.value = false
 }
 
 // 댓글 작성 폼 상태
@@ -166,6 +176,7 @@ watch([currentTab, searchQuery], () => {
 // id: 내부 필터용 키
 // label: UI에 표시되는 이름/이모지
 const tabs = [
+  { id: 'all', label: '전체게시판' },
   { id: 'free', label: '자유게시판' },
   { id: 'info', label: '정보게시판' },
   { id: 'hot', label: 'HOT 게시판' },
@@ -184,7 +195,9 @@ const fetchArticles = async () => {
     // 자유/정보 게시판 → category로 필터
     if (['free', 'info'].includes(currentTab.value)) {
       params.category = currentTab.value
-    } 
+    } else if (currentTab.value === 'all') {
+      // 전체보기: 파라미터 없음
+    }
       // 그 외(HOT/BEST/내글/스크랩) → filter로 필터
       else {
       params.filter = currentTab.value
@@ -269,6 +282,55 @@ const toggleScrap = async () => {
     console.error('Scrap error:', error)
   }
 }
+
+// 댓글 페이지네이션 상태
+const currentCommentPage = ref(1)
+const commentsPerPage = 5
+
+// 페이지네이션 적용된 댓글 목록
+// 페이지네이션 적용된 댓글 목록 (최신순 정렬)
+const paginatedComments = computed(() => {
+  if (!currentArticle.value || !currentArticle.value.comments) return []
+  
+  // ID 기준 내림차순 정렬 (최신 댓글이 먼저 오도록)
+  const sortedComments = [...currentArticle.value.comments].sort((a, b) => b.id - a.id)
+  
+  const start = (currentCommentPage.value - 1) * commentsPerPage
+  const end = start + commentsPerPage
+  return sortedComments.slice(start, end)
+})
+
+// 댓글 전체 페이지 수
+const totalCommentPages = computed(() => {
+  if (!currentArticle.value || !currentArticle.value.comments) return 0
+  return Math.ceil(currentArticle.value.comments.length / commentsPerPage) || 1
+})
+
+// 댓글 표시할 페이지 번호 목록 (최대 5개)
+const visibleCommentPages = computed(() => {
+  const maxVisible = 5
+  const total = totalCommentPages.value
+  const current = currentCommentPage.value
+  
+  if (total <= maxVisible) {
+    return Array.from({ length: total }, (_, i) => i + 1)
+  }
+  
+  let start = Math.max(1, current - Math.floor(maxVisible / 2))
+  let end = start + maxVisible - 1
+  
+  if (end > total) {
+    end = total
+    start = Math.max(1, end - maxVisible + 1)
+  }
+  
+  return Array.from({ length: end - start + 1 }, (_, i) => start + i)
+})
+
+// 게시글 변경 시 댓글 페이지 초기화
+watch(() => currentArticle.value?.id, () => {
+  currentCommentPage.value = 1
+})
 
 // 댓글 작성 (POST /community/articles/{id}/comments/)
 //   - 댓글 내용 + 닉네임 사용 여부 전송
@@ -466,8 +528,17 @@ watch(() => route.query, async (newQuery) => {
 }, { immediate: true })
 
 onMounted(() => {
-  // 초기 로드는 watcher의 immediate: true에서 처리됨
+  // 클릭 시 드롭다운 닫기 이벤트 등록
+  window.addEventListener('click', closeDropdowns)
 })
+
+onUnmounted(() => {
+  window.removeEventListener('click', closeDropdowns)
+})
+
+const closeDropdowns = () => {
+  isCategoryDropdownOpen.value = false
+}
 </script>
 
 <template>
@@ -481,13 +552,13 @@ onMounted(() => {
       </div>
 
       <!-- Main Content (Assistant Bubble) -->
-      <div class="message-item assistant">
+      <div class="message-item assistant scaled-content">
         <div class="profile-icon">
           <Bot size="20" class="text-white" />
         </div>
         <div class="message-bubble assistant highlight-bubble w-full flex flex-col">
           <div class="flex items-center justify-between mb-6">
-            <span class="text-xs font-bold text-blue-400 uppercase tracking-wider">
+            <span class="text-sm font-bold text-blue-400 uppercase tracking-wider">
               {{ viewMode === 'list' ? currentTab.toUpperCase() + ' BOARD' : (viewMode === 'edit' ? 'EDIT ARTICLE' : viewMode.toUpperCase()) }}
             </span>
             
@@ -567,8 +638,8 @@ onMounted(() => {
                       >
                         <!-- Header: Category and Date -->
                         <div class="flex justify-between items-start mb-2">
-                          <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-gray-100 text-gray-500">
-                            {{ article.category === 'free' ? '자유' : '정보' }}
+                          <span class="px-2 py-0.5 rounded-lg text-[9px] font-bold bg-blue-50 text-blue-500">
+                            {{ article.category === 'free' ? '자유게시판' : '정보게시판' }}
                           </span>
                           <span class="text-[10px] font-medium text-gray-400">{{ new Date(article.created_at).toLocaleDateString() }}</span>
                         </div>
@@ -576,7 +647,7 @@ onMounted(() => {
                         <!-- Main Content Area: Text + Thumbnail -->
                         <div class="flex gap-4 mb-2">
                           <!-- Left: Title and Content Preview -->
-                          <div class="flex-1 min-w-0">
+                          <div class="flex-1 min-w-0 ml-6">
                             <h3 class="text-base font-extrabold text-gray-900 mb-1 group-hover:text-blue-600 transition-colors line-clamp-1 leading-tight">
                               {{ article.title }}
                             </h3>
@@ -671,7 +742,7 @@ onMounted(() => {
                     <!-- Header Section -->
                     <div class="border-t border-gray-100 border-b border-gray-100 py-8">
                       <div class="flex items-center gap-3 mb-4">
-                        <span class="px-3 py-1 text-[10px] font-bold rounded-full bg-blue-50 text-blue-500 uppercase tracking-wider">
+                        <span class="px-3 py-1 text-[10px] font-bold rounded-lg bg-blue-50 text-blue-500 uppercase tracking-wider">
                           {{ currentArticle.category === 'free' ? '자유게시판' : '정보게시판' }}
                         </span>
                         <span class="text-[10px] font-bold text-gray-300">{{ new Date(currentArticle.created_at).toLocaleString() }}</span>
@@ -682,16 +753,9 @@ onMounted(() => {
                       </h1>
 
                       <div class="flex justify-between items-center">
-                        <div class="flex items-center gap-4">
-                          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center text-base font-bold text-blue-600 shadow-sm border border-blue-200/50">
-                            {{ currentArticle.student_name[0] }}
-                          </div>
-                          <div>
-                            <p class="text-sm font-bold text-gray-800">{{ currentArticle.student_name }}</p>
-                            <div class="flex items-center gap-2 mt-0.5">
-                              <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">VIEWS {{ currentArticle.views }}</span>
-                            </div>
-                          </div>
+                        <div class="flex items-center gap-3">
+                          <p class="text-sm font-bold text-gray-800">글쓴이 : {{ currentArticle.student_name }}</p>
+                          <span class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">VIEWS {{ currentArticle.views }}</span>
                         </div>
                         <div v-if="currentArticle.is_author" class="flex items-center gap-2">
                           <button @click="openEditMode" 
@@ -707,12 +771,15 @@ onMounted(() => {
                     </div>
 
                     <!-- Content Section -->
-                    <div class="space-y-16 py-8">
-                      <div v-if="currentArticle.image" class="max-w-2xl mx-auto my-16 rounded-3xl overflow-hidden shadow-md border border-gray-100">
+                    <div class="py-8">
+                      <div v-if="currentArticle.image" class="max-w-2xl mx-auto rounded-3xl overflow-hidden shadow-md border border-gray-100">
                         <img :src="currentArticle.image" alt="Article Image" class="w-full h-auto object-cover" />
                       </div>
 
-                      <div class="text-[15px] text-gray-600 whitespace-pre-wrap leading-[1.8] tracking-normal px-4 md:px-8 py-10">
+                      <!-- Explicit Layout Spacer: Guarantees 40px layout gap -->
+                      <div v-if="currentArticle.image" style="height: 30px; min-height: 30px; width: 100%; flex-shrink: 0;"></div>
+
+                      <div class="text-[15px] text-gray-600 whitespace-pre-wrap leading-[1.8] tracking-normal px-4 md:px-8 pb-10">
                         {{ currentArticle.content }}
                       </div>
                     </div>
@@ -769,15 +836,15 @@ onMounted(() => {
                         </div>
 
                         <!-- 댓글 목록 상단 구분선 -->
-                        <div class="border-t border-gray-100 py-8"></div>
+                        <div class="border-t border-gray-100 mb-8"></div>
 
                         <div class="space-y-4">
-                          <div v-for="comment in currentArticle.comments" :key="comment.id" 
+                          <div v-for="comment in paginatedComments" :key="comment.id" 
                             class="bg-white px-6 py-4 rounded-2xl border border-gray-100/50 shadow-sm group hover:shadow-md transition-all">
                             <div class="flex justify-between items-start mb-2">
                               <span class="text-sm font-bold text-gray-800">{{ comment.student_name }}</span>
                               <div class="flex items-center gap-3">
-                                <span class="text-[10px] font-bold text-gray-300">{{ new Date(comment.created_at).toLocaleDateString() }}</span>
+                                <span class="text-[10px] font-bold text-gray-300">{{ new Date(comment.created_at).toLocaleString() }}</span>
                                 <div v-if="comment.is_author" class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all">
                                   <button @click="openCommentEdit(comment)"
                                     class="p-1.5 text-gray-200 hover:text-blue-400">
@@ -810,26 +877,113 @@ onMounted(() => {
                             <p v-else class="text-[13px] text-gray-600 leading-relaxed">{{ comment.content }}</p>
                           </div>
                         </div>
+
+
+                        <!-- Pagination Container with Forced Spacing -->
+                        <div v-if="totalCommentPages > 1" style="margin-top: 40px; width: 100%;">
+                          <div class="flex justify-center items-center gap-2">
+                           <!-- First Page Button -->
+                           <button 
+                             @click="currentCommentPage = 1" 
+                             :disabled="currentCommentPage === 1"
+                             class="pagination-nav-btn"
+                             :class="currentCommentPage === 1 ? 'disabled' : ''"
+                           >
+                             <ChevronsLeft size="16" />
+                           </button>
+
+                           <!-- Previous Page Button -->
+                           <button 
+                             @click="currentCommentPage--" 
+                             :disabled="currentCommentPage === 1"
+                             class="pagination-nav-btn"
+                             :class="currentCommentPage === 1 ? 'disabled' : ''"
+                           >
+                             <ChevronLeft size="16" />
+                           </button>
+
+                           <!-- Page Number Buttons -->
+                           <div class="flex items-center gap-2">
+                             <button 
+                               v-for="page in visibleCommentPages" 
+                               :key="page"
+                               @click="currentCommentPage = page"
+                               class="pagination-page-btn"
+                               :class="currentCommentPage === page ? 'active' : ''"
+                             >
+                               {{ page }}
+                             </button>
+                           </div>
+
+                           <!-- Next Page Button -->
+                           <button 
+                             @click="currentCommentPage++" 
+                             :disabled="currentCommentPage === totalCommentPages"
+                             class="pagination-nav-btn"
+                             :class="currentCommentPage === totalCommentPages ? 'disabled' : ''"
+                           >
+                             <ChevronRight size="16" />
+                           </button>
+
+                           <!-- Last Page Button -->
+                           <button 
+                             @click="currentCommentPage = totalCommentPages" 
+                             :disabled="currentCommentPage === totalCommentPages"
+                             class="pagination-nav-btn"
+                             :class="currentCommentPage === totalCommentPages ? 'disabled' : ''"
+                           >
+                             <ChevronsRight size="16" />
+                           </button>
+                         </div>
+                        </div>
                       </div>
                     </div>
                   </div>
 
                 <!-- ░ Write/Edit Form ░ -->
                 <div v-else-if="viewMode === 'write' || viewMode === 'edit'" class="flex-1 flex flex-col p-8">
-                  <div class="space-y-6 mb-16">
-                    <label class="text-xs font-bold text-gray-400 ml-1 uppercase tracking-wider">TITLE & CATEGORY</label>
-                    <div class="flex gap-3">
-                      <select v-model="writeForm.category" class="px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm font-bold text-gray-600 focus:outline-none focus:bg-white focus:border-blue-500 transition shadow-sm">
-                        <option value="free">자유게시판</option>
-                        <option value="info">정보게시판</option>
-                      </select>
+                  <div class="mb-6">
+                    <label class="text-xs font-bold text-gray-400 ml-1 mb-6 uppercase tracking-wider block">TITLE & CATEGORY</label>
+                    <div class="flex gap-3 mb-16">
+                      <div class="relative min-w-[240px]">
+                        <button 
+                          @click.stop="toggleCategoryDropdown"
+                          type="button"
+                          class="w-full flex items-center gap-4 px-6 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm font-bold text-gray-600 hover:bg-white hover:border-blue-500 transition-all shadow-sm"
+                        >
+                          <span class="flex-1 text-left">{{ writeForm.category === 'free' ? '자유게시판' : '정보게시판' }}</span>
+                          <ChevronDown size="16" :class="{ 'rotate-180': isCategoryDropdownOpen }" class="text-gray-400 transition-transform duration-300 flex-shrink-0" />
+                        </button>
+                        
+                        <!-- Dropdown Menu -->
+                        <div v-if="isCategoryDropdownOpen" 
+                          class="absolute top-full left-0 w-full mt-2 bg-white border border-gray-100 rounded-xl shadow-xl z-30 overflow-hidden py-1.5 animate-fade-in-up"
+                        >
+                          <div 
+                            @click="selectCategory('free')"
+                            class="flex items-center gap-4 px-6 py-3 text-sm font-bold cursor-pointer transition-colors"
+                            :class="writeForm.category === 'free' ? 'text-blue-600 bg-blue-50/50' : 'text-gray-500 hover:bg-gray-50'"
+                          >
+                            <span class="flex-1 text-left">자유게시판</span>
+                            <Check v-if="writeForm.category === 'free'" size="16" class="flex-shrink-0" />
+                          </div>
+                          <div 
+                            @click="selectCategory('info')"
+                            class="flex items-center gap-4 px-6 py-3 text-sm font-bold cursor-pointer transition-colors"
+                            :class="writeForm.category === 'info' ? 'text-blue-600 bg-blue-50/50' : 'text-gray-500 hover:bg-gray-50'"
+                          >
+                            <span class="flex-1 text-left">정보게시판</span>
+                            <Check v-if="writeForm.category === 'info'" size="16" class="flex-shrink-0" />
+                          </div>
+                        </div>
+                      </div>
                       <input v-model="writeForm.title" type="text" placeholder="제목을 입력하세요" 
                         class="flex-1 px-6 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm">
                     </div>
                   </div>
 
-                  <div class="space-y-6 mb-20">
-                    <label class="text-xs font-bold text-gray-400 ml-1 uppercase tracking-wider">CONTENT</label>
+                  <div class="mb-12">
+                    <label class="block text-xs font-bold text-gray-400 ml-1 mb-4 uppercase tracking-wider">CONTENT</label>
                     <textarea v-model="writeForm.content" placeholder="내용을 입력하세요..." rows="12"
                       class="w-full px-6 py-4 bg-white border border-gray-200 rounded-2xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm resize-none leading-relaxed"></textarea>
                   </div>
@@ -923,6 +1077,11 @@ onMounted(() => {
 
 .message-item.assistant {
   justify-content: flex-start;
+}
+
+.scaled-content {
+  transform: scale(0.9);
+  transform-origin: top center;
 }
 
 .profile-icon {
@@ -1055,7 +1214,7 @@ onMounted(() => {
     background-color: #ffffff;
     color: #3b82f6;
     border-radius: 9999px;
-    font-size: 14px;
+    font-size: 15px;
     font-weight: 700;
     transition: all 0.3s ease;
     cursor: pointer;
@@ -1065,12 +1224,13 @@ onMounted(() => {
 }
 
 .community-header-btn:hover {
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 800;
     background-color: #eff6ff;
     color: #2563eb;
     box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 </style>
+
 
 

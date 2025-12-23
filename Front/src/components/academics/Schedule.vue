@@ -12,7 +12,7 @@
 import { ref, computed, onMounted } from "vue" // Vue 기능: ref, computed, onMounted 사용 (상태관리 + 계산된 값 + 초기 로드)
 import { useAuth } from '../../stores/auth' // Pinia 인증 스토어 — 로그인한 학생 정보(student_id) 사용
 import api from '../../api' // Axios 래퍼(api) — 일정 관련 API 요청 처리
-import { Plus, Calendar as CalendarIcon, Bell, X, Edit, Trash2, ChevronLeft, ChevronRight } from "lucide-vue-next"
+import { Plus, Calendar as CalendarIcon, Bell, X, Edit, Trash2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-vue-next"
 // UI 아이콘: 일정, 편집, 삭제, 달 이동 등
 
 
@@ -43,6 +43,47 @@ const loading = ref(false) // 데이터 로딩 여부
 const showModal = ref(false) // 일정 추가/수정 모달 표시
 const isEditMode = ref(false) // 현재 모달이 수정 모드인지 여부
 const editingId = ref<number | null>(null) // 수정할 일정 ID 저장
+
+// 페이지네이션 상태
+const currentPage = ref(1)
+const itemsPerPage = 5
+
+// 페이지네이션 적용된 일정 목록
+// 페이지네이션 적용된 일정 목록 (최신 등록순 정렬)
+const paginatedSchedules = computed(() => {
+  // ID 기준 내림차순 정렬 (최신글이 먼저 오도록)
+  const sorted = [...schedules.value].sort((a, b) => (b.schedule_id || 0) - (a.schedule_id || 0))
+  
+  const start = (currentPage.value - 1) * itemsPerPage
+  const end = start + itemsPerPage
+  return sorted.slice(start, end)
+})
+
+// 전체 페이지 수
+const totalPages = computed(() => {
+  return Math.ceil(schedules.value.length / itemsPerPage) || 1
+})
+
+// 표시할 페이지 번호 목록 (최대 5개)
+const visiblePages = computed(() => {
+  const maxVisible = 5
+  const total = totalPages.value
+  const current = currentPage.value
+  
+  if (total <= maxVisible) {
+    return Array.from({ length: total }, (_, i) => i + 1)
+  }
+  
+  let start = Math.max(1, current - Math.floor(maxVisible / 2))
+  let end = start + maxVisible - 1
+  
+  if (end > total) {
+    end = total
+    start = Math.max(1, end - maxVisible + 1)
+  }
+  
+  return Array.from({ length: end - start + 1 }, (_, i) => start + i)
+})
 
 // 모달에서 사용하는 일정 입력 폼 기본값
 const newSchedule = ref<Partial<ScheduleItem>>({
@@ -244,16 +285,43 @@ const handleDeleteSchedule = async (id: number) => {
 
 
 // UI — 카테고리 색상 지정 함수 (일정 카테고리에 따라 달력/목록에 표시되는 색상 결정)
-const getCategoryColor = (category: string) => {
-  return {
-    수업: "bg-blue-100 text-blue-700",
-    발표: "bg-purple-100 text-purple-700",
-    상담: "bg-green-100 text-green-700",
-    회의: "bg-yellow-100 text-yellow-700",
-    평가: "bg-red-100 text-red-700",
-    과제: "bg-orange-100 text-orange-700",
-    일정: "bg-indigo-100 text-indigo-700",
-  }[category] || "bg-gray-100 text-gray-700 border-gray-200"
+// [Modified] Tailwind JIT 모드에서 동적 클래스 생성이 불안정하여 인라인 스타일로 변경
+const getCategoryStyle = (category: string) => {
+  // 1. 기본 카테고리 색상 매핑 (Hex Code)
+  const predefined: Record<string, { backgroundColor: string, color: string }> = {
+    수업: { backgroundColor: '#dbeafe', color: '#1d4ed8' },   // blue-100, blue-700
+    발표: { backgroundColor: '#f3e8ff', color: '#7e22ce' }, // purple-100, purple-700
+    상담: { backgroundColor: '#dcfce7', color: '#15803d' },  // green-100, green-700
+    회의: { backgroundColor: '#fef9c3', color: '#a16207' }, // yellow-100, yellow-700
+    평가: { backgroundColor: '#fee2e2', color: '#b91c1c' },    // red-100, red-700
+    과제: { backgroundColor: '#ffedd5', color: '#c2410c' }, // orange-100, orange-700
+    일정: { backgroundColor: '#e0e7ff', color: '#4338ca' }, // indigo-100, indigo-700
+  }
+
+  if (category && predefined[category]) return predefined[category]
+
+  // 2. 사용자 정의 카테고리용 파스텔톤 팔레트
+  const palettes = [
+    { backgroundColor: '#fce7f3', color: '#be185d' }, // pink
+    { backgroundColor: '#ccfbf1', color: '#0f766e' }, // teal
+    { backgroundColor: '#cffafe', color: '#0e7490' }, // cyan
+    { backgroundColor: '#bfdbfe', color: '#1e40af' }, // blue-200
+    { backgroundColor: '#bbf7d0', color: '#166534' }, // green-200
+    { backgroundColor: '#fef08a', color: '#854d0e' }, // yellow-200
+    { backgroundColor: '#e9d5ff', color: '#6b21a8' }, // purple-200
+    { backgroundColor: '#c7d2fe', color: '#3730a3' }, // indigo-200
+    { backgroundColor: '#fecaca', color: '#991b1b' }, // red-200
+    { backgroundColor: '#fed7aa', color: '#9a3412' }, // orange-200
+  ]
+  
+  // 3. 해싱을 통한 일관된 색상 선택
+  let hash = 0
+  const target = category || ''
+  for (let i = 0; i < target.length; i++) {
+    hash = target.charCodeAt(i) + ((hash << 5) - hash)
+  }
+  
+  return palettes[Math.abs(hash) % palettes.length]
 }
 
 
@@ -345,7 +413,7 @@ onMounted(() => {
             <button 
               @click="openCreateModal"
               class="schedule-add-btn">
-              <Plus size="14" />
+              <Plus size="16" />
               일정 추가
             </button>
           </div>
@@ -372,26 +440,28 @@ onMounted(() => {
               <div
                 v-for="(d,i) in calendarDays"
                 :key="i"
-                class="aspect-square rounded-xl border flex flex-col items-start justify-start p-1.5 text-[10px] transition-all relative group"
+                class="aspect-square rounded-xl border flex flex-col items-start justify-start p-2 text-[10px] transition-all relative group"
                 :class="[
                   d.valid ? 'bg-white border-gray-100 hover:border-blue-200 hover:shadow-md hover:-translate-y-0.5' : 'bg-gray-50/30 border-transparent opacity-30',
-                  d.schedules && d.schedules.length > 0 && d.valid && 'bg-blue-50/20'
+                  (d.schedules && d.schedules.length > 0 && d.valid) ? 'calendar-cell-with-schedule bg-blue-50/20' : ''
                 ]"
               >
                 <span v-if="d.valid" class="font-bold" :class="[
                   (i % 7 === 0) ? 'text-red-400' : (i % 7 === 6) ? 'text-blue-400' : 'text-gray-400'
                 ]">{{ d.number }}</span>
                 
-                <div v-if="d.valid && d.schedules" class="w-full space-y-0.5 mt-1 overflow-hidden">
+                <div v-if="d.valid && d.schedules" class="space-y-0.5 mt-1 overflow-hidden" style="margin-left: -8px; margin-right: -8px; width: calc(100% + 16px);">
                   <div 
                     v-for="schedule in d.schedules.slice(0, 2)" 
                     :key="schedule.schedule_id"
-                    class="w-full truncate px-1.5 py-0.5 rounded-md text-[9px] font-medium leading-tight shadow-sm"
-                    :class="getCategoryColor(schedule.category)"
+                    @click.stop="openEditModal(schedule)"
+                    class="w-full truncate py-0.5 rounded-md text-[8px] font-medium leading-tight shadow-sm text-center cursor-pointer hover:opacity-80 transition-opacity"
+                    style="padding-left: 8px; padding-right: 8px;"
+                    :style="getCategoryStyle(schedule.category)"
                   >
                     {{ schedule.title }}
                   </div>
-                  <div v-if="d.schedules.length > 2" class="text-[8px] text-gray-300 font-bold pl-1">
+                  <div v-if="d.schedules.length > 2" class="text-[8px] text-gray-300 font-bold" style="padding-left: 8px;">
                     +{{ d.schedules.length - 2 }}
                   </div>
                 </div>
@@ -416,13 +486,13 @@ onMounted(() => {
             <p class="text-sm text-gray-400">등록된 일정이 없습니다.</p>
           </div>
 
-          <div v-else class="space-y-3">
-            <div v-for="item in schedules" :key="item.schedule_id" 
-              class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all group">
+          <div v-else>
+            <div v-for="item in paginatedSchedules" :key="item.schedule_id" 
+              class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm hover:shadow-md transition-all group mb-3 last:mb-0">
               <div class="flex items-start justify-between">
                 <div class="flex-1">
-                  <div class="flex items-center gap-2 mb-1.5">
-                    <span :class="'px-2 py-0.5 rounded-full text-[10px] font-bold ' + getCategoryColor(item.category)">
+                  <div class="flex items-center gap-2 mb-3">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold" :style="getCategoryStyle(item.category)">
                       {{ item.category }}
                     </span>
                     <h4 class="font-bold text-gray-800">{{ item.title }}</h4>
@@ -458,6 +528,27 @@ onMounted(() => {
                 </div>
               </div>
             </div>
+
+            <!-- Pagination Controls -->
+            <div v-if="totalPages > 1 && !loading && schedules.length > 0" class="mt-8 pt-4 border-t border-gray-100 flex justify-center items-center gap-2">
+              <button @click="currentPage = 1" :disabled="currentPage === 1" class="pagination-nav-btn" :class="currentPage === 1 ? 'disabled' : ''">
+                <ChevronsLeft size="16" />
+              </button>
+              <button @click="currentPage--" :disabled="currentPage === 1" class="pagination-nav-btn" :class="currentPage === 1 ? 'disabled' : ''">
+                <ChevronLeft size="16" />
+              </button>
+              <div class="flex items-center gap-2">
+                <button v-for="page in visiblePages" :key="page" @click="currentPage = page" class="pagination-page-btn" :class="currentPage === page ? 'active' : ''">
+                  {{ page }}
+                </button>
+              </div>
+              <button @click="currentPage++" :disabled="currentPage === totalPages" class="pagination-nav-btn" :class="currentPage === totalPages ? 'disabled' : ''">
+                <ChevronRight size="16" />
+              </button>
+              <button @click="currentPage = totalPages" :disabled="currentPage === totalPages" class="pagination-nav-btn" :class="currentPage === totalPages ? 'disabled' : ''">
+                <ChevronsRight size="16" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -474,8 +565,9 @@ onMounted(() => {
           </button>
         </div>
         <!-- Modal Body -->
-        <div class="p-8 space-y-10">
-          <div class="space-y-4">
+        <div class="p-6 flex flex-col gap-6">
+          <!-- 섹션 1: 일정 제목 -->
+          <div class="flex flex-col gap-3">
             <label class="text-xs font-bold text-gray-500 ml-1">일정 제목</label>
             <input 
               v-model="newSchedule.title" 
@@ -485,7 +577,8 @@ onMounted(() => {
             />
           </div>
 
-          <div class="space-y-4">
+          <!-- 섹션 2: 설명 -->
+          <div class="flex flex-col gap-3">
             <label class="text-xs font-bold text-gray-500 ml-1">설명 (선택)</label>
             <textarea 
               v-model="newSchedule.description" 
@@ -495,7 +588,8 @@ onMounted(() => {
             ></textarea>
           </div>
 
-          <div class="space-y-4">
+          <!-- 섹션 3: 카테고리 -->
+          <div class="flex flex-col gap-3">
             <div class="flex items-center justify-between ml-1">
               <label class="text-xs font-bold text-gray-500">카테고리</label>
               <button 
@@ -506,7 +600,7 @@ onMounted(() => {
             </div>
 
             <!-- Category Manager UI -->
-            <div v-if="showCategoryManager" class="my-4 bg-gray-50/50 p-4 rounded-2xl border border-gray-200 space-y-4 animate-fade-in-up shadow-inner">
+            <div v-if="showCategoryManager" class="bg-gray-50/50 p-4 rounded-2xl border border-gray-200 space-y-4 animate-fade-in-up shadow-inner">
               <div class="flex flex-wrap gap-2.5">
                 <div v-for="cat in allCategories" :key="cat" 
                   class="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-100 rounded-xl text-xs font-bold text-gray-600 shadow-sm hover:shadow-md transition-all group">
@@ -543,12 +637,13 @@ onMounted(() => {
               v-model="customCategory"
               type="text"
               placeholder="카테고리 이름 입력"
-              class="mt-8 w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm"
+              class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm"
             />
           </div>
 
-          <div class="grid grid-cols-2 gap-6">
-            <div class="space-y-4">
+          <!-- 섹션 4: 날짜 -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="flex flex-col gap-3">
               <label class="text-xs font-bold text-gray-500 ml-1">시작일</label>
               <input 
                 v-model="newSchedule.start_date" 
@@ -556,7 +651,7 @@ onMounted(() => {
                 class="w-full px-4 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm"
               />
             </div>
-            <div class="space-y-4">
+            <div class="flex flex-col gap-3">
               <label class="text-xs font-bold text-gray-500 ml-1">종료일</label>
               <input 
                 v-model="newSchedule.end_date" 
@@ -566,25 +661,28 @@ onMounted(() => {
             </div>
           </div>
 
-          <div class="flex items-center gap-3 ml-1 pt-2">
-            <label class="flex items-center gap-2 text-sm font-medium text-gray-600 cursor-pointer">
-              <input type="checkbox" v-model="newSchedule.reminder" 
-                class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
-              리마인더 설정
-            </label>
-          </div>
+          <!-- 섹션 5: 리마인더 & 버튼 -->
+          <div class="flex flex-col gap-4">
+            <div class="flex items-center gap-3 ml-1">
+              <label class="flex items-center gap-2 text-sm font-medium text-gray-600 cursor-pointer">
+                <input type="checkbox" v-model="newSchedule.reminder" 
+                  class="w-4 h-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500" />
+                리마인더 설정
+              </label>
+            </div>
 
-          <div class="flex gap-3 pt-2">
-            <button 
-              @click="showModal = false"
-              class="schedule-action-btn cancel">
-              취소
-            </button>
-            <button 
-              @click="handleAddSchedule"
-              class="schedule-action-btn save">
-              {{ isEditMode ? '수정하기' : '추가하기' }}
-            </button>
+            <div class="flex gap-3">
+              <button 
+                @click="showModal = false"
+                class="schedule-action-btn cancel">
+                취소
+              </button>
+              <button 
+                @click="handleAddSchedule"
+                class="schedule-action-btn save">
+                {{ isEditMode ? '수정하기' : '추가하기' }}
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -661,11 +759,11 @@ onMounted(() => {
     display: flex;
     align-items: center;
     gap: 6px;
-    padding: 6px 12px;
+    padding: 8px 16px;
     background-color: #eff6ff;
     color: #3b82f6;
     border-radius: 9999px;
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 700;
     transition: all 0.3s ease;
     cursor: pointer;
@@ -674,7 +772,7 @@ onMounted(() => {
 }
 
 .schedule-add-btn:hover {
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 800;
 }
 
@@ -721,6 +819,78 @@ onMounted(() => {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* Force Hover Effect for Calendar Cells */
+.calendar-cell-with-schedule {
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.calendar-cell-with-schedule:hover {
+  transform: scale(1.05) !important;
+  background-color: #f3f4f6 !important; /* gray-100 */
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important; /* shadow-lg */
+  z-index: 50 !important;
+  border-color: #9ca3af !important; /* gray-400 */
+}
+
+/* Pagination Styles copied from Community.vue */
+.pagination-nav-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 8px;
+    background-color: #eff6ff;
+    color: #3b82f6;
+    border-radius: 9999px;
+    font-size: 14px;
+    font-weight: 700;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: none;
+}
+
+.pagination-nav-btn:hover:not(.disabled) {
+    background-color: #dbeafe;
+    transform: scale(1.05);
+}
+
+.pagination-nav-btn.disabled {
+    background-color: #eff6ff;
+    color: #3b82f6;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.pagination-page-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 40px;
+    padding: 8px 12px;
+    background-color: #eff6ff;
+    color: #3b82f6;
+    border-radius: 9999px;
+    font-size: 14px;
+    font-weight: 700;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: none;
+}
+
+.pagination-page-btn:hover:not(.active) {
+    background-color: #dbeafe;
+    transform: scale(1.05);
+}
+
+.pagination-page-btn.active {
+    background-color: #3b82f6;
+    color: white;
+    box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.3);
+    transform: scale(1.1);
 }
 </style>
 
