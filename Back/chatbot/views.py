@@ -127,8 +127,31 @@ def chatbot_view(request):
 
             
             # 4. 알고리즘 (최근 50개)
+            # 4. 알고리즘 (최근 50개)
             algorithms = AlgorithmRecord.objects.filter(student=student).order_by('-uploaded_at')[:50]
             algo_text = "\n".join([f"- {a.problem_title} ({a.platform}): {a.difficulty}" for a in algorithms])
+
+            # 🛠️ 알고리즘 코드 검색 로직 (사용자가 특정 문제 코드를 요청한 경우)
+            algo_code_context = ""
+            target_algo = None
+            
+            # 쿼리에 문제 제목이 포함되어 있는지 확인
+            for algo in algorithms:
+                # 제목이 2글자 이상이고 쿼리에 포함된 경우
+                if len(algo.problem_title) >= 2 and algo.problem_title in query:
+                    target_algo = algo
+                    break
+            
+            if target_algo:
+                algo_code_context = f"""
+[선택한 문제 코드]
+제목: {target_algo.problem_title} ({target_algo.platform})
+언어: {target_algo.language}
+난이도: {target_algo.difficulty}
+코드:
+{target_algo.code}
+"""
+                print(f"✅ 알고리즘 코드 발견: {target_algo.problem_title}")
 
             user_context = f"""
 [학생 프로필]
@@ -149,6 +172,7 @@ def chatbot_view(request):
 
 [나의 알고리즘 풀이]
 {algo_text or '기록 없음'}
+{algo_code_context}
 """
         except Student.DoesNotExist:
             pass
