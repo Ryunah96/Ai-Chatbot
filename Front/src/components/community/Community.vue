@@ -16,13 +16,13 @@
 // --------------------------------------------------------- -->
 
 <script setup lang="ts">
-import { ref, onMounted, watch, computed } from 'vue'
+import { ref, onMounted, onUnmounted, watch, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import api from '../../api'
 import {
   MessageSquare, Heart, Bookmark, Eye, PenTool,
   Search,
-  ChevronLeft, ChevronRight,
+  ChevronLeft, ChevronRight, ChevronDown, Check,
   ChevronsLeft, ChevronsRight,
   MoreVertical, ThumbsUp, Trash2, Bot
 } from 'lucide-vue-next'
@@ -90,6 +90,16 @@ const handleImageUpload = (event: Event) => {
   if (target.files && target.files[0]) {
     writeForm.value.image = target.files[0]
   }
+}
+
+// 카테고리 드롭다운 상태
+const isCategoryDropdownOpen = ref(false)
+const toggleCategoryDropdown = () => {
+  isCategoryDropdownOpen.value = !isCategoryDropdownOpen.value
+}
+const selectCategory = (category: string) => {
+  writeForm.value.category = category
+  isCategoryDropdownOpen.value = false
 }
 
 // 댓글 작성 폼 상태
@@ -466,8 +476,17 @@ watch(() => route.query, async (newQuery) => {
 }, { immediate: true })
 
 onMounted(() => {
-  // 초기 로드는 watcher의 immediate: true에서 처리됨
+  // 클릭 시 드롭다운 닫기 이벤트 등록
+  window.addEventListener('click', closeDropdowns)
 })
+
+onUnmounted(() => {
+  window.removeEventListener('click', closeDropdowns)
+})
+
+const closeDropdowns = () => {
+  isCategoryDropdownOpen.value = false
+}
 </script>
 
 <template>
@@ -816,20 +835,48 @@ onMounted(() => {
 
                 <!-- ░ Write/Edit Form ░ -->
                 <div v-else-if="viewMode === 'write' || viewMode === 'edit'" class="flex-1 flex flex-col p-8">
-                  <div class="space-y-6 mb-16">
-                    <label class="text-xs font-bold text-gray-400 ml-1 uppercase tracking-wider">TITLE & CATEGORY</label>
-                    <div class="flex gap-3">
-                      <select v-model="writeForm.category" class="px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm font-bold text-gray-600 focus:outline-none focus:bg-white focus:border-blue-500 transition shadow-sm">
-                        <option value="free">자유게시판</option>
-                        <option value="info">정보게시판</option>
-                      </select>
+                  <div class="mb-6">
+                    <label class="text-xs font-bold text-gray-400 ml-1 mb-6 uppercase tracking-wider block">TITLE & CATEGORY</label>
+                    <div class="flex gap-3 mb-16">
+                      <div class="relative min-w-[240px]">
+                        <button 
+                          @click.stop="toggleCategoryDropdown"
+                          type="button"
+                          class="w-full flex items-center gap-4 px-6 py-3 bg-gray-50 border border-gray-100 rounded-xl text-sm font-bold text-gray-600 hover:bg-white hover:border-blue-500 transition-all shadow-sm"
+                        >
+                          <span class="flex-1 text-left">{{ writeForm.category === 'free' ? '자유게시판' : '정보게시판' }}</span>
+                          <ChevronDown size="16" :class="{ 'rotate-180': isCategoryDropdownOpen }" class="text-gray-400 transition-transform duration-300 flex-shrink-0" />
+                        </button>
+                        
+                        <!-- Dropdown Menu -->
+                        <div v-if="isCategoryDropdownOpen" 
+                          class="absolute top-full left-0 w-full mt-2 bg-white border border-gray-100 rounded-xl shadow-xl z-30 overflow-hidden py-1.5 animate-fade-in-up"
+                        >
+                          <div 
+                            @click="selectCategory('free')"
+                            class="flex items-center gap-4 px-6 py-3 text-sm font-bold cursor-pointer transition-colors"
+                            :class="writeForm.category === 'free' ? 'text-blue-600 bg-blue-50/50' : 'text-gray-500 hover:bg-gray-50'"
+                          >
+                            <span class="flex-1 text-left">자유게시판</span>
+                            <Check v-if="writeForm.category === 'free'" size="16" class="flex-shrink-0" />
+                          </div>
+                          <div 
+                            @click="selectCategory('info')"
+                            class="flex items-center gap-4 px-6 py-3 text-sm font-bold cursor-pointer transition-colors"
+                            :class="writeForm.category === 'info' ? 'text-blue-600 bg-blue-50/50' : 'text-gray-500 hover:bg-gray-50'"
+                          >
+                            <span class="flex-1 text-left">정보게시판</span>
+                            <Check v-if="writeForm.category === 'info'" size="16" class="flex-shrink-0" />
+                          </div>
+                        </div>
+                      </div>
                       <input v-model="writeForm.title" type="text" placeholder="제목을 입력하세요" 
                         class="flex-1 px-6 py-3 bg-white border border-gray-200 rounded-xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm">
                     </div>
                   </div>
 
-                  <div class="space-y-6 mb-20">
-                    <label class="text-xs font-bold text-gray-400 ml-1 uppercase tracking-wider">CONTENT</label>
+                  <div class="mb-12">
+                    <label class="block text-xs font-bold text-gray-400 ml-1 mb-4 uppercase tracking-wider">CONTENT</label>
                     <textarea v-model="writeForm.content" placeholder="내용을 입력하세요..." rows="12"
                       class="w-full px-6 py-4 bg-white border border-gray-200 rounded-2xl text-sm focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 transition shadow-sm resize-none leading-relaxed"></textarea>
                   </div>
