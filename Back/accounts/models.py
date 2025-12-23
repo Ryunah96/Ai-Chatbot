@@ -15,6 +15,13 @@ class Student(models.Model):
     password = models.CharField(max_length=255, null=True, blank=True)
     last_login = models.DateTimeField(null=True, blank=True)
     nickname = models.CharField(max_length=50, null=True, blank=True)
+    track = models.CharField(
+        max_length=10, 
+        null=True, 
+        blank=True,
+        choices=[('전공', '전공'), ('비전공', '비전공')],
+        help_text="교육 트랙: 전공/비전공"
+    )
 
     def __str__(self):
         return f"{self.name} ({self.region} {self.class_no})"

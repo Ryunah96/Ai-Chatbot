@@ -34,8 +34,6 @@ def chatbot_view(request):
         is_new_session = True
     else:
         is_new_session = False
-        
-    print(f"DEBUG: chatbot_view received query: {query}, session_id: {session_id}")
     
     if not query:
         return Response({
@@ -48,21 +46,88 @@ def chatbot_view(request):
 
     if student:
         try:
-            # 1. 출결 (최근 10개)
-            attendance = Attendance.objects.filter(student=student).order_by('-date')[:10]
-            # '결석'을 '임의결석'으로 변환하여 AI가 일관되게 인식하도록 처리
-            att_text = "\n".join([f"- {a.date}: {'임의결석' if a.status == '결석' else a.status} ({a.reason or '-'})" for a in attendance])
+            # 1. 출결 (최근 1년 데이터 확보 - 월별 그룹화 적용)
+            attendance = Attendance.objects.filter(student=student).order_by('-date')[:365]
             
-            # 2. 일정 (오늘 이후 10개)
-            schedules = Schedule.objects.filter(student=student, end_date__gte=timezone.now()).order_by('start_date')[:10]
+            # 월별 데이터 그룹화
+            from collections import defaultdict
+            att_by_month = defaultdict(list)
+            for a in attendance:
+                # "2025년 10월" 형식의 키 생성
+                month_key = a.date.strftime("%Y년 %m월")
+                status_show = '임의결석' if a.status == '결석' else a.status
+                row = f"- {a.date}: {status_show} ({a.reason or '-'})"
+                att_by_month[month_key].append(row)
+            
+            # 텍스트 변환 (월별 헤더 추가)
+            att_text_list = []
+            # 최신 월부터 출력되도록 키 정렬 (내림차순)
+            sorted_months = sorted(att_by_month.keys(), reverse=True)
+            for month in sorted_months:
+                att_text_list.append(f"\n[{month}]")
+                att_text_list.extend(att_by_month[month])
+            
+            att_text = "\n".join(att_text_list)
+            
+            # 2. 일정 (오늘 이후 50개)
+            schedules = Schedule.objects.filter(student=student, end_date__gte=timezone.now()).order_by('start_date')[:50]
             sch_text = "\n".join([f"- {s.start_date} ~ {s.end_date}: {s.title} ({s.category})" for s in schedules])
             
-            # 3. 평가 (최근 10개)
-            evaluations = Evaluation.objects.filter(student=student).order_by('-date')[:10]
-            eval_text = "\n".join([f"- {e.subject} ({e.evaluation_type}): {e.score}점 ({'Pass' if e.passed else 'Fail'})" for e in evaluations])
+            # 3. 평가 (최근 100개 - 평가 유형별로 그룹화)
+            evaluations = Evaluation.objects.filter(student=student).order_by('-date')[:100]
             
-            # 4. 알고리즘 (최근 5개)
-            algorithms = AlgorithmRecord.objects.filter(student=student).order_by('-uploaded_at')[:5]
+            # 평가 유형별로 분류 (공백 포함/불포함 모두 처리)
+            subject_evals = [e for e in evaluations if '과목' in e.evaluation_type and '평가' in e.evaluation_type]
+            monthly_evals = [e for e in evaluations if '월말' in e.evaluation_type and '평가' in e.evaluation_type]
+            
+            # 텍스트 변환 - 유형별로 명확히 구분
+            eval_text_parts = []
+            
+            if subject_evals:
+                eval_text_parts.append("[과목평가]")
+                for e in subject_evals:
+                    eval_text_parts.append(f"- {e.subject}: {e.score}점 ({'Pass' if e.passed else 'Fail'})")
+            
+            if monthly_evals:
+                eval_text_parts.append("\n[월말평가]")
+                for e in monthly_evals:
+                    eval_text_parts.append(f"- {e.subject}: {e.score}점 ({'Pass' if e.passed else 'Fail'})")
+            
+            eval_text = "\n".join(eval_text_parts)
+            
+            # 🔍 디버그: DB 데이터 확인
+            print(f"\n{'='*60}")
+            print(f"📊 [DB에서 조회한 평가 데이터]")
+            print(f"총 평가 개수: {evaluations.count()}개")
+            for e in evaluations:
+                print(f"  - {e.date} | {e.evaluation_type} | {e.subject} | {e.score}점 | {'합격' if e.passed else '불합격'}")
+            print(f"\n📝 [평가 유형별 그룹화]")
+            print(f"  - 과목평가: {len(subject_evals)}회")
+            for e in subject_evals:
+                print(f"    * {e.date} | {e.subject}: {e.score}점 ({'합격' if e.passed else '불합격'})")
+            print(f"  - 월말평가: {len(monthly_evals)}회")
+            for e in monthly_evals:
+                print(f"    * {e.date} | {e.subject}: {e.score}점 ({'합격' if e.passed else '불합격'})")
+            print(f"\n📤 [챗봇에 전달되는 최종 텍스트]")
+            print(eval_text)
+            print(f"{'='*60}\n")
+            
+            # 평가 통과/응시 횟수 계산
+            subject_total = len(subject_evals)
+            subject_passed = sum(1 for e in subject_evals if e.passed)
+            monthly_total = len(monthly_evals)
+            monthly_passed = sum(1 for e in monthly_evals if e.passed)
+            
+            # 평가 요약 정보 추가
+            eval_summary = f"""
+📊 [평가 통과 현황 요약]
+- 과목평가: {subject_passed}회 통과 (총 {subject_total}회 응시)
+- 월말평가: {monthly_passed}회 통과 (총 {monthly_total}회 응시)
+"""
+
+            
+            # 4. 알고리즘 (최근 50개)
+            algorithms = AlgorithmRecord.objects.filter(student=student).order_by('-uploaded_at')[:50]
             algo_text = "\n".join([f"- {a.problem_title} ({a.platform}): {a.difficulty}" for a in algorithms])
 
             user_context = f"""
@@ -70,6 +135,7 @@ def chatbot_view(request):
 이름: {student.name}
 지역: {student.region}
 반: {student.class_no}
+트랙: {student.track if student.track else '미설정 (전공/비전공 모두 안내)'}
 
 [나의 출결 기록]
 {att_text or '기록 없음'}
@@ -79,6 +145,7 @@ def chatbot_view(request):
 
 [나의 성적/평가]
 {eval_text or '기록 없음'}
+{eval_summary}
 
 [나의 알고리즘 풀이]
 {algo_text or '기록 없음'}
@@ -92,14 +159,32 @@ def chatbot_view(request):
             # 스트리밍 응답 생성을 위한 제너레이터 함수
             def stream_response():
                 full_response = ""
+                track_update = None
+                
                 try:
                     for chunk in rag_service.chat_stream(query, user_context):
                         full_response += chunk
                         yield chunk
                     
+                    # 응답에서 TRACK_UPDATE 마커 추출
+                    import re
+                    match = re.search(r'\[TRACK_UPDATE:(전공|비전공)\]', full_response)
+                    if match:
+                        track_update = match.group(1)
+                        # 마커 제거한 응답을 최종 저장
+                        full_response = re.sub(r'\[TRACK_UPDATE:(전공|비전공)\]', '', full_response).strip()
+                        print(f"✅ 트랙 정보 감지: {track_update}")
+                    
                     # 스트림이 끝나면 DB에 저장
                     if student:
                         try:
+                            # track 업데이트
+                            if track_update:
+                                student.track = track_update
+                                student.save()
+                                print(f"✅ 트랙 정보 DB 저장 완료: {track_update}")
+                            
+                            # 대화 기록 저장
                             ChatHistory.objects.create(
                                 student=student,
                                 session_id=session_id,
