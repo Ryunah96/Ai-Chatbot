@@ -118,11 +118,39 @@ def chatbot_view(request):
             monthly_total = len(monthly_evals)
             monthly_passed = sum(1 for e in monthly_evals if e.passed)
             
-            # 평가 요약 정보 추가
+            # 트랙별 목표 설정
+            # 시뮬레이션: 전공/비전공 두 가지 경우 모두 계산하여 제공
+            
+            def get_status_msg(current, goal):
+                if current >= goal:
+                    return "✅ 이미 충족! (목표 달성)"
+                else:
+                    remaining = goal - current
+                    return f"⚠️ {remaining}회 더 통과 필요 (목표 {goal}회)"
+            
+            # 1. 전공자 기준 (과목 7 / 월말 4)
+            major_subject_status = get_status_msg(subject_passed, 7)
+            major_monthly_status = get_status_msg(monthly_passed, 4)
+            
+            # 2. 비전공자 기준 (과목 6 / 월말 3)
+            non_major_subject_status = get_status_msg(subject_passed, 6)
+            non_major_monthly_status = get_status_msg(monthly_passed, 3)
+            
+            current_track_display = f"{student.track} (기준 적용됨)" if student.track else "미설정 (아래 시뮬레이션 참고)"
+            
+            # 평가 요약 정보 추가 (듀얼 시뮬레이션)
             eval_summary = f"""
 📊 [평가 통과 현황 요약]
-- 과목평가: {subject_passed}회 통과 (총 {subject_total}회 응시)
-- 월말평가: {monthly_passed}회 통과 (총 {monthly_total}회 응시)
+- 현재 통과: 과목 {subject_passed}회 / 월말 {monthly_passed}회
+- 현재 설정된 트랙: {current_track_display}
+
+[트랙별 상태 시뮬레이션]
+1. 전공자 기준 (과목 7회/월말 4회):
+   - 과목: {major_subject_status}
+   - 월말: {major_monthly_status}
+2. 비전공자 기준 (과목 6회/월말 3회):
+   - 과목: {non_major_subject_status}
+   - 월말: {non_major_monthly_status}
 """
 
             
