@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch, nextTick } from 'vue'
+import { ref, watch, nextTick, onMounted } from 'vue'
 import { Send } from 'lucide-vue-next'
 import api from '../../api'
 import { useChat } from '../../stores/chat'
@@ -43,6 +43,10 @@ const loadMessages = async (sessionId: string) => {
 
 watch(currentSessionId, loadMessages, { immediate: true })
 
+onMounted(async () => {
+    await fetchSessions()
+})
+
 const handleSend = async () => {
   const text = inputMessage.value.trim()
   if (!text || isLoading.value) return
@@ -69,15 +73,8 @@ const handleSend = async () => {
 
     if (!response.ok) throw new Error('네트워크 응답이 올바르지 않습니다.')
 
-    // 2. 세션 ID 동기화 (헤더에서 추출)
-    const sessionId = response.headers.get('X-Session-ID')
-    if (sessionId && !currentSessionId.value) {
-      setSessionId(sessionId)
-    }
-
-    const assistantMessage = ref({ role: 'assistant', content: '' })
+    const assistantMessage = ref<{ role: 'assistant', content: string }>({ role: 'assistant', content: '' })
     messages.value.push(assistantMessage.value)
-    const targetIdx = messages.value.length - 1
 
     // 3. ReadableStream 처리
     const reader = response.body?.getReader()
@@ -92,13 +89,20 @@ const handleSend = async () => {
         // 사용자 요청대로 속도를 살짝 조절하기 위해 
         // 한 글자씩 끊어서 출력하는 효과 (chunk가 여러 글자일 수 있음)
         for (const char of chunk) {
-          messages.value[targetIdx].content += char
+          assistantMessage.value.content += char
           // 가독성을 위한 자동 스크롤
           scrollToBottom()
           // 속도 최적화: 20ms -> 5ms로 단축 (늘어지는 느낌 방지)
           await new Promise(resolve => setTimeout(resolve, 5))
         }
       }
+    }
+
+
+    // 2. 세션 ID 동기화 (헤더에서 추출) - 스트리밍 완료 후 동기화하여 메시지 초기화 방지
+    const sessionId = response.headers.get('X-Session-ID')
+    if (sessionId && !currentSessionId.value) {
+      setSessionId(sessionId)
     }
 
     await fetchSessions() 

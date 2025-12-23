@@ -37,12 +37,18 @@ export function useChat() {
         currentSessionId.value = id
     }
 
+    const resetChatState = () => {
+        sessions.value = []
+        currentSessionId.value = ''
+    }
+
     return {
         sessions,
         currentSessionId,
         isLoadingSessions,
         fetchSessions,
         deleteSession,
-        setSessionId
+        setSessionId,
+        resetChatState
     }
 }

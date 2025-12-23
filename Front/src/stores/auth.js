@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import api from '../api'
+import { useChat } from './chat'
 
 // Global auth state
 const currentUser = ref(null)
@@ -54,6 +55,10 @@ export function useAuth() {
         localStorage.removeItem('currentUser')
         localStorage.removeItem('accessToken')
         clearCodeForViewing() // Clean up code view data on logout
+
+        // Reset chat state
+        const { resetChatState } = useChat()
+        resetChatState()
     }
 
     const checkAuth = () => {
