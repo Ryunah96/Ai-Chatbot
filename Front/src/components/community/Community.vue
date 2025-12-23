@@ -589,7 +589,7 @@ const closeDropdowns = () => {
                       >
                         <!-- Header: Category and Date -->
                         <div class="flex justify-between items-start mb-2">
-                          <span class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-blue-50 text-blue-500">
+                          <span class="px-2 py-0.5 rounded-lg text-[9px] font-bold bg-blue-50 text-blue-500">
                             {{ article.category === 'free' ? '자유게시판' : '정보게시판' }}
                           </span>
                           <span class="text-[10px] font-medium text-gray-400">{{ new Date(article.created_at).toLocaleDateString() }}</span>
@@ -693,7 +693,7 @@ const closeDropdowns = () => {
                     <!-- Header Section -->
                     <div class="border-t border-gray-100 border-b border-gray-100 py-8">
                       <div class="flex items-center gap-3 mb-4">
-                        <span class="px-3 py-1 text-[10px] font-bold rounded-full bg-blue-50 text-blue-500 uppercase tracking-wider">
+                        <span class="px-3 py-1 text-[10px] font-bold rounded-lg bg-blue-50 text-blue-500 uppercase tracking-wider">
                           {{ currentArticle.category === 'free' ? '자유게시판' : '정보게시판' }}
                         </span>
                         <span class="text-[10px] font-bold text-gray-300">{{ new Date(currentArticle.created_at).toLocaleString() }}</span>
