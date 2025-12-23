@@ -1,14 +1,15 @@
+# macOS
 .DS_Store
-venv
-db.sqlite3
-node_modules
-__pycache__/
-*.pyc
 
 # Python
+venv/
 __pycache__/
 *.pyc
+db.sqlite3
 
-# Front
+# Frontend
 node_modules/
 .vite/
+
+# Django media files
+Back/media/
