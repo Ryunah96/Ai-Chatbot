@@ -3,7 +3,7 @@ import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from '../../stores/auth'
 import api from '../../api'
-import { Search, Code2, Trophy, Calendar, Plus, X, Edit, Trash2, Upload, FileText, Flame, CheckCircle2 } from 'lucide-vue-next'
+import { Search, Code2, Trophy, Calendar, Plus, X, Edit, Trash2, Upload, FileText, Flame, CheckCircle2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-vue-next'
 
 const props = defineProps<{
   userData: any
@@ -260,12 +260,54 @@ const deleteAlgorithm = async (id: number) => {
   }
 }
 
+// 페이지네이션 상태
+const currentPage = ref(1)
+const itemsPerPage = 10
+
 const filteredAlgorithms = computed(() =>
   algorithms.value.filter((algo: any) =>
     algo.problem_title.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
     algo.platform.toLowerCase().includes(searchQuery.value.toLowerCase())
   )
 )
+
+// 페이지네이션 적용된 알고리즘 목록
+const paginatedAlgorithms = computed(() => {
+  const start = (currentPage.value - 1) * itemsPerPage
+  const end = start + itemsPerPage
+  return filteredAlgorithms.value.slice(start, end)
+})
+
+// 전체 페이지 수
+const totalPages = computed(() => {
+  return Math.ceil(filteredAlgorithms.value.length / itemsPerPage) || 1
+})
+
+// 표시할 페이지 번호 목록 (최대 5개)
+const visiblePages = computed(() => {
+  const maxVisible = 5
+  const total = totalPages.value
+  const current = currentPage.value
+  
+  if (total <= maxVisible) {
+    return Array.from({ length: total }, (_, i) => i + 1)
+  }
+  
+  let start = Math.max(1, current - Math.floor(maxVisible / 2))
+  let end = start + maxVisible - 1
+  
+  if (end > total) {
+    end = total
+    start = Math.max(1, end - maxVisible + 1)
+  }
+  
+  return Array.from({ length: end - start + 1 }, (_, i) => start + i)
+})
+
+// 검색어 변경 시 페이지 초기화
+watch(searchQuery, () => {
+  currentPage.value = 1
+})
 
 const platformCountMap = computed(() => {
   const map: Record<string, number> = {}
@@ -546,7 +588,7 @@ onMounted(() => {
                         <tr v-else-if="algorithms.length === 0">
                             <td colspan="7" class="px-6 py-8 text-center text-gray-400">기록이 없습니다.</td>
                         </tr>
-                        <tr v-else v-for="algo in filteredAlgorithms" :key="algo.algo_id" class="border-b border-gray-50 hover:bg-gray-50/50 transition last:border-0">
+                        <tr v-else v-for="algo in paginatedAlgorithms" :key="algo.algo_id" class="border-b border-gray-50 hover:bg-gray-50/50 transition last:border-0">
                             <td class="px-6 py-4 font-medium text-gray-800 whitespace-pre-wrap">{{ algo.problem_title }}</td>
                             <td class="px-6 py-4">
                                 <span class="px-2.5 py-1 bg-blue-50 text-blue-600 rounded-full text-xs font-medium">
@@ -583,6 +625,62 @@ onMounted(() => {
                         </tr>
                     </tbody>
                 </table>
+            </div>
+
+            <!-- Pagination Controls -->
+            <div v-if="totalPages > 1" class="p-6 border-t border-gray-200 bg-gray-50/50 flex justify-center items-center gap-2">
+              <!-- First Page Button -->
+              <button 
+                @click="currentPage = 1" 
+                :disabled="currentPage === 1"
+                class="pagination-nav-btn"
+                :class="currentPage === 1 ? 'disabled' : ''"
+              >
+                <ChevronsLeft size="16" />
+              </button>
+
+              <!-- Previous Page Button -->
+              <button 
+                @click="currentPage--" 
+                :disabled="currentPage === 1"
+                class="pagination-nav-btn"
+                :class="currentPage === 1 ? 'disabled' : ''"
+              >
+                <ChevronLeft size="16" />
+              </button>
+
+              <!-- Page Number Buttons -->
+              <div class="flex items-center gap-2">
+                <button 
+                    v-for="page in visiblePages" 
+                    :key="page"
+                    @click="currentPage = page"
+                    class="pagination-page-btn"
+                    :class="currentPage === page ? 'active' : ''"
+                >
+                    {{ page }}
+                </button>
+              </div>
+
+              <!-- Next Page Button -->
+              <button 
+                @click="currentPage++" 
+                :disabled="currentPage === totalPages"
+                class="pagination-nav-btn"
+                :class="currentPage === totalPages ? 'disabled' : ''"
+              >
+                <ChevronRight size="16" />
+              </button>
+
+              <!-- Last Page Button -->
+              <button 
+                @click="currentPage = totalPages" 
+                :disabled="currentPage === totalPages"
+                class="pagination-nav-btn"
+                :class="currentPage === totalPages ? 'disabled' : ''"
+              >
+                <ChevronsRight size="16" />
+              </button>
             </div>
         </div>
       </div>
@@ -855,6 +953,65 @@ onMounted(() => {
 .algorithm-action-btn.save:hover {
     background-color: #2563eb;
     box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+/* Pagination Styles */
+.pagination-nav-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 8px;
+    background-color: #eff6ff;
+    color: #3b82f6;
+    border-radius: 9999px;
+    font-size: 14px;
+    font-weight: 700;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: none;
+}
+
+.pagination-nav-btn:hover:not(.disabled) {
+    background-color: #dbeafe;
+    transform: scale(1.05);
+}
+
+.pagination-nav-btn.disabled {
+    background-color: #eff6ff;
+    color: #3b82f6;
+    cursor: not-allowed;
+    pointer-events: none;
+}
+
+.pagination-page-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    height: 40px;
+    padding: 8px 12px;
+    background-color: #eff6ff;
+    color: #3b82f6;
+    border-radius: 9999px;
+    font-size: 14px;
+    font-weight: 700;
+    transition: all 0.3s ease;
+    cursor: pointer;
+    border: none;
+}
+
+.pagination-page-btn:hover:not(.active) {
+    background-color: #dbeafe;
+    transform: scale(1.05);
+}
+
+.pagination-page-btn.active {
+    background-color: #3b82f6;
+    color: white;
+    box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.3);
+    transform: scale(1.1);
 }
 </style>
 
