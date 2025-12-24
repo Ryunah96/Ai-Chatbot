@@ -155,9 +155,90 @@ def chatbot_view(request):
 
             
             # 4. 알고리즘 (최근 50개)
-            # 4. 알고리즘 (최근 50개)
-            algorithms = AlgorithmRecord.objects.filter(student=student).order_by('-uploaded_at')[:50]
-            algo_text = "\n".join([f"- {a.problem_title} ({a.platform}): {a.difficulty}" for a in algorithms])
+            # 4. 알고리즘 (최근 100개 - 통계 분석용 데이터 확보)
+            algorithms = AlgorithmRecord.objects.filter(student=student).order_by('-uploaded_at')[:100]
+            
+            # --- 알고리즘 통계 분석 (Streak & Monthly) ---
+            algo_dates = sorted(list(set([a.uploaded_at.date() for a in algorithms])))
+            
+            # Streak 계산
+            current_streak = 0
+            max_streak = 0
+            temp_streak = 0
+            
+            if algo_dates:
+                # Max Streak
+                for i in range(len(algo_dates)):
+                    if i == 0:
+                        temp_streak = 1
+                    else:
+                        diff = (algo_dates[i] - algo_dates[i-1]).days
+                        if diff == 1:
+                            temp_streak += 1
+                        else:
+                            max_streak = max(max_streak, temp_streak)
+                            temp_streak = 1
+                max_streak = max(max_streak, temp_streak)
+                
+                # Current Streak (오늘 포함 여부 확인)
+                today = timezone.now().date()
+                last_date = algo_dates[-1]
+                
+                diff_from_today = (today - last_date).days
+                
+                if diff_from_today <= 1: # 오늘이나 어제 풀었으면 스트릭 유지 중
+                    # 역순으로 체크
+                    current_streak = 1
+                    for i in range(len(algo_dates)-2, -1, -1):
+                        if (algo_dates[i+1] - algo_dates[i]).days == 1:
+                            current_streak += 1
+                        else:
+                            break
+                else:
+                    current_streak = 0
+            
+            # 월별 풀이량
+            algo_monthly_count = defaultdict(int)
+            for a in algorithms:
+                key = a.uploaded_at.strftime("%Y년 %m월")
+                algo_monthly_count[key] += 1
+                
+            algo_stats_text = f"""
+[알고리즘 분석 정보]
+- 총 풀이 문제 수 (최근): {len(algorithms)}개
+- 현재 연속 풀이일(Current Streak): {current_streak}일
+- 최대 연속 풀이일(Max Streak): {max_streak}일
+- 월별 풀이 현황: {dict(algo_monthly_count)}
+"""
+
+            # --- 평가 성적 분석 (Average & Pass Rate) ---
+            subject_scores = [e.score for e in subject_evals]
+            monthly_scores = [e.score for e in monthly_evals]
+            
+            avg_subject = sum(subject_scores) / len(subject_scores) if subject_scores else 0
+            avg_monthly = sum(monthly_scores) / len(monthly_scores) if monthly_scores else 0
+            
+            # 합격률 계산
+            subject_rate = (subject_passed / subject_total * 100) if subject_total > 0 else 0
+            monthly_rate = (monthly_passed / monthly_total * 100) if monthly_total > 0 else 0
+            
+            total_eval_count = subject_total + monthly_total
+            total_passed_count = subject_passed + monthly_passed
+            total_rate = (total_passed_count / total_eval_count * 100) if total_eval_count > 0 else 0
+            
+            eval_stats_text = f"""
+[평가 성적 분석]
+- 과목평가 평균 점수: {avg_subject:.1f}점 (총 {len(subject_scores)}회)
+- 월말평가 평균 점수: {avg_monthly:.1f}점 (총 {len(monthly_scores)}회)
+- 전체 합격률: {total_rate:.1f}% (총 {total_eval_count}회 응시 중 {total_passed_count}회 통과)
+- 과목평가 합격률: {subject_rate:.1f}% (총 {subject_total}회 응시 중 {subject_passed}회 통과)
+- 월말평가 합격률: {monthly_rate:.1f}% (총 {monthly_total}회 응시 중 {monthly_passed}회 통과)
+- 최근 성적 추이: {"상승세" if len(subject_scores) > 1 and subject_scores[0] >= subject_scores[1] else "보합/하락"} (최신순 비교)
+"""
+
+            algo_text_list = [f"- {a.problem_title} ({a.platform}): {a.difficulty}" for a in algorithms[:50]] # 목록은 50개만
+            algo_text = "\n".join(algo_text_list)
+
 
             # 🛠️ 알고리즘 코드 검색 로직 (사용자가 특정 문제 코드를 요청한 경우)
             algo_code_context = ""
@@ -180,25 +261,29 @@ def chatbot_view(request):
 {target_algo.code}
 """
                 print(f"✅ 알고리즘 코드 발견: {target_algo.problem_title}")
-
+            # 최종 컨텍스트 조립
             user_context = f"""
-[학생 프로필]
+[사용자 기본 정보]
 이름: {student.name}
-지역: {student.region}
-반: {student.class_no}
-트랙: {student.track if student.track else '미설정 (전공/비전공 모두 안내)'}
+학번: {student.student_id}
+트랙: {student.track or '미설정'}
 
-[나의 출결 기록]
-{att_text or '기록 없음'}
+{eval_summary}
+
+{eval_stats_text}
 
 [나의 일정]
 {sch_text or '기록 없음'}
 
-[나의 성적/평가]
-{eval_text or '기록 없음'}
-{eval_summary}
+[출결 기록 (최근 1년 월별 요약)]
+{att_text or '기록 없음'}
 
-[나의 알고리즘 풀이]
+[평가 기록 (최근 100개)]
+{eval_text or '기록 없음'}
+
+{algo_stats_text}
+
+[알고리즘 문제 풀이 목록 (최근 50개)]
 {algo_text or '기록 없음'}
 {algo_code_context}
 """

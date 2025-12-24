@@ -23,8 +23,16 @@ const monthlyStats = ref({
   attendance: 0,
   late: 0,
   earlyLeave: 0,
+  outing: 0,
   absent: 0,
   excused: 0
+})
+
+const isWarning = computed(() => {
+  const s = monthlyStats.value
+  // 결석 2회 이상 OR (지각+조퇴+외출) 3회 이상
+  const penaltyPoints = s.late + s.earlyLeave + s.outing
+  return s.absent >= 2 || penaltyPoints >= 3
 })
 
 const attendanceRate = computed(() => {
@@ -33,6 +41,24 @@ const attendanceRate = computed(() => {
   const attended = records.value.filter((r: any) => r.status === '출석').length
   return Math.round((attended / total) * 100)
 })
+
+// ... (existing code)
+
+const calculateMonthlyStats = () => {
+  const monthRecords = records.value.filter((r: any) => {
+    return r.date.startsWith(currentMonth.value) && r.status && r.status !== '-'
+  })
+  
+  monthlyStats.value = {
+    totalDays: monthRecords.length,
+    attendance: monthRecords.filter((r: any) => r.status === '출석').length,
+    late: monthRecords.filter((r: any) => r.status === '지각').length,
+    earlyLeave: monthRecords.filter((r: any) => r.status === '조퇴').length,
+    outing: monthRecords.filter((r: any) => r.status === '외출').length,
+    absent: monthRecords.filter((r: any) => r.status === '결석').length,
+    excused: monthRecords.filter((r: any) => r.status === '인정결석').length
+  }
+}
 
 const showModal = ref(false)
 const isEditMode = ref(false)
@@ -131,21 +157,6 @@ const generateCalendar = () => {
 
 const getRecordForDate = (date: string) => {
   return records.value.find((r: any) => r.date === date)
-}
-
-const calculateMonthlyStats = () => {
-  const monthRecords = records.value.filter((r: any) => {
-    return r.date.startsWith(currentMonth.value) && r.status && r.status !== '-'
-  })
-  
-  monthlyStats.value = {
-    totalDays: monthRecords.length,
-    attendance: monthRecords.filter((r: any) => r.status === '출석').length,
-    late: monthRecords.filter((r: any) => r.status === '지각').length,
-    earlyLeave: monthRecords.filter((r: any) => r.status === '조퇴').length,
-    absent: monthRecords.filter((r: any) => r.status === '결석').length,
-    excused: monthRecords.filter((r: any) => r.status === '인정결석').length
-  }
 }
 
 const changeMonth = (offset: number) => {
@@ -407,7 +418,7 @@ const statusColor = (s: string) =>
       </div>
     </div>
 
-    <div class="content-container">
+    <div class="content-container" :class="{ 'warning-glow': isWarning }">
       <div class="header-section">
         <h2 class="text-2xl font-bold text-gray-800">출결 관리</h2>
         <p class="text-sm text-gray-400 mt-1">Attendance Management System</p>
@@ -831,6 +842,29 @@ const statusColor = (s: string) =>
   display: flex;
   flex-direction: column;
   gap: 1.5rem;
+  transition: all 0.3s ease;
+}
+
+.warning-glow {
+  box-shadow: 0 0 20px rgba(255, 0, 0, 0.4);
+  border: 1.5px solid rgba(255, 0, 0, 0.3);
+  border-radius: 12px;
+  animation: pulse-red 2s infinite;
+}
+
+@keyframes pulse-red {
+  0% { 
+    box-shadow: 0 0 15px rgba(255, 0, 0, 0.3);
+    border-color: rgba(255, 0, 0, 0.3);
+  }
+  50% { 
+    box-shadow: 0 0 30px rgba(255, 0, 0, 0.6);
+    border-color: rgba(255, 0, 0, 0.5);
+  }
+  100% { 
+    box-shadow: 0 0 15px rgba(255, 0, 0, 0.3);
+    border-color: rgba(255, 0, 0, 0.3);
+  }
 }
 
 .header-section {
