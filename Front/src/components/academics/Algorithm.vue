@@ -264,12 +264,16 @@ const deleteAlgorithm = async (id: number) => {
 const currentPage = ref(1)
 const itemsPerPage = 10
 
-const filteredAlgorithms = computed(() =>
-  algorithms.value.filter((algo: any) =>
+// 검색 결과 필터링 및 최신순 정렬
+const filteredAlgorithms = computed(() => {
+  const filtered = algorithms.value.filter((algo: any) =>
     algo.problem_title.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
     algo.platform.toLowerCase().includes(searchQuery.value.toLowerCase())
   )
-)
+  
+  // 날짜 내림차순(최신순) 정렬 추가
+  return filtered.sort((a, b) => new Date(b.uploaded_at).getTime() - new Date(a).getTime())
+})
 
 // 페이지네이션 적용된 알고리즘 목록
 const paginatedAlgorithms = computed(() => {
@@ -339,8 +343,18 @@ const currentStreak = computed(() => {
   if (algorithms.value.length === 0) return 0
 
   const solvedDates = [...new Set(
-    algorithms.value.map((a: any) => a.uploaded_at.split('T')[0])
+    algorithms.value.map((a: any) => new Date(a.uploaded_at).toLocaleDateString('sv-SE'))
   )].sort((a, b) => new Date(b).getTime() - new Date(a).getTime())
+
+  const todayStr = new Date().toLocaleDateString('sv-SE')
+  const yesterday = new Date()
+  yesterday.setDate(yesterday.getDate() - 1)
+  const yesterdayStr = yesterday.toLocaleDateString('sv-SE')
+
+  // 가장 최근 풀이 날짜가 오늘이나 어제가 아니면 스트릭은 끊긴 것으로 간주 (0)
+  if (solvedDates[0] !== todayStr && solvedDates[0] !== yesterdayStr) {
+    return 0
+  }
 
   let streak = 1
   let currentDate = new Date(solvedDates[0])
@@ -362,7 +376,7 @@ const currentStreak = computed(() => {
   return streak
 })
 
-const today = new Date().toISOString().split('T')[0]
+const today = computed(() => new Date().toLocaleDateString('sv-SE'))
 
 const streakMessage = computed(() => {
   const day = Number(currentStreak.value)
@@ -372,7 +386,7 @@ const streakMessage = computed(() => {
   }
 
   const solvedToday = algorithms.value.some(
-    (a: any) => a.uploaded_at?.split('T')[0] === today
+    (a: any) => new Date(a.uploaded_at).toLocaleDateString('sv-SE') === today.value
   )
 
   if (!solvedToday) {
@@ -611,7 +625,9 @@ onMounted(() => {
                                 </button>
                                 <span v-else class="text-gray-300">-</span>
                             </td>
-                            <td class="px-6 py-4 text-gray-400 text-xs">{{ algo.uploaded_at?.split('T')[0] }}</td>
+                            <td class="px-6 py-4 text-gray-400 text-xs">
+                                {{ new Date(algo.uploaded_at).toLocaleDateString('sv-SE') }}
+                            </td>
                             <td class="px-6 py-4 text-center">
                                 <div class="flex items-center justify-center gap-2">
                                     <button @click="openEditModal(algo)" class="text-gray-400 hover:text-blue-500 transition">

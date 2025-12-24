@@ -51,7 +51,7 @@ const loading = ref(false)
 
 const handleSubmit = async () => {
   if (formData.value.password !== formData.value.confirmPassword) {
-    alert('비밀번호가 일치하지 않습니다.')
+    customAlert('비밀번호가 일치하지 않습니다.')
     return
   }
 
@@ -78,13 +78,14 @@ const handleSubmit = async () => {
   loading.value = false
 
   if (result.success) {
-    alert('회원가입 성공!')
-    router.push('/')
+    customAlert('회원가입이 완료되었습니다.', () => {
+      router.push('/')
+    })
   } else {
     errorMessage.value = typeof result.error === 'string' 
       ? result.error 
       : JSON.stringify(result.error)
-    alert('회원가입 실패: ' + errorMessage.value)
+    customAlert('회원가입 실패: ' + errorMessage.value)
   }
 }
 
@@ -142,56 +143,89 @@ const updateEmail = () => {
     emailId.value && domain ? `${emailId.value}@${domain}` : '';
 };
 
+// 알림창 상태 관리
+const showAlertModal = ref(false)
+const alertModalMessage = ref('')
+const confirmBtn = ref<HTMLButtonElement | null>(null)
+const onAlertConfirm = ref<(() => void) | null>(null)
+
+const closeAlert = () => {
+  showAlertModal.value = false
+  window.removeEventListener('keydown', handleKeyDown)
+  if (onAlertConfirm.value) {
+    onAlertConfirm.value()
+    onAlertConfirm.value = null
+  }
+}
+
+const handleKeyDown = (e: KeyboardEvent) => {
+  if (e.key === 'Enter' || e.key === 'Escape') {
+    closeAlert()
+  }
+}
+
+const customAlert = (message: string, callback: (() => void) | null = null) => {
+  alertModalMessage.value = message
+  showAlertModal.value = true
+  onAlertConfirm.value = callback
+  // 엔터 키 이벤트 등록
+  window.addEventListener('keydown', handleKeyDown)
+  // 버튼에 포커스 (다음 틱에서)
+  setTimeout(() => {
+    confirmBtn.value?.focus()
+  }, 0)
+}
+
 const checkEmail = async () => {
   if (!formData.value.email) {
-    alert('이메일을 입력해주세요.')
+    customAlert('이메일을 입력해주세요.')
     return
   }
   try {
     const response = await api.post('/auth/check-email/', { email: formData.value.email })
     if (response.data.available) {
-      alert('사용 가능한 이메일입니다.')
+      customAlert('사용 가능한 이메일입니다.')
     } else {
-      alert('이미 사용 중인 이메일입니다.')
+      customAlert('이미 사용 중인 이메일입니다.')
     }
   } catch (error) {
     console.error(error)
-    alert('중복 확인 중 오류가 발생했습니다.')
+    customAlert('중복 확인 중 오류가 발생했습니다.')
   }
 }
 
 const checkNickname = async () => {
   if (!formData.value.nickname) {
-    alert('닉네임을 입력해주세요.')
+    customAlert('닉네임을 입력해주세요.')
     return
   }
   try {
     const response = await api.post('/auth/check-nickname/', { nickname: formData.value.nickname })
     if (response.data.available) {
-      alert('사용 가능한 닉네임입니다.')
+      customAlert('사용 가능한 닉네임입니다.')
     } else {
-      alert('이미 사용 중인 닉네임입니다.')
+      customAlert('이미 사용 중인 닉네임입니다.')
     }
   } catch (error) {
     console.error(error)
-    alert('중복 확인 중 오류가 발생했습니다.')
+    customAlert('중복 확인 중 오류가 발생했습니다.')
   }
 }
 const checkStudentId = async () => {
   if (!formData.value.studentId) {
-    alert('학번을 입력해주세요.')
+    customAlert('학번을 입력해주세요.')
     return
   }
   try {
     const response = await api.post('/auth/check-student-number/', { student_number: formData.value.studentId })
     if (response.data.available) {
-      alert('사용 가능한 학번입니다.')
+      customAlert('사용 가능한 학번입니다.')
     } else {
-      alert('이미 등록된 학번입니다.')
+      customAlert('이미 등록된 학번입니다.')
     }
   } catch (error) {
     console.error(error)
-    alert('중복 확인 중 오류가 발생했습니다.')
+    customAlert('중복 확인 중 오류가 발생했습니다.')
   }
 }
 </script>
@@ -387,5 +421,28 @@ const checkStudentId = async () => {
         </div>
       </div>
     </div>
+
+    <!-- 첫 번째 사진 디자인 그대로! 화면 정중앙 배치 커스텀 모달 -->
+    <Teleport to="body">
+      <div v-if="showAlertModal" class="fixed inset-0 flex items-center justify-center z-[99999]" style="background-color: rgba(0, 0, 0, 0.4);">
+        <div style="background-color: #25211e; color: white; padding: 32px; border-radius: 28px; width: 420px; max-width: 90vw; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5);">
+          <div style="margin-bottom: 24px;">
+            <h3 style="margin: 0 0 20px 0; font-size: 18px; font-weight: 700;">localhost:5173 내용:</h3>
+            <p style="margin: 0; font-size: 17px; font-weight: 500; line-height: 1.5;">{{ alertModalMessage }}</p>
+          </div>
+          <div style="display: flex; justify-content: flex-end; margin-top: 40px;">
+            <button 
+              ref="confirmBtn"
+              @click="closeAlert"
+              style="background-color: #ffbd8e; color: #25211e; border: none; padding: 12px 32px; border-radius: 24px; font-size: 16px; font-weight: 800; cursor: pointer; transition: opacity 0.2s;"
+              onmouseover="this.style.opacity='0.9'"
+              onmouseout="this.style.opacity='1'"
+            >
+              확인
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
