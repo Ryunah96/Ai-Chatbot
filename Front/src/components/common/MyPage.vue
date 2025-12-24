@@ -98,34 +98,137 @@ const checkNickname = async () => {
 const dashboardData = ref<any>(null)
 const loading = ref(false)
 
+const titleStats = computed(() => {
+  if (!dashboardData.value) return { attendanceRate: 0, subjectPass: 0, monthlyPass: 0, streak: 0 }
+
+  const summary = dashboardData.value.summary || {}
+  const attendance = summary.attendance_summary || {}
+  const evaluations = dashboardData.value.evaluations || []
+  const algorithms = dashboardData.value.algorithm_records || []
+
+  // 1. 출석률 계산 (출석 / (출석 + 지각 + 조퇴 + 결석))
+  // 보통 싸피는 지각/조퇴 3회 = 결석 1회지만, 여기서는 단순 비율로 계산하거나 
+  // 백엔드 의도에 맞춰 '출석' 상태만 인정하는 방식으로 계산
+  const totalAttend = (attendance['출석'] || 0) + (attendance['지각'] || 0) + (attendance['조퇴'] || 0) + (attendance['결석'] || 0)
+  const attendanceRate = totalAttend > 0 ? ((attendance['출석'] || 0) / totalAttend) * 100 : 0
+
+  // 2. 평가 통과 횟수 (과목평가, 월말평가 구분)
+  const subjectPass = evaluations.filter((e: any) => e.evaluation_type?.replace(/\s/g, '') === '과목평가' && e.passed).length
+  const monthlyPass = evaluations.filter((e: any) => e.evaluation_type?.replace(/\s/g, '') === '월말평가' && e.passed).length
+
+  // 3. 알고리즘 스트릭 계산
+  let streak = 0
+  if (algorithms.length > 0) {
+    const solvedDates = [...new Set(
+      algorithms.map((a: any) => a.uploaded_at.split('T')[0])
+    )].sort((a, b) => new Date(b).getTime() - new Date(a).getTime())
+
+    streak = 1
+    let currentDate = new Date(solvedDates[0])
+
+    for (let i = 1; i < solvedDates.length; i++) {
+      const prevDate = new Date(solvedDates[i])
+      const diffDays = Math.round((currentDate.getTime() - prevDate.getTime()) / (1000 * 60 * 60 * 24))
+
+      if (diffDays === 1) {
+        streak++
+        currentDate = prevDate
+      } else {
+        break
+      }
+    }
+  }
+
+  return { attendanceRate, subjectPass, monthlyPass, streak }
+})
+
 const title = computed(() => {
   if (!dashboardData.value) return '칭호 준비중...'
 
-  const attendance = dashboardData.value.summary.attendance_summary
-  const algorithm = dashboardData.value.summary.algorithm_summary
-  
-  const monthlyAbsent = attendance?.결석 || 0
-  const lateOrEarlyLeave = (attendance?.지각 || 0) + (attendance?.조퇴 || 0)
+  const { attendanceRate, subjectPass, monthlyPass, streak } = titleStats.value
 
-  const algoWeekly = algorithm?.weekly_solve_count || 0
-  const algoDaily = algorithm?.daily_solve_count || 0
-
-  if (monthlyAbsent === 0 && lateOrEarlyLeave === 0) {
-    return '이정도면 집이 싸피!'
-  } else if (lateOrEarlyLeave <= 2) {
-    return '성실한 교육생'
-  } else if (monthlyAbsent >= 1) {
-    return '출석 위험 주의!'
+  /* =========================
+   * 1️⃣ 출결 관련 칭호 (최우선)
+   * ========================= */
+  if (attendanceRate >= 90 && attendanceRate <= 100) {
+    return '이정도면 집이 싸피!🏠'
+  }
+  if (attendanceRate >= 70 && attendanceRate <= 89) {
+    return '출석 괜찮...아요?⏰'
+  }
+  if (attendanceRate >= 40 && attendanceRate <= 69) {
+    return '수동 싸탈 위기!!⚠️'
   }
 
-  if (algoDaily >= 30) {
-    return '알고리즘 철인'
-  } else if (algoWeekly >= 3) {
-    return '성장형 개발자'
+  /* =========================
+   * 2️⃣ 평가 관련 칭호
+   * ========================= */
+  if ((subjectPass >= 6) || (monthlyPass >= 3)) {
+    return '시험이 제일 쉬웠어요 🎉'
+  }
+  if ((subjectPass >= 4) || (monthlyPass === 2)) {
+    return '곧 싸탈 걱정 끝!👊'
+  }
+  if ((subjectPass >= 1) || (monthlyPass === 1)) {
+    return 'PASS 맛을 본 개발자⭐️'
   }
 
-  return '열심히 준비 중!'
+  /* =========================
+   * 3️⃣ 알고리즘 관련 칭호
+   * ========================= */
+  if (streak >= 30) return '1일 1알고리즘 고수 등극👑'
+  if (streak >= 14) return '1일 1알고리즘 중수 등극🔱'
+  if (streak >= 7) return '1일 1알고리즘 초보자 등극🔰'
+  if (streak >= 1) return '1일 1알고리즘 희망러 등극🪽'
+
+  return '칭호가 아직 없어요...💸'
 })
+
+// 선택된 칭호 (로컬 스토리지에 저장)
+const selectedTitle = ref(localStorage.getItem('selectedTitle') || '')
+
+// 칭호 목록 표시 여부
+const showTitleList = ref(false)
+
+// 모든 칭호 목록 정의
+const allTitles = [
+  // 출결 관련
+  { id: 'attendance_100', name: '이정도면 집이 싸피!🏠', category: '출결', condition: () => titleStats.value.attendanceRate >= 90 },
+  { id: 'attendance_70', name: '출석 괜찮...아요?⏰', category: '출결', condition: () => titleStats.value.attendanceRate >= 70 && titleStats.value.attendanceRate < 90 },
+  { id: 'attendance_40', name: '수동 싸탈 위기!!⚠️', category: '출결', condition: () => titleStats.value.attendanceRate >= 40 && titleStats.value.attendanceRate < 70 },
+  
+  // 평가 관련
+  { id: 'eval_high', name: '시험이 제일 쉬웠어요 🎉', category: '평가', condition: () => titleStats.value.subjectPass >= 6 || titleStats.value.monthlyPass >= 3 },
+  { id: 'eval_mid', name: '곧 싸탈 걱정 끝!👊', category: '평가', condition: () => titleStats.value.subjectPass >= 4 || titleStats.value.monthlyPass === 2 },
+  { id: 'eval_low', name: 'PASS 맛을 본 개발자⭐️', category: '평가', condition: () => titleStats.value.subjectPass >= 1 || titleStats.value.monthlyPass === 1 },
+  
+  // 알고리즘 관련
+  { id: 'algo_master', name: '1일 1알고리즘 고수 등극👑', category: '알고리즘', condition: () => titleStats.value.streak >= 30 },
+  { id: 'algo_advanced', name: '1일 1알고리즘 중수 등극🔱', category: '알고리즘', condition: () => titleStats.value.streak >= 14 },
+  { id: 'algo_beginner', name: '1일 1알고리즘 초보자 등극🔰', category: '알고리즘', condition: () => titleStats.value.streak >= 7 },
+  { id: 'algo_starter', name: '1일 1알고리즘 희망러 등극🪽', category: '알고리즘', condition: () => titleStats.value.streak >= 1 },
+]
+
+// 획득한 칭호 목록
+const earnedTitles = computed(() => {
+  return allTitles.filter(t => t.condition())
+})
+
+// 표시할 칭호 (선택된 칭호가 있으면 그것을, 없으면 기본 칭호)
+const displayTitle = computed(() => {
+  if (selectedTitle.value && earnedTitles.value.find(t => t.name === selectedTitle.value)) {
+    return selectedTitle.value
+  }
+  return title.value
+})
+
+// 칭호 선택
+const selectTitle = (titleName: string) => {
+  selectedTitle.value = titleName
+  localStorage.setItem('selectedTitle', titleName)
+}
+
+
 
 const loadDashboard = async () => {
   if (!currentUser.value?.student_id) return
@@ -230,15 +333,54 @@ onMounted(() => {
         <div class="profile-icon">
             <Award size="24" class="text-white" />
         </div>
-        <div class="message-bubble assistant highlight-bubble">
-          <div class="flex flex-col gap-1">
-            <span class="text-xs font-bold text-blue-600 mb-1">SYSTEM</span>
-            <h3 class="text-lg font-bold text-gray-800">
-              현재 칭호: <span class="text-blue-600">{{ title }}</span>
-            </h3>
-            <p class="text-sm text-gray-600">
-              자동 성실 지표 기반 칭호입니다. 오늘도 화이팅하세요! 🎉
-            </p>
+        <div class="message-bubble assistant highlight-bubble w-full">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- 현재 칭호 표시 -->
+            <div class="flex flex-col gap-1">
+              <span class="text-xs font-bold text-blue-600 mb-1">SYSTEM</span>
+              <h3 class="text-lg font-bold text-gray-800">
+                현재 칭호: <span class="text-blue-600">{{ displayTitle }}</span>
+              </h3>
+              <p class="text-sm text-gray-600">
+                오늘도 화이팅하세요! 🎉
+              </p>
+            </div>
+
+            <!-- 칭호 선택 박스 -->
+            <div class="flex flex-col gap-2">
+              <button
+                @click="showTitleList = !showTitleList"
+                class="title-toggle-btn"
+              >
+                <span class="text-sm font-bold">{{ showTitleList ? '칭호 목록 닫기' : '획득한 칭호 보기' }}</span>
+                <span class="text-sm text-blue-500">{{ earnedTitles.length }}개</span>
+              </button>
+              
+              <div v-if="showTitleList" class="bg-white rounded-xl p-3 border border-gray-200 max-h-[200px] overflow-y-auto custom-scrollbar animate-fade-in">
+                <div class="space-y-2">
+                  <div
+                    v-for="titleItem in allTitles"
+                    :key="titleItem.id"
+                    @click="earnedTitles.find(t => t.id === titleItem.id) ? selectTitle(titleItem.name) : null"
+                    class="px-3 py-2 rounded-lg text-sm font-medium transition-all cursor-pointer"
+                    :class="[
+                      earnedTitles.find(t => t.id === titleItem.id)
+                        ? 'bg-blue-50 text-blue-700 hover:bg-blue-100 border border-blue-200'
+                        : 'bg-gray-100 text-gray-400 cursor-not-allowed border border-gray-200',
+                      selectedTitle === titleItem.name ? 'ring-2 ring-blue-500' : ''
+                    ]"
+                  >
+                    <div class="flex items-center justify-between">
+                      <span>{{ titleItem.name }}</span>
+                      <span class="text-xs opacity-60">[{{ titleItem.category }}]</span>
+                    </div>
+                  </div>
+                  <div v-if="allTitles.length === 0" class="text-center py-4 text-gray-400 text-sm">
+                    칭호가 없습니다
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -719,5 +861,64 @@ onMounted(() => {
 
 .action-btn.cancel:hover {
     background-color: #D1D5DB;
+}
+
+/* Custom Scrollbar */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 10px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* Title Toggle Button */
+.title-toggle-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 12px 16px;
+    background-color: #f9fafb;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+    color: #374151;
+    font-weight: 600;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.title-toggle-btn:hover {
+    background-color: #eff6ff;
+    border-color: #dbeafe;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+/* Fade In Animation */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.3s ease-out;
 }
 </style>
