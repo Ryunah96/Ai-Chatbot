@@ -1,0 +1,3373 @@
+[
+    {
+        "model": "accounts.student",
+        "pk": 1,
+        "fields": {
+            "name": "유동연",
+            "generation": 13,
+            "region": "대전",
+            "class_no": "2반",
+            "email": "dkssud096@naver.com",
+            "phone": "010-7757-6208",
+            "join_date": "2000-05-03",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "1431652",
+            "password": "pbkdf2_sha256$1000000$CqQNvJL9lGplI5zocjlJky$IkTmiIPuicyyYvd2btWoOFQSNuq7h+8hU/GEQkBtlHY=",
+            "last_login": "2025-12-23T06:52:22.687Z",
+            "nickname": "이정길프로",
+            "track": "비전공"
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 2,
+        "fields": {
+            "name": "김싸피",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "1반",
+            "email": "dummy0@ssafy.com",
+            "phone": "010-0000-0000",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "999990",
+            "password": "dummy_password",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 3,
+        "fields": {
+            "name": "이알고",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "1반",
+            "email": "dummy1@ssafy.com",
+            "phone": "010-0000-0001",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "999991",
+            "password": "dummy_password",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 4,
+        "fields": {
+            "name": "박자바",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "1반",
+            "email": "dummy2@ssafy.com",
+            "phone": "010-0000-0002",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "999992",
+            "password": "dummy_password",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 5,
+        "fields": {
+            "name": "최파이",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "1반",
+            "email": "dummy3@ssafy.com",
+            "phone": "010-0000-0003",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "999993",
+            "password": "dummy_password",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 6,
+        "fields": {
+            "name": "정디비",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "1반",
+            "email": "dummy4@ssafy.com",
+            "phone": "010-0000-0004",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "999994",
+            "password": "dummy_password",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 7,
+        "fields": {
+            "name": "BestMaker6",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best6@ssafy.com",
+            "phone": "010-9999-0006",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "888886",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 8,
+        "fields": {
+            "name": "BestMaker7",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best7@ssafy.com",
+            "phone": "010-9999-0007",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "888887",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 9,
+        "fields": {
+            "name": "BestMaker8",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best8@ssafy.com",
+            "phone": "010-9999-0008",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "888888",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 10,
+        "fields": {
+            "name": "BestMaker9",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best9@ssafy.com",
+            "phone": "010-9999-0009",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "888889",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 11,
+        "fields": {
+            "name": "BestMaker10",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best10@ssafy.com",
+            "phone": "010-9999-0010",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888810",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 12,
+        "fields": {
+            "name": "BestMaker11",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best11@ssafy.com",
+            "phone": "010-9999-0011",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888811",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 13,
+        "fields": {
+            "name": "BestMaker12",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best12@ssafy.com",
+            "phone": "010-9999-0012",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888812",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 14,
+        "fields": {
+            "name": "BestMaker13",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best13@ssafy.com",
+            "phone": "010-9999-0013",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888813",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 15,
+        "fields": {
+            "name": "BestMaker14",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best14@ssafy.com",
+            "phone": "010-9999-0014",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888814",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 16,
+        "fields": {
+            "name": "BestMaker15",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best15@ssafy.com",
+            "phone": "010-9999-0015",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888815",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 17,
+        "fields": {
+            "name": "BestMaker16",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best16@ssafy.com",
+            "phone": "010-9999-0016",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888816",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 18,
+        "fields": {
+            "name": "BestMaker17",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best17@ssafy.com",
+            "phone": "010-9999-0017",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888817",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 19,
+        "fields": {
+            "name": "BestMaker18",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best18@ssafy.com",
+            "phone": "010-9999-0018",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888818",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 20,
+        "fields": {
+            "name": "BestMaker19",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best19@ssafy.com",
+            "phone": "010-9999-0019",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888819",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 21,
+        "fields": {
+            "name": "BestMaker20",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best20@ssafy.com",
+            "phone": "010-9999-0020",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888820",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 22,
+        "fields": {
+            "name": "BestMaker21",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best21@ssafy.com",
+            "phone": "010-9999-0021",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888821",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 23,
+        "fields": {
+            "name": "BestMaker22",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best22@ssafy.com",
+            "phone": "010-9999-0022",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888822",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 24,
+        "fields": {
+            "name": "BestMaker23",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best23@ssafy.com",
+            "phone": "010-9999-0023",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888823",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 25,
+        "fields": {
+            "name": "BestMaker24",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best24@ssafy.com",
+            "phone": "010-9999-0024",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888824",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 26,
+        "fields": {
+            "name": "BestMaker25",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best25@ssafy.com",
+            "phone": "010-9999-0025",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888825",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 27,
+        "fields": {
+            "name": "BestMaker26",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best26@ssafy.com",
+            "phone": "010-9999-0026",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888826",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 28,
+        "fields": {
+            "name": "BestMaker27",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best27@ssafy.com",
+            "phone": "010-9999-0027",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888827",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 29,
+        "fields": {
+            "name": "BestMaker28",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best28@ssafy.com",
+            "phone": "010-9999-0028",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888828",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 30,
+        "fields": {
+            "name": "BestMaker29",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best29@ssafy.com",
+            "phone": "010-9999-0029",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888829",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 31,
+        "fields": {
+            "name": "BestMaker30",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best30@ssafy.com",
+            "phone": "010-9999-0030",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888830",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 32,
+        "fields": {
+            "name": "BestMaker31",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best31@ssafy.com",
+            "phone": "010-9999-0031",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888831",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 33,
+        "fields": {
+            "name": "BestMaker32",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best32@ssafy.com",
+            "phone": "010-9999-0032",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888832",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 34,
+        "fields": {
+            "name": "BestMaker33",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best33@ssafy.com",
+            "phone": "010-9999-0033",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888833",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 35,
+        "fields": {
+            "name": "BestMaker34",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best34@ssafy.com",
+            "phone": "010-9999-0034",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888834",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 36,
+        "fields": {
+            "name": "BestMaker35",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best35@ssafy.com",
+            "phone": "010-9999-0035",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888835",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 37,
+        "fields": {
+            "name": "BestMaker36",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best36@ssafy.com",
+            "phone": "010-9999-0036",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888836",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 38,
+        "fields": {
+            "name": "BestMaker37",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best37@ssafy.com",
+            "phone": "010-9999-0037",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888837",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 39,
+        "fields": {
+            "name": "BestMaker38",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best38@ssafy.com",
+            "phone": "010-9999-0038",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888838",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 40,
+        "fields": {
+            "name": "BestMaker39",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best39@ssafy.com",
+            "phone": "010-9999-0039",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888839",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 41,
+        "fields": {
+            "name": "BestMaker40",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best40@ssafy.com",
+            "phone": "010-9999-0040",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888840",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 42,
+        "fields": {
+            "name": "BestMaker41",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best41@ssafy.com",
+            "phone": "010-9999-0041",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888841",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 43,
+        "fields": {
+            "name": "BestMaker42",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best42@ssafy.com",
+            "phone": "010-9999-0042",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888842",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 44,
+        "fields": {
+            "name": "BestMaker43",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best43@ssafy.com",
+            "phone": "010-9999-0043",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888843",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 45,
+        "fields": {
+            "name": "BestMaker44",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best44@ssafy.com",
+            "phone": "010-9999-0044",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888844",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 46,
+        "fields": {
+            "name": "BestMaker45",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best45@ssafy.com",
+            "phone": "010-9999-0045",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888845",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 47,
+        "fields": {
+            "name": "BestMaker46",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best46@ssafy.com",
+            "phone": "010-9999-0046",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888846",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 48,
+        "fields": {
+            "name": "BestMaker47",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best47@ssafy.com",
+            "phone": "010-9999-0047",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888847",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 49,
+        "fields": {
+            "name": "BestMaker48",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best48@ssafy.com",
+            "phone": "010-9999-0048",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888848",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 50,
+        "fields": {
+            "name": "BestMaker49",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best49@ssafy.com",
+            "phone": "010-9999-0049",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888849",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 51,
+        "fields": {
+            "name": "BestMaker50",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best50@ssafy.com",
+            "phone": "010-9999-0050",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888850",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 52,
+        "fields": {
+            "name": "BestMaker51",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best51@ssafy.com",
+            "phone": "010-9999-0051",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888851",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 53,
+        "fields": {
+            "name": "BestMaker52",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best52@ssafy.com",
+            "phone": "010-9999-0052",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888852",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 54,
+        "fields": {
+            "name": "BestMaker53",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best53@ssafy.com",
+            "phone": "010-9999-0053",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888853",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "accounts.student",
+        "pk": 55,
+        "fields": {
+            "name": "BestMaker54",
+            "generation": 13,
+            "region": "서울",
+            "class_no": "2반",
+            "email": "best54@ssafy.com",
+            "phone": "010-9999-0054",
+            "join_date": "2025-01-01",
+            "expected_graduation": "2025-12-31",
+            "status": "재학",
+            "student_number": "8888854",
+            "password": "dummy",
+            "last_login": null,
+            "nickname": null,
+            "track": null
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 1,
+        "fields": {
+            "student": 1,
+            "date": "2025-07-08",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 2,
+        "fields": {
+            "student": 1,
+            "date": "2025-07-09",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 3,
+        "fields": {
+            "student": 1,
+            "date": "2025-07-10",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 4,
+        "fields": {
+            "student": 1,
+            "date": "2025-07-11",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 5,
+        "fields": {
+            "student": 1,
+            "date": "2025-07-14",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:31:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 6,
+        "fields": {
+            "student": 1,
+            "date": "2025-07-15",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:31:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 7,
+        "fields": {
+            "student": 1,
+            "date": "2025-07-16",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 8,
+        "fields": {
+            "student": 1,
+            "date": "2025-07-17",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 9,
+        "fields": {
+            "student": 1,
+            "date": "2025-07-18",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:38:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 10,
+        "fields": {
+            "student": 1,
+            "date": "2025-07-21",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:32:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 11,
+        "fields": {
+            "student": 1,
+            "date": "2025-07-22",
+            "status": "조퇴",
+            "reason": "",
+            "check_in": "08:32:00",
+            "check_out": "14:01:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 12,
+        "fields": {
+            "student": 1,
+            "date": "2025-07-23",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 13,
+        "fields": {
+            "student": 1,
+            "date": "2025-07-24",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 14,
+        "fields": {
+            "student": 1,
+            "date": "2025-07-25",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 15,
+        "fields": {
+            "student": 1,
+            "date": "2025-07-28",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:37:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 16,
+        "fields": {
+            "student": 1,
+            "date": "2025-07-29",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 17,
+        "fields": {
+            "student": 1,
+            "date": "2025-07-30",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 18,
+        "fields": {
+            "student": 1,
+            "date": "2025-07-31",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 19,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-01",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:34:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 20,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-04",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:32:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 21,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-05",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:54:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 22,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-06",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 23,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-07",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 24,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-08",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 25,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-11",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 26,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-12",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:33:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 27,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-13",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 28,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-14",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 29,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-18",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:42:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 30,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-19",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 31,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-20",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:38:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 32,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-21",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:38:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 33,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-22",
+            "status": "인정결석",
+            "reason": "",
+            "check_in": null,
+            "check_out": null
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 34,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-25",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 35,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-26",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 36,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-27",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 37,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-28",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 38,
+        "fields": {
+            "student": 1,
+            "date": "2025-08-29",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 39,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-01",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 40,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-02",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 41,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-03",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 42,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-04",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:38:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 43,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-05",
+            "status": "조퇴",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 44,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-08",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 45,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-09",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 46,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-10",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 47,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-11",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:42:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 48,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-12",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:32:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 49,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-15",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:34:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 50,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-16",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 51,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-17",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:39:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 52,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-18",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 53,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-19",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 54,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-22",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:36:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 55,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-23",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 56,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-24",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:48:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 57,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-25",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:31:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 58,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-26",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 59,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-29",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 60,
+        "fields": {
+            "student": 1,
+            "date": "2025-09-30",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:40:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 61,
+        "fields": {
+            "student": 1,
+            "date": "2025-10-01",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:32:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 62,
+        "fields": {
+            "student": 1,
+            "date": "2025-10-02",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 63,
+        "fields": {
+            "student": 1,
+            "date": "2025-10-10",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 64,
+        "fields": {
+            "student": 1,
+            "date": "2025-10-13",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:42:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 65,
+        "fields": {
+            "student": 1,
+            "date": "2025-10-14",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 66,
+        "fields": {
+            "student": 1,
+            "date": "2025-10-15",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:38:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 67,
+        "fields": {
+            "student": 1,
+            "date": "2025-10-16",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 68,
+        "fields": {
+            "student": 1,
+            "date": "2025-10-17",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:32:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 69,
+        "fields": {
+            "student": 1,
+            "date": "2025-10-20",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:35:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 70,
+        "fields": {
+            "student": 1,
+            "date": "2025-10-21",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 71,
+        "fields": {
+            "student": 1,
+            "date": "2025-10-22",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 72,
+        "fields": {
+            "student": 1,
+            "date": "2025-10-23",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 73,
+        "fields": {
+            "student": 1,
+            "date": "2025-10-24",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:33:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 74,
+        "fields": {
+            "student": 1,
+            "date": "2025-10-27",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:34:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 75,
+        "fields": {
+            "student": 1,
+            "date": "2025-10-28",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 76,
+        "fields": {
+            "student": 1,
+            "date": "2025-10-29",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 77,
+        "fields": {
+            "student": 1,
+            "date": "2025-10-30",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 78,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-03",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 79,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-04",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:34:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 80,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-05",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 81,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-06",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:31:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 82,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-07",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 83,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-10",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:37:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 84,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-11",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 85,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-12",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 86,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-13",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 87,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-14",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 88,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-17",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:32:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 89,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-18",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 90,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-19",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 91,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-20",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 92,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-21",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 93,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-24",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:31:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 94,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-25",
+            "status": "조퇴",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "14:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 95,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-26",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 96,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-27",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 97,
+        "fields": {
+            "student": 1,
+            "date": "2025-11-28",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 98,
+        "fields": {
+            "student": 1,
+            "date": "2025-12-01",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:32:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 99,
+        "fields": {
+            "student": 1,
+            "date": "2025-12-02",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 100,
+        "fields": {
+            "student": 1,
+            "date": "2025-12-03",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:33:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 101,
+        "fields": {
+            "student": 1,
+            "date": "2025-12-04",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 102,
+        "fields": {
+            "student": 1,
+            "date": "2025-12-05",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 103,
+        "fields": {
+            "student": 1,
+            "date": "2025-12-08",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:33:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 104,
+        "fields": {
+            "student": 1,
+            "date": "2025-12-09",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:34:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 105,
+        "fields": {
+            "student": 1,
+            "date": "2025-12-10",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:35:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 106,
+        "fields": {
+            "student": 1,
+            "date": "2025-12-11",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 107,
+        "fields": {
+            "student": 1,
+            "date": "2025-12-12",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 108,
+        "fields": {
+            "student": 1,
+            "date": "2025-12-15",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 109,
+        "fields": {
+            "student": 1,
+            "date": "2025-12-16",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 110,
+        "fields": {
+            "student": 1,
+            "date": "2025-12-17",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 111,
+        "fields": {
+            "student": 1,
+            "date": "2025-12-18",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:38:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 112,
+        "fields": {
+            "student": 1,
+            "date": "2025-12-19",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.attendance",
+        "pk": 113,
+        "fields": {
+            "student": 1,
+            "date": "2025-12-22",
+            "status": "출석",
+            "reason": "",
+            "check_in": "08:30:00",
+            "check_out": "18:00:00"
+        }
+    },
+    {
+        "model": "academics.evaluation",
+        "pk": 1,
+        "fields": {
+            "student": 1,
+            "evaluation_type": "과목 평가",
+            "subject": "1회차",
+            "score": 52.0,
+            "passed": false,
+            "date": "2025-07-30"
+        }
+    },
+    {
+        "model": "academics.evaluation",
+        "pk": 2,
+        "fields": {
+            "student": 1,
+            "evaluation_type": "월말 평가",
+            "subject": "1회차",
+            "score": 12.0,
+            "passed": false,
+            "date": "2025-07-30"
+        }
+    },
+    {
+        "model": "academics.evaluation",
+        "pk": 3,
+        "fields": {
+            "student": 1,
+            "evaluation_type": "과목 평가",
+            "subject": "2회차",
+            "score": 25.0,
+            "passed": false,
+            "date": "2025-08-11"
+        }
+    },
+    {
+        "model": "academics.evaluation",
+        "pk": 4,
+        "fields": {
+            "student": 1,
+            "evaluation_type": "과목 평가",
+            "subject": "3회차",
+            "score": 70.0,
+            "passed": true,
+            "date": "2025-12-23"
+        }
+    },
+    {
+        "model": "academics.evaluation",
+        "pk": 5,
+        "fields": {
+            "student": 1,
+            "evaluation_type": "과목 평가",
+            "subject": "4회차",
+            "score": 44.0,
+            "passed": false,
+            "date": "2025-09-01"
+        }
+    },
+    {
+        "model": "academics.evaluation",
+        "pk": 6,
+        "fields": {
+            "student": 1,
+            "evaluation_type": "월말 평가",
+            "subject": "2회차",
+            "score": 60.0,
+            "passed": true,
+            "date": "2025-09-01"
+        }
+    },
+    {
+        "model": "academics.evaluation",
+        "pk": 7,
+        "fields": {
+            "student": 1,
+            "evaluation_type": "과목 평가",
+            "subject": "5회차",
+            "score": 60.0,
+            "passed": true,
+            "date": "2025-09-15"
+        }
+    },
+    {
+        "model": "academics.evaluation",
+        "pk": 8,
+        "fields": {
+            "student": 1,
+            "evaluation_type": "과목 평가",
+            "subject": "6회차",
+            "score": 60.0,
+            "passed": true,
+            "date": "2025-09-22"
+        }
+    },
+    {
+        "model": "academics.evaluation",
+        "pk": 9,
+        "fields": {
+            "student": 1,
+            "evaluation_type": "월말 평가",
+            "subject": "3회차",
+            "score": 60.0,
+            "passed": true,
+            "date": "2025-09-29"
+        }
+    },
+    {
+        "model": "academics.evaluation",
+        "pk": 10,
+        "fields": {
+            "student": 1,
+            "evaluation_type": "과목 평가",
+            "subject": "7회차",
+            "score": 82.0,
+            "passed": true,
+            "date": "2025-10-10"
+        }
+    },
+    {
+        "model": "academics.evaluation",
+        "pk": 11,
+        "fields": {
+            "student": 1,
+            "evaluation_type": "과목 평가",
+            "subject": "8회차",
+            "score": 76.0,
+            "passed": true,
+            "date": "2025-11-03"
+        }
+    },
+    {
+        "model": "academics.evaluation",
+        "pk": 12,
+        "fields": {
+            "student": 1,
+            "evaluation_type": "월말 평가",
+            "subject": "4회차",
+            "score": 85.0,
+            "passed": true,
+            "date": "2025-11-03"
+        }
+    },
+    {
+        "model": "academics.evaluation",
+        "pk": 13,
+        "fields": {
+            "student": 1,
+            "evaluation_type": "과목 평가",
+            "subject": "9회차",
+            "score": 60.0,
+            "passed": true,
+            "date": "2025-11-17"
+        }
+    },
+    {
+        "model": "academics.evaluation",
+        "pk": 14,
+        "fields": {
+            "student": 1,
+            "evaluation_type": "월말 평가",
+            "subject": "5회차",
+            "score": 85.0,
+            "passed": true,
+            "date": "2025-11-24"
+        }
+    },
+    {
+        "model": "academics.algorithmrecord",
+        "pk": 1,
+        "fields": {
+            "student": 1,
+            "problem_title": "Time Complexity Problem 1000",
+            "platform": "SWEA",
+            "language": "Python",
+            "difficulty": "Silver 2",
+            "code": "def solution():\n    print('Hello World 0')\n    return 0",
+            "uploaded_at": "2025-03-04T07:22:03.200Z"
+        }
+    },
+    {
+        "model": "academics.algorithmrecord",
+        "pk": 2,
+        "fields": {
+            "student": 1,
+            "problem_title": "Time Complexity Problem 1001",
+            "platform": "BOJ",
+            "language": "C++",
+            "difficulty": "D2",
+            "code": "def solution():\n    print('Hello World 1')\n    return 1",
+            "uploaded_at": "2025-08-10T07:22:03.200Z"
+        }
+    },
+    {
+        "model": "academics.algorithmrecord",
+        "pk": 3,
+        "fields": {
+            "student": 1,
+            "problem_title": "Time Complexity Problem 1002",
+            "platform": "SWEA",
+            "language": "Java",
+            "difficulty": "D3",
+            "code": "def solution():\n    print('Hello World 2')\n    return 2",
+            "uploaded_at": "2025-08-05T07:22:03.200Z"
+        }
+    },
+    {
+        "model": "academics.algorithmrecord",
+        "pk": 4,
+        "fields": {
+            "student": 1,
+            "problem_title": "Time Complexity Problem 1003",
+            "platform": "SWEA",
+            "language": "Python",
+            "difficulty": "Gold 5",
+            "code": "def solution():\n    print('Hello World 3')\n    return 3",
+            "uploaded_at": "2025-02-23T07:22:03.200Z"
+        }
+    },
+    {
+        "model": "academics.algorithmrecord",
+        "pk": 5,
+        "fields": {
+            "student": 1,
+            "problem_title": "Time Complexity Problem 1004",
+            "platform": "SWEA",
+            "language": "Java",
+            "difficulty": "Gold 4",
+            "code": "def solution():\n    print('Hello World 4')\n    return 4",
+            "uploaded_at": "2025-11-04T07:22:03.200Z"
+        }
+    },
+    {
+        "model": "academics.algorithmrecord",
+        "pk": 6,
+        "fields": {
+            "student": 1,
+            "problem_title": "Time Complexity Problem 1005",
+            "platform": "Programmers",
+            "language": "C++",
+            "difficulty": "D1",
+            "code": "def solution():\n    print('Hello World 5')\n    return 5",
+            "uploaded_at": "2025-06-12T07:22:03.200Z"
+        }
+    },
+    {
+        "model": "academics.algorithmrecord",
+        "pk": 7,
+        "fields": {
+            "student": 1,
+            "problem_title": "Time Complexity Problem 1006",
+            "platform": "SWEA",
+            "language": "Python",
+            "difficulty": "Silver 1",
+            "code": "def solution():\n    print('Hello World 6')\n    return 6",
+            "uploaded_at": "2025-01-24T07:22:03.200Z"
+        }
+    },
+    {
+        "model": "academics.algorithmrecord",
+        "pk": 8,
+        "fields": {
+            "student": 1,
+            "problem_title": "Time Complexity Problem 1007",
+            "platform": "Programmers",
+            "language": "JavaScript",
+            "difficulty": "Silver 2",
+            "code": "def solution():\n    print('Hello World 7')\n    return 7",
+            "uploaded_at": "2025-04-01T07:22:03.200Z"
+        }
+    },
+    {
+        "model": "academics.algorithmrecord",
+        "pk": 9,
+        "fields": {
+            "student": 1,
+            "problem_title": "Time Complexity Problem 1008",
+            "platform": "Programmers",
+            "language": "Java",
+            "difficulty": "Gold 4",
+            "code": "def solution():\n    print('Hello World 8')\n    return 8",
+            "uploaded_at": "2025-03-21T07:22:03.200Z"
+        }
+    },
+    {
+        "model": "academics.algorithmrecord",
+        "pk": 10,
+        "fields": {
+            "student": 1,
+            "problem_title": "Time Complexity Problem 1009",
+            "platform": "SWEA",
+            "language": "Java",
+            "difficulty": "D3",
+            "code": "def solution():\n    print('Hello World 9')\n    return 9",
+            "uploaded_at": "2025-03-12T07:22:03.200Z"
+        }
+    },
+    {
+        "model": "academics.algorithmrecord",
+        "pk": 11,
+        "fields": {
+            "student": 1,
+            "problem_title": "Time Complexity Problem 1010",
+            "platform": "SWEA",
+            "language": "JavaScript",
+            "difficulty": "Gold 4",
+            "code": "def solution():\n    print('Hello World 10')\n    return 10",
+            "uploaded_at": "2025-03-11T07:22:03.200Z"
+        }
+    },
+    {
+        "model": "academics.algorithmrecord",
+        "pk": 12,
+        "fields": {
+            "student": 1,
+            "problem_title": "Time Complexity Problem 1011",
+            "platform": "SWEA",
+            "language": "Java",
+            "difficulty": "D1",
+            "code": "def solution():\n    print('Hello World 11')\n    return 11",
+            "uploaded_at": "2025-02-07T07:22:03.200Z"
+        }
+    },
+    {
+        "model": "academics.algorithmrecord",
+        "pk": 13,
+        "fields": {
+            "student": 1,
+            "problem_title": "Time Complexity Problem 1012",
+            "platform": "SWEA",
+            "language": "Python",
+            "difficulty": "D1",
+            "code": "def solution():\n    print('Hello World 12')\n    return 12",
+            "uploaded_at": "2025-03-24T07:22:03.200Z"
+        }
+    },
+    {
+        "model": "academics.algorithmrecord",
+        "pk": 14,
+        "fields": {
+            "student": 1,
+            "problem_title": "Time Complexity Problem 1013",
+            "platform": "Programmers",
+            "language": "Java",
+            "difficulty": "Silver 1",
+            "code": "def solution():\n    print('Hello World 13')\n    return 13",
+            "uploaded_at": "2025-02-27T07:22:03.200Z"
+        }
+    },
+    {
+        "model": "academics.algorithmrecord",
+        "pk": 15,
+        "fields": {
+            "student": 1,
+            "problem_title": "Time Complexity Problem 1014",
+            "platform": "SWEA",
+            "language": "C++",
+            "difficulty": "Silver 1",
+            "code": "def solution():\n    print('Hello World 14')\n    return 14",
+            "uploaded_at": "2025-04-10T07:22:03.200Z"
+        }
+    },
+    {
+        "model": "academics.schedule",
+        "pk": 1,
+        "fields": {
+            "student": 1,
+            "title": "ㅇㄹ",
+            "description": "ㄴㅇㄹㅇㄴㄹ",
+            "start_date": "2025-12-01T00:00:00Z",
+            "end_date": "2025-12-13T09:00:00Z",
+            "category": "수업",
+            "created_by": "student",
+            "reminder": false
+        }
+    },
+    {
+        "model": "academics.schedule",
+        "pk": 2,
+        "fields": {
+            "student": 1,
+            "title": "데이트",
+            "description": "이상협과의..",
+            "start_date": "2025-12-14T00:00:00Z",
+            "end_date": "2025-12-18T09:00:00Z",
+            "category": "사랑",
+            "created_by": "student",
+            "reminder": false
+        }
+    },
+    {
+        "model": "academics.schedule",
+        "pk": 3,
+        "fields": {
+            "student": 1,
+            "title": "찐 데이트",
+            "description": "상협님과의",
+            "start_date": "2025-12-25T00:00:00Z",
+            "end_date": "2025-12-28T09:00:00Z",
+            "category": "사랑",
+            "created_by": "student",
+            "reminder": false
+        }
+    },
+    {
+        "model": "community.article",
+        "pk": 1,
+        "fields": {
+            "student": 1,
+            "category": "free",
+            "title": "동연아 사랑해",
+            "content": "ㅎㅎ",
+            "image": "",
+            "views": 1,
+            "created_at": "2025-12-23T06:53:23.757Z",
+            "updated_at": "2025-12-23T07:22:39.082Z",
+            "use_nickname": true,
+            "like_users": [],
+            "scrap_users": []
+        }
+    },
+    {
+        "model": "community.article",
+        "pk": 2,
+        "fields": {
+            "student": 6,
+            "category": "free",
+            "title": "오늘 점심 뭐 나오나요?",
+            "content": "댓글로 정보 공유해요~",
+            "image": "",
+            "views": 63,
+            "created_at": "2025-12-23T07:25:45.496Z",
+            "updated_at": "2025-12-23T07:25:45.496Z",
+            "use_nickname": false,
+            "like_users": [],
+            "scrap_users": []
+        }
+    },
+    {
+        "model": "community.article",
+        "pk": 3,
+        "fields": {
+            "student": 2,
+            "category": "free",
+            "title": "알고리즘 너무 어려워요 ㅠㅠ",
+            "content": "내용이 들어갑니다. 재미있는 싸피 생활!",
+            "image": "",
+            "views": 24,
+            "created_at": "2025-12-23T07:25:45.500Z",
+            "updated_at": "2025-12-23T07:25:45.500Z",
+            "use_nickname": true,
+            "like_users": [],
+            "scrap_users": []
+        }
+    },
+    {
+        "model": "community.article",
+        "pk": 4,
+        "fields": {
+            "student": 2,
+            "category": "free",
+            "title": "주말에 스터디 하실 분 구합니다",
+            "content": "댓글로 정보 공유해요~",
+            "image": "",
+            "views": 3,
+            "created_at": "2025-12-23T07:25:45.503Z",
+            "updated_at": "2025-12-23T07:25:45.503Z",
+            "use_nickname": false,
+            "like_users": [],
+            "scrap_users": []
+        }
+    },
+    {
+        "model": "community.article",
+        "pk": 5,
+        "fields": {
+            "student": 5,
+            "category": "free",
+            "title": "서울 캠퍼스 근처 맛집 추천좀요",
+            "content": "댓글로 정보 공유해요~",
+            "image": "",
+            "views": 67,
+            "created_at": "2025-12-23T07:25:45.506Z",
+            "updated_at": "2025-12-23T07:30:55.496Z",
+            "use_nickname": false,
+            "like_users": [],
+            "scrap_users": []
+        }
+    },
+    {
+        "model": "community.article",
+        "pk": 6,
+        "fields": {
+            "student": 2,
+            "category": "free",
+            "title": "다들 취업 준비 잘 되가시나요?",
+            "content": "내용이 들어갑니다. 재미있는 싸피 생활!",
+            "image": "",
+            "views": 19,
+            "created_at": "2025-12-23T07:25:45.510Z",
+            "updated_at": "2025-12-23T07:30:49.357Z",
+            "use_nickname": false,
+            "like_users": [],
+            "scrap_users": []
+        }
+    },
+    {
+        "model": "community.article",
+        "pk": 7,
+        "fields": {
+            "student": 3,
+            "category": "info",
+            "title": "[공지] 1학기 프로젝트 일정 안내",
+            "content": "질문이 있어서 글 남깁니다.",
+            "image": "",
+            "views": 58,
+            "created_at": "2025-12-23T07:25:45.514Z",
+            "updated_at": "2025-12-23T07:26:59.898Z",
+            "use_nickname": true,
+            "like_users": [],
+            "scrap_users": []
+        }
+    },
+    {
+        "model": "community.article",
+        "pk": 8,
+        "fields": {
+            "student": 4,
+            "category": "info",
+            "title": "SSAFY 수료생 취업 후기 공유",
+            "content": "댓글로 정보 공유해요~",
+            "image": "",
+            "views": 32,
+            "created_at": "2025-12-23T07:25:45.517Z",
+            "updated_at": "2025-12-23T07:25:45.517Z",
+            "use_nickname": false,
+            "like_users": [],
+            "scrap_users": []
+        }
+    },
+    {
+        "model": "community.article",
+        "pk": 9,
+        "fields": {
+            "student": 5,
+            "category": "info",
+            "title": "알고리즘 스터디 자료 모음",
+            "content": "다들 파이팅합시다.",
+            "image": "",
+            "views": 45,
+            "created_at": "2025-12-23T07:25:45.521Z",
+            "updated_at": "2025-12-23T07:25:45.521Z",
+            "use_nickname": true,
+            "like_users": [],
+            "scrap_users": []
+        }
+    },
+    {
+        "model": "community.article",
+        "pk": 10,
+        "fields": {
+            "student": 2,
+            "category": "info",
+            "title": "면접 대비 CS 기출문제",
+            "content": "내용이 들어갑니다. 재미있는 싸피 생활!",
+            "image": "",
+            "views": 33,
+            "created_at": "2025-12-23T07:25:45.525Z",
+            "updated_at": "2025-12-23T07:25:45.525Z",
+            "use_nickname": true,
+            "like_users": [],
+            "scrap_users": []
+        }
+    },
+    {
+        "model": "community.article",
+        "pk": 11,
+        "fields": {
+            "student": 3,
+            "category": "info",
+            "title": "해커톤 참가자 모집합니다",
+            "content": "내용이 들어갑니다. 재미있는 싸피 생활!",
+            "image": "",
+            "views": 27,
+            "created_at": "2025-12-23T07:25:45.528Z",
+            "updated_at": "2025-12-23T07:25:45.528Z",
+            "use_nickname": true,
+            "like_users": [],
+            "scrap_users": []
+        }
+    },
+    {
+        "model": "community.article",
+        "pk": 12,
+        "fields": {
+            "student": 4,
+            "category": "info",
+            "title": "🔥 이번 주말 연합 해커톤 모집합니다!",
+            "content": "이 글은 Hot 게시판에 가기 위해 생성되었습니다.\n이 글은 Hot 게시판에 가기 위해 생성되었습니다.\n이 글은 Hot 게시판에 가기 위해 생성되었습니다.\n이 글은 Hot 게시판에 가기 위해 생성되었습니다.\n이 글은 Hot 게시판에 가기 위해 생성되었습니다.\n",
+            "image": "",
+            "views": 141,
+            "created_at": "2025-12-23T07:31:38.457Z",
+            "updated_at": "2025-12-23T07:31:38.457Z",
+            "use_nickname": false,
+            "like_users": [
+                1,
+                2,
+                3,
+                4,
+                6
+            ],
+            "scrap_users": []
+        }
+    },
+    {
+        "model": "community.article",
+        "pk": 13,
+        "fields": {
+            "student": 4,
+            "category": "info",
+            "title": "코테 합격 비법 공유합니다 (필독)",
+            "content": "이 글은 Hot 게시판에 가기 위해 생성되었습니다.\n이 글은 Hot 게시판에 가기 위해 생성되었습니다.\n이 글은 Hot 게시판에 가기 위해 생성되었습니다.\n이 글은 Hot 게시판에 가기 위해 생성되었습니다.\n이 글은 Hot 게시판에 가기 위해 생성되었습니다.\n",
+            "image": "",
+            "views": 469,
+            "created_at": "2025-12-23T07:31:38.514Z",
+            "updated_at": "2025-12-23T07:31:38.514Z",
+            "use_nickname": false,
+            "like_users": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+            ],
+            "scrap_users": []
+        }
+    },
+    {
+        "model": "community.article",
+        "pk": 14,
+        "fields": {
+            "student": 4,
+            "category": "info",
+            "title": "싸피 1학기 우수 프로젝트 선정작",
+            "content": "이 글은 Hot 게시판에 가기 위해 생성되었습니다.\n이 글은 Hot 게시판에 가기 위해 생성되었습니다.\n이 글은 Hot 게시판에 가기 위해 생성되었습니다.\n이 글은 Hot 게시판에 가기 위해 생성되었습니다.\n이 글은 Hot 게시판에 가기 위해 생성되었습니다.\n",
+            "image": "",
+            "views": 132,
+            "created_at": "2025-12-23T07:31:38.586Z",
+            "updated_at": "2025-12-23T07:31:38.586Z",
+            "use_nickname": false,
+            "like_users": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6
+            ],
+            "scrap_users": []
+        }
+    },
+    {
+        "model": "community.article",
+        "pk": 15,
+        "fields": {
+            "student": 14,
+            "category": "free",
+            "title": "🏆 [전설의 글] 싸피가 내 인생을 바꿨다",
+            "content": "이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n",
+            "image": "",
+            "views": 3227,
+            "created_at": "2025-12-23T07:31:38.837Z",
+            "updated_at": "2025-12-23T07:32:11.394Z",
+            "use_nickname": true,
+            "like_users": [
+                1,
+                2,
+                3,
+                4,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                18,
+                19,
+                20,
+                21,
+                22,
+                23,
+                24,
+                25,
+                26,
+                27,
+                28,
+                29,
+                30,
+                31,
+                32,
+                33,
+                34,
+                35,
+                37,
+                38,
+                39,
+                40,
+                41,
+                42,
+                43,
+                44,
+                45,
+                46,
+                47,
+                48,
+                49,
+                50,
+                51,
+                52,
+                53,
+                54,
+                55
+            ],
+            "scrap_users": []
+        }
+    },
+    {
+        "model": "community.article",
+        "pk": 16,
+        "fields": {
+            "student": 33,
+            "category": "free",
+            "title": "개발자 필독서 Top 10 정리",
+            "content": "이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n",
+            "image": "",
+            "views": 4896,
+            "created_at": "2025-12-23T07:31:38.846Z",
+            "updated_at": "2025-12-23T07:32:08.953Z",
+            "use_nickname": true,
+            "like_users": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                18,
+                19,
+                20,
+                21,
+                22,
+                23,
+                24,
+                25,
+                26,
+                27,
+                28,
+                29,
+                30,
+                31,
+                32,
+                33,
+                34,
+                35,
+                36,
+                37,
+                38,
+                39,
+                40,
+                41,
+                42,
+                43,
+                44,
+                45,
+                46,
+                47,
+                48,
+                49,
+                50,
+                51,
+                52,
+                53,
+                54,
+                55
+            ],
+            "scrap_users": []
+        }
+    },
+    {
+        "model": "community.article",
+        "pk": 17,
+        "fields": {
+            "student": 42,
+            "category": "free",
+            "title": "삼성전자 최종 합격 수기",
+            "content": "이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n이 글은 Best 게시판에 가기 위해 생성되었습니다.\n",
+            "image": "",
+            "views": 2975,
+            "created_at": "2025-12-23T07:31:38.852Z",
+            "updated_at": "2025-12-23T07:31:57.796Z",
+            "use_nickname": true,
+            "like_users": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                18,
+                20,
+                21,
+                22,
+                23,
+                24,
+                25,
+                26,
+                27,
+                28,
+                29,
+                30,
+                31,
+                32,
+                33,
+                34,
+                35,
+                36,
+                37,
+                38,
+                39,
+                40,
+                41,
+                42,
+                43,
+                44,
+                45,
+                46,
+                47,
+                48,
+                49,
+                50,
+                51,
+                52,
+                53,
+                54,
+                55
+            ],
+            "scrap_users": []
+        }
+    },
+    {
+        "model": "community.comment",
+        "pk": 2,
+        "fields": {
+            "article": 6,
+            "student": 1,
+            "content": "되겠냐?",
+            "created_at": "2025-12-23T07:27:11.976Z",
+            "updated_at": "2025-12-23T07:27:11.976Z",
+            "use_nickname": true
+        }
+    },
+    {
+        "model": "community.comment",
+        "pk": 3,
+        "fields": {
+            "article": 17,
+            "student": 1,
+            "content": "미쳤냐? 어그로 끌지 말아라!!",
+            "created_at": "2025-12-23T07:31:57.783Z",
+            "updated_at": "2025-12-23T07:31:57.783Z",
+            "use_nickname": true
+        }
+    },
+    {
+        "model": "community.comment",
+        "pk": 4,
+        "fields": {
+            "article": 16,
+            "student": 1,
+            "content": "너도 미쳤냐? 내일 운영실로",
+            "created_at": "2025-12-23T07:32:08.939Z",
+            "updated_at": "2025-12-23T07:32:08.939Z",
+            "use_nickname": true
+        }
+    }
+]

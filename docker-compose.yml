@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  backend:
+    build: ./Back
+    command: sh -c "python manage.py migrate && gunicorn --bind 0.0.0.0:8000 pierce.wsgi:application"
+    volumes:
+      - ./Back:/app
+      - ./Back/db.sqlite3:/app/db.sqlite3
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./Front
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
